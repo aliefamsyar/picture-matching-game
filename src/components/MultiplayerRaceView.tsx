@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Copy, Link2, Play, Sparkles, Wifi, WifiOff } from 'lucide-react'
+import { AlertTriangle, Bot, Check, Copy, Link2, Play, Sparkles, Wifi, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import { useAiRival } from '../hooks/useAiRival'
@@ -17,6 +17,7 @@ import type {
   ShinobiAvatarId,
   TauntId,
 } from '../types/game'
+import { buildInviteUrl } from '../utils/room'
 import {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -38,7 +39,7 @@ import {
   playTauntPopSound,
   playVictorySound,
 } from '../utils/sound'
-import { recordRaceResult } from '../utils/storage'
+import { recordBestCombo, recordRaceResult } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
 import { JutsuBar, TAUNT_OPTIONS } from './JutsuBar'
@@ -48,7 +49,6 @@ import {
   type MatchBurstEvent,
 } from './MatchBurstOverlay'
 import { MemorizeBanner } from './MemorizeBanner'
-import { buildInviteUrl } from './MultiplayerLobby'
 import { PauseModal } from './PauseModal'
 import { RaceProgressTrack } from './RaceProgressTrack'
 import { ShinobiAvatar } from './ShinobiAvatar'
@@ -62,6 +62,7 @@ interface MultiplayerRaceViewProps {
   isMuted: boolean
   isBgmOn: boolean
   onRecordsUpdate: (records: PlayerRecords) => void
+  onSwitchToAi: () => void
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
@@ -75,6 +76,7 @@ export function MultiplayerRaceView({
   isMuted,
   isBgmOn,
   onRecordsUpdate,
+  onSwitchToAi,
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
@@ -109,14 +111,15 @@ export function MultiplayerRaceView({
   const [p2Score, setP2Score] = useState(0)
   const [p2Finished, setP2Finished] = useState(false)
 
-  // Jutsu power-up state (every 3x combo earns 1 charge, max 2)
+  // Jutsu power-up state (P1 + fair P2 in Split-Screen!)
   const [chakraProgress, setChakraProgress] = useState(0)
   const [jutsuCharges, setJutsuCharges] = useState(0)
+  const [p2ChakraProgress, setP2ChakraProgress] = useState(0)
+  const [p2JutsuCharges, setP2JutsuCharges] = useState(0)
   const [p1SmokedBy, setP1SmokedBy] = useState<string | null>(null)
   const [p2SmokedBy, setP2SmokedBy] = useState<string | null>(null)
   const [aiStunned, setAiStunned] = useState(false)
 
-  // Online Quick-Taunts state
   const [activeTaunt, setActiveTaunt] = useState<TauntBubbleState | null>(null)
   const [tauntCooldown, setTauntCooldown] = useState(false)
 
@@ -266,7 +269,7 @@ export function MultiplayerRaceView({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [setup.subMode])
 
   const saveRaceOutcome = useCallback(
     (playerOneWon: boolean, finalScore: number) => {
@@ -297,6 +300,8 @@ export function MultiplayerRaceView({
 
     setChakraProgress(0)
     setJutsuCharges(0)
+    setP2ChakraProgress(0)
+    setP2JutsuCharges(0)
     setP1SmokedBy(null)
     setP2SmokedBy(null)
     setAiStunned(false)
@@ -314,7 +319,6 @@ export function MultiplayerRaceView({
     setBurst(null)
   }, [])
 
-  // Online Race Sync with Avatars, Jutsu Sabotage & Quick-Taunts
   const online = useOnlineRace({
     enabled: setup.subMode === 'online',
     roomCode: setup.roomCode,
@@ -380,11 +384,13 @@ export function MultiplayerRaceView({
       setP1TotalMoves(p1MovesRef.current)
       setP1TotalMatches(p1MatchesRef.current)
 
-      // Every 3 consecutive matches charges 1 Jutsu (max 2)
+      const updatedCombo = recordBestCombo(streak)
+      if (updatedCombo) onRecordsUpdate(updatedCombo)
+
       if (streak > 0 && streak % 3 === 0) {
         setJutsuCharges((prev) => Math.min(2, prev + 1))
         setChakraProgress(0)
-        showFlashBanner('⚡ JUTSU CHARGED! UNLEASH POWER!')
+        showFlashBanner(`⚡ ${playerOneName}: JUTSU CHARGED!`)
       } else {
         setChakraProgress(streak % 3)
       }
@@ -498,6 +504,14 @@ export function MultiplayerRaceView({
       setP2Score(p2ScoreRef.current)
       setP2TotalMoves((prev) => prev + 1)
 
+      if (streak > 0 && streak % 3 === 0) {
+        setP2JutsuCharges((prev) => Math.min(2, prev + 1))
+        setP2ChakraProgress(0)
+        showFlashBanner(`⚡ ${localPlayerTwoName}: JUTSU CHARGED!`)
+      } else {
+        setP2ChakraProgress(streak % 3)
+      }
+
       if (matchedPairs < totalPairs) {
         playMatchSound(mutedRef.current, streak)
         triggerMatchBurst(streak, gained, localPlayerTwoName)
@@ -512,6 +526,7 @@ export function MultiplayerRaceView({
     },
     onMismatch: () => {
       playMismatchSound(mutedRef.current)
+      setP2ChakraProgress(0)
       setP2TotalMoves((prev) => prev + 1)
     },
     onBoardComplete: () => {
@@ -539,14 +554,14 @@ export function MultiplayerRaceView({
     },
   })
 
-  const handleCastJutsu = (jutsu: JutsuType) => {
+  const handleCastJutsuP1 = (jutsu: JutsuType) => {
     if (jutsuCharges <= 0 || !raceStarted || p1Peek.isPeeking || winnerName !== null) return
     setJutsuCharges((prev) => Math.max(0, prev - 1))
 
     if (jutsu === 'sharingan') {
       playSharinganSound(mutedRef.current)
       p1Board.peekRandomCards(2, 2200)
-      showFlashBanner('写輪眼 SHARINGAN PEEK — 2 CARDS REVEALED!')
+      showFlashBanner(`写輪眼 ${playerOneName}: SHARINGAN PEEK!`)
       return
     }
 
@@ -587,6 +602,33 @@ export function MultiplayerRaceView({
         }, 4200)
         showFlashBanner(`幻術 ${aiName} TRAPPED IN GENJUTSU (4s)!`)
       }
+    }
+  }
+
+  // Fair P2 Jutsu casting in Local Split-Screen!
+  const handleCastJutsuP2 = (jutsu: JutsuType) => {
+    if (
+      setup.subMode !== 'local-split' ||
+      p2JutsuCharges <= 0 ||
+      !raceStarted ||
+      p2Peek.isPeeking ||
+      winnerName !== null
+    ) {
+      return
+    }
+    setP2JutsuCharges((prev) => Math.max(0, prev - 1))
+
+    if (jutsu === 'sharingan') {
+      playSharinganSound(mutedRef.current)
+      p2Board.peekRandomCards(2, 2200)
+      showFlashBanner(`写輪眼 ${localPlayerTwoName}: SHARINGAN PEEK!`)
+    } else if (jutsu === 'smoke') {
+      triggerSmokeOnP1(localPlayerTwoName)
+      showFlashBanner(`煙玉 SMOKE BOMB HIT ${playerOneName}!`)
+    } else if (jutsu === 'genjutsu') {
+      playGenjutsuSound(mutedRef.current)
+      p1Board.shuffleRemaining(true)
+      showFlashBanner(`幻術 GENJUTSU SCRAMBLED ${playerOneName}'S BOARD!`)
     }
   }
 
@@ -739,11 +781,17 @@ export function MultiplayerRaceView({
     }
   }
 
+  const showOfflineWarning =
+    setup.subMode === 'online' &&
+    (online.status === 'connected' || online.status === 'racing') &&
+    !online.isOpponentOnline &&
+    winnerName === null
+
   const modeSubtitle =
     setup.subMode === 'online'
       ? `Online Room ${setup.roomCode} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
       : setup.subMode === 'local-split'
-        ? `Local Split-Screen · First to clear Stage 4 becomes Hokage`
+        ? `Local Split-Screen · Both shinobi have Jutsu powers!`
         : `vs ${aiName} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
 
   const winnerAvatar: ShinobiAvatarId =
@@ -792,15 +840,44 @@ export function MultiplayerRaceView({
         isPlayerTwoAi={setup.subMode === 'ai-rival'}
       />
 
-      {/* Jutsu Power-Up Bar + Online Quick-Taunts */}
-      {raceStarted && winnerName === null && (
+      {/* Online Rival Disconnect / Offline Warning */}
+      {showOfflineWarning && (
+        <section
+          className="anime-panel p-4 bg-amber-100/95 dark:bg-red-950/75 flex flex-wrap items-center justify-between gap-3"
+          role="alert"
+        >
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-6 w-6 text-red-600 dark:text-amber-300 shrink-0" />
+            <div>
+              <p className="text-sm font-black text-slate-900 dark:text-white">
+                {online.opponent.name} appears offline or closed their tab!
+              </p>
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                You can keep playing to finish your time, wait for them to reconnect, or switch to an AI Rival.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSwitchToAi}
+            className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-orange-500 text-white px-3.5 py-2 text-xs font-black"
+          >
+            <Bot className="h-4 w-4" />
+            <span>Switch to vs AI Rival</span>
+          </button>
+        </section>
+      )}
+
+      {/* Top Jutsu & Taunt Bar (Online & AI Rival modes; Split-Screen has per-board Jutsu bars!) */}
+      {setup.subMode !== 'local-split' && raceStarted && winnerName === null && (
         <JutsuBar
           chakraProgress={chakraProgress}
           jutsuCharges={jutsuCharges}
           disabled={p1Peek.isPeeking || isPaused || p1SmokedBy !== null}
           showTaunts={setup.subMode === 'online' && online.status === 'racing'}
           tauntCooldown={tauntCooldown}
-          onCastJutsu={handleCastJutsu}
+          onCastJutsu={handleCastJutsuP1}
           onSendTaunt={handleSendTaunt}
         />
       )}
@@ -925,6 +1002,7 @@ export function MultiplayerRaceView({
       >
         {setup.subMode === 'local-split' ? (
           <div className="grid lg:grid-cols-2 gap-5">
+            {/* P1 Split-Screen Card with P1 Jutsu Bar */}
             <div className="relative anime-panel p-4 space-y-3 border-orange-500/80 dark:border-orange-400/60">
               <SmokeOverlay visible={p1SmokedBy !== null} attackerName={p1SmokedBy ?? 'Rival'} />
               <div className="flex items-center justify-between gap-2">
@@ -941,6 +1019,16 @@ export function MultiplayerRaceView({
                   {p1Score} pts · {p1Board.matchedPairs}/{p1LevelConfig.pairs}
                 </span>
               </div>
+
+              <JutsuBar
+                compact
+                ownerLabel="P1"
+                chakraProgress={chakraProgress}
+                jutsuCharges={jutsuCharges}
+                disabled={p1Peek.isPeeking || isPaused || p1SmokedBy !== null || winnerName !== null}
+                onCastJutsu={handleCastJutsuP1}
+              />
+
               <CardGrid
                 cards={p1Board.cards}
                 cols={p1LevelConfig.cols}
@@ -958,6 +1046,7 @@ export function MultiplayerRaceView({
               />
             </div>
 
+            {/* P2 Split-Screen Card with P2 Jutsu Bar */}
             <div className="relative anime-panel p-4 space-y-3 border-red-600/80 dark:border-red-500/60">
               <SmokeOverlay visible={p2SmokedBy !== null} attackerName={p2SmokedBy ?? 'Rival'} />
               <div className="flex items-center justify-between gap-2">
@@ -974,6 +1063,16 @@ export function MultiplayerRaceView({
                   {p2Score} pts · {p2Board.matchedPairs}/{p2LevelConfig.pairs}
                 </span>
               </div>
+
+              <JutsuBar
+                compact
+                ownerLabel="P2"
+                chakraProgress={p2ChakraProgress}
+                jutsuCharges={p2JutsuCharges}
+                disabled={p2Peek.isPeeking || isPaused || p2SmokedBy !== null || winnerName !== null}
+                onCastJutsu={handleCastJutsuP2}
+              />
+
               <CardGrid
                 cards={p2Board.cards}
                 cols={p2LevelConfig.cols}
@@ -1039,27 +1138,39 @@ export function MultiplayerRaceView({
                   <ShinobiAvatar avatar={playerTwoState.avatar} size="sm" />
                   {playerTwoState.name}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs font-black ${
+                    showOfflineWarning
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      aiStunned ? 'bg-purple-500' : 'bg-emerald-500 animate-pulse'
+                      showOfflineWarning
+                        ? 'bg-red-500'
+                        : aiStunned
+                          ? 'bg-purple-500'
+                          : 'bg-emerald-500 animate-pulse'
                     }`}
                   />
                   {winnerName
                     ? 'Finished'
-                    : isPaused
-                      ? 'Paused'
-                      : aiStunned
-                        ? 'Stunned!'
-                        : isInitialStageOnePeek
-                          ? `Peek ${p1Peek.secondsLeft}s`
-                          : setup.subMode === 'ai-rival'
-                            ? p1Board.hasStarted
-                              ? 'Racing!'
-                              : 'Ready'
-                            : online.status === 'racing'
-                              ? 'Live!'
-                              : online.status}
+                    : showOfflineWarning
+                      ? 'Offline'
+                      : isPaused
+                        ? 'Paused'
+                        : aiStunned
+                          ? 'Stunned!'
+                          : isInitialStageOnePeek
+                            ? `Peek ${p1Peek.secondsLeft}s`
+                            : setup.subMode === 'ai-rival'
+                              ? p1Board.hasStarted
+                                ? 'Racing!'
+                                : 'Ready'
+                              : online.status === 'racing'
+                                ? 'Live!'
+                                : online.status}
                 </span>
               </div>
 

@@ -28,7 +28,7 @@ import {
   playShuffleSound,
   playVictorySound,
 } from '../utils/sound'
-import { recordDailyWin, recordSoloWin } from '../utils/storage'
+import { recordBestCombo, recordDailyWin, recordSoloWin } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
 import {
@@ -162,6 +162,11 @@ export function SoloBoardView({
       const nextScore = scoreRef.current + gained
       scoreRef.current = nextScore
       setScore(nextScore)
+
+      const updatedCombo = recordBestCombo(streak)
+      if (updatedCombo) {
+        onRecordsUpdate(updatedCombo)
+      }
 
       if (matchedPairs < totalPairs) {
         if (isToadSageMatch) {

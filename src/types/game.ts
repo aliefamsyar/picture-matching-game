@@ -112,6 +112,7 @@ export interface PlayerRecords {
   solo: Record<Difficulty, BestRecord>
   race: RaceRecord
   daily: DailyRecord
+  bestComboStreak: number
 }
 
 export interface PlayerRaceState {
@@ -163,5 +164,7 @@ export interface OnlineRoomSnapshot {
   winnerName: string | null
   host: PlayerRaceState
   guest: PlayerRaceState | null
+  hostOnline: boolean
+  guestOnline: boolean
   lastEvent: OnlineRoomEvent | null
 }

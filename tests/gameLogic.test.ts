@@ -19,9 +19,11 @@ import {
   createDefaultRecords,
   loadPlayerRecords,
   loadUserPreferences,
+  recordBestCombo,
   recordDailyWin,
   recordRaceResult,
   recordSoloWin,
+  resetPlayerRecords,
   saveUserPreferences,
 } from '../src/utils/storage.ts'
 
@@ -230,5 +232,13 @@ describe('LocalStorage persistence and sanitization', () => {
       isBgmEnabled: false,
       avatar: 'jiraiya',
     })
+
+    const comboUp = recordBestCombo(5)
+    assert.equal(comboUp?.bestComboStreak, 5)
+    assert.equal(recordBestCombo(3), null)
+
+    const cleared = resetPlayerRecords()
+    assert.deepEqual(cleared, createDefaultRecords())
+    assert.deepEqual(loadPlayerRecords(), createDefaultRecords())
   })
 })

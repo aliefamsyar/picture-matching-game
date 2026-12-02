@@ -73,11 +73,14 @@ interface RoomSnapshot {
     moves: number
     finishedAllLevels: boolean
   } | null
+  hostOnline: boolean
+  guestOnline: boolean
   lastEvent: RoomEvent | null
 }
 
 const ROOM_TTL_SECONDS = 1800
 const EVENT_TTL_SECONDS = 30
+const HEARTBEAT_TTL_SECONDS = 12
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate',
 }
@@ -150,14 +153,34 @@ function eventKey(code: string): string {
   return `room:${code}:evt`
 }
 
+function heartbeatKey(code: string, playerId: string): string {
+  return `room:${code}:hb:${playerId}`
+}
+
+async function touchHeartbeat(code: string, playerId: string): Promise<void> {
+  await cacheSet(heartbeatKey(code, playerId), Date.now(), HEARTBEAT_TTL_SECONDS)
+}
+
 async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
-  const [hostRaw, guestRaw, lastEvent] = await Promise.all([
+  const [hostRaw, guestRaw, lastEvent, hostHb, guestHb] = await Promise.all([
     cacheGet<PlayerSlotProgress>(progressKey(meta.code, meta.hostId)),
     meta.guestId
       ? cacheGet<PlayerSlotProgress>(progressKey(meta.code, meta.guestId))
       : Promise.resolve(null),
     cacheGet<RoomEvent>(eventKey(meta.code)),
+    cacheGet<number>(heartbeatKey(meta.code, meta.hostId)),
+    meta.guestId
+      ? cacheGet<number>(heartbeatKey(meta.code, meta.guestId))
+      : Promise.resolve(null),
   ])
+
+  const now = Date.now()
+  const hostOnline =
+    typeof hostHb === 'number' && now - hostHb < HEARTBEAT_TTL_SECONDS * 1000
+  const guestOnline =
+    Boolean(meta.guestId) &&
+    typeof guestHb === 'number' &&
+    now - guestHb < HEARTBEAT_TTL_SECONDS * 1000
 
   const hostProg =
     hostRaw && hostRaw.round === meta.round ? hostRaw : defaultProgress(meta.round)
@@ -193,6 +216,8 @@ async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
           finishedAllLevels: guestProg.finishedAllLevels,
         }
       : null,
+    hostOnline,
+    guestOnline,
     lastEvent: lastEvent ?? null,
   }
 }
@@ -201,6 +226,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url)
     const code = sanitizeCode(url.searchParams.get('code'))
+    const playerId = sanitizePlayerId(url.searchParams.get('playerId'))
 
     if (code.length < 4) {
       return Response.json(
@@ -215,6 +241,10 @@ export async function GET(request: Request): Promise<Response> {
         { error: 'Room not found.' },
         { status: 404, headers: NO_STORE_HEADERS },
       )
+    }
+
+    if (playerId && (meta.hostId === playerId || meta.guestId === playerId)) {
+      await touchHeartbeat(code, playerId)
     }
 
     const room = await buildSnapshot(meta)
@@ -243,6 +273,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const now = Date.now()
+    await touchHeartbeat(code, playerId)
 
     if (action === 'join') {
       const playerName = sanitizePlayerName(body.playerName, 'Shinobi')

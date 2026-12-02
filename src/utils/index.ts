@@ -6,6 +6,7 @@ export {
   shuffleArray,
   shuffleUnmatchedCards,
 } from './deck'
+export { buildInviteUrl, generateRoomCode } from './room'
 export {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -33,9 +34,11 @@ export {
   createDefaultRecords,
   loadPlayerRecords,
   loadUserPreferences,
+  recordBestCombo,
   recordDailyWin,
   recordRaceResult,
   recordSoloWin,
+  resetPlayerRecords,
   saveUserPreferences,
   type UserPreferences,
 } from './storage'

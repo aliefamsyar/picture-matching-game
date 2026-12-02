@@ -57,6 +57,7 @@ export function useOnlineRace({
 }: UseOnlineRaceOptions) {
   const [status, setStatus] = useState<OnlineConnectionStatus>('idle')
   const [role, setRole] = useState<'host' | 'guest' | null>(null)
+  const [isOpponentOnline, setIsOpponentOnline] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [opponent, setOpponent] = useState<PlayerRaceState>(() =>
     createInitialOpponent('Waiting for rival...'),
@@ -91,8 +92,11 @@ export function useOnlineRace({
 
     if (rival) {
       setOpponent(rival)
+      const rivalAlive = amHost ? room.guestOnline : room.hostOnline
+      setIsOpponentOnline(rivalAlive)
     } else {
       setOpponent(createInitialOpponent('Waiting for rival...'))
+      setIsOpponentOnline(true)
     }
 
     if (room.status === 'waiting') {
@@ -162,14 +166,18 @@ export function useOnlineRace({
     reportedWinnerRoundRef.current = 0
     lastEventIdRef.current = null
     setStatus('connecting')
+    setIsOpponentOnline(true)
     setErrorMessage(null)
 
     const pollRoom = async () => {
       if (isCancelled) return
       try {
-        const res = await fetch(`/api/room?code=${encodeURIComponent(cleanCode)}`, {
-          cache: 'no-store',
-        })
+        const res = await fetch(
+          `/api/room?code=${encodeURIComponent(cleanCode)}&playerId=${encodeURIComponent(playerIdRef.current)}`,
+          {
+            cache: 'no-store',
+          },
+        )
         if (!res.ok) return
         const data = (await res.json()) as { room?: OnlineRoomSnapshot }
         if (!isCancelled && data.room) {
@@ -364,6 +372,7 @@ export function useOnlineRace({
   return {
     status,
     role,
+    isOpponentOnline,
     errorMessage,
     opponent,
     startOnlineRace,

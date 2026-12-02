@@ -12,6 +12,8 @@ interface JutsuBarProps {
   chakraProgress: number // 0..2 towards next charge
   jutsuCharges: number // 0..2 ready charges
   disabled?: boolean
+  compact?: boolean
+  ownerLabel?: string
   showTaunts?: boolean
   tauntCooldown?: boolean
   onCastJutsu: (jutsu: JutsuType) => void
@@ -22,6 +24,8 @@ export function JutsuBar({
   chakraProgress,
   jutsuCharges,
   disabled = false,
+  compact = false,
+  ownerLabel,
   showTaunts = false,
   tauntCooldown = false,
   onCastJutsu,
@@ -30,18 +34,25 @@ export function JutsuBar({
   const canCast = !disabled && jutsuCharges > 0
 
   return (
-    <section className="anime-panel p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <section
+      className={
+        compact
+          ? 'rounded-2xl bg-amber-50/90 dark:bg-slate-900/80 border-2 border-slate-900/15 dark:border-red-500/25 p-2.5 flex flex-wrap items-center justify-between gap-2'
+          : 'anime-panel p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3'
+      }
+    >
       {/* Chakra Charge Meter + Jutsu Buttons */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex items-center gap-2 rounded-xl bg-amber-100/90 dark:bg-slate-900 border-2 border-slate-900/20 dark:border-orange-400/30 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 rounded-xl bg-amber-100/90 dark:bg-slate-900 border-2 border-slate-900/20 dark:border-orange-400/30 px-2.5 py-1.5">
           <Zap
-            className={`h-4 w-4 ${
+            className={`h-3.5 w-3.5 ${
               jutsuCharges > 0 ? 'text-orange-500 animate-pulse fill-current' : 'text-slate-400'
             }`}
           />
           <div className="space-y-0.5">
             <p className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-none">
-              Jutsu Charges: <span className="text-orange-600 dark:text-orange-400">{jutsuCharges}/2</span>
+              {ownerLabel ? `${ownerLabel} Jutsu: ` : 'Jutsu: '}
+              <span className="text-orange-600 dark:text-orange-400">{jutsuCharges}/2</span>
             </p>
             <div className="flex items-center gap-1">
               {[0, 1, 2].map((slot) => {
@@ -49,7 +60,7 @@ export function JutsuBar({
                 return (
                   <span
                     key={slot}
-                    className={`h-1.5 w-6 rounded-full transition-colors ${
+                    className={`h-1.5 ${compact ? 'w-4' : 'w-6'} rounded-full transition-colors ${
                       filled ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   />
@@ -64,10 +75,12 @@ export function JutsuBar({
           onClick={() => onCastJutsu('sharingan')}
           disabled={!canCast}
           title="Reveal 2 unmatched cards on your board for 2.2s"
-          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+          className={`anime-btn inline-flex items-center gap-1 rounded-xl bg-red-600 text-white font-black disabled:opacity-40 disabled:cursor-not-allowed ${
+            compact ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
+          }`}
         >
           <Eye className="h-3.5 w-3.5" />
-          <span>写輪眼 Peek</span>
+          <span>{compact ? 'Peek' : '写輪眼 Peek'}</span>
         </button>
 
         <button
@@ -75,10 +88,12 @@ export function JutsuBar({
           onClick={() => onCastJutsu('smoke')}
           disabled={!canCast}
           title="Blast a 3s smoke bomb onto your rival's board (or stun AI)"
-          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-amber-200 px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+          className={`anime-btn inline-flex items-center gap-1 rounded-xl bg-slate-800 dark:bg-slate-700 text-amber-200 font-black disabled:opacity-40 disabled:cursor-not-allowed ${
+            compact ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
+          }`}
         >
           <CloudFog className="h-3.5 w-3.5" />
-          <span>煙玉 Smoke</span>
+          <span>{compact ? 'Smoke' : '煙玉 Smoke'}</span>
         </button>
 
         <button
@@ -86,10 +101,12 @@ export function JutsuBar({
           onClick={() => onCastJutsu('genjutsu')}
           disabled={!canCast}
           title="Scramble your rival's unmatched cards (or disrupt AI)"
-          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-purple-600 text-white px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+          className={`anime-btn inline-flex items-center gap-1 rounded-xl bg-purple-600 text-white font-black disabled:opacity-40 disabled:cursor-not-allowed ${
+            compact ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
+          }`}
         >
           <Shuffle className="h-3.5 w-3.5" />
-          <span>幻術 Shuffle</span>
+          <span>{compact ? 'Shuffle' : '幻術 Shuffle'}</span>
         </button>
       </div>
 

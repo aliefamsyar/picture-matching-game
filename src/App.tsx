@@ -1,18 +1,6 @@
+import { MotionConfig } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import {
-  generateRoomCode,
-  JiraiyaBanner,
-  KonohaLiveWallpaper,
-  MainMenu,
-  MultiplayerLobby,
-  SoloBoardView,
-} from './components'
-
-const MultiplayerRaceView = lazy(() =>
-  import('./components/MultiplayerRaceView').then((mod) => ({
-    default: mod.MultiplayerRaceView,
-  })),
-)
+import { JiraiyaBanner, KonohaLiveWallpaper, MainMenu } from './components'
 import type {
   Difficulty,
   GameMode,
@@ -22,12 +10,30 @@ import type {
   ShinobiAvatarId,
 } from './types/game'
 import { startThemeSong, stopThemeSong } from './utils/bgm'
+import { generateRoomCode } from './utils/room'
 import { playJiraiyaYoowSound } from './utils/sound'
 import {
   loadPlayerRecords,
   loadUserPreferences,
+  resetPlayerRecords,
   saveUserPreferences,
 } from './utils/storage'
+
+const SoloBoardView = lazy(() =>
+  import('./components/SoloBoardView').then((mod) => ({ default: mod.SoloBoardView })),
+)
+
+const MultiplayerLobby = lazy(() =>
+  import('./components/MultiplayerLobby').then((mod) => ({
+    default: mod.MultiplayerLobby,
+  })),
+)
+
+const MultiplayerRaceView = lazy(() =>
+  import('./components/MultiplayerRaceView').then((mod) => ({
+    default: mod.MultiplayerRaceView,
+  })),
+)
 
 function readInviteRoomCode(): string | null {
   if (typeof window === 'undefined') return null
@@ -35,6 +41,16 @@ function readInviteRoomCode(): string | null {
   if (!raw) return null
   const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
   return clean.length >= 4 ? clean : null
+}
+
+function ScreenLoader({ label }: { label: string }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="anime-panel px-6 py-4 font-naruto text-2xl text-orange-600 dark:text-orange-400">
+        {label}
+      </div>
+    </div>
+  )
 }
 
 export function App() {
@@ -48,7 +64,6 @@ export function App() {
   )
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy')
   const [records, setRecords] = useState<PlayerRecords>(() => loadPlayerRecords())
-
   const [prefs, setPrefs] = useState(() => loadUserPreferences())
 
   const [jiraiyaState, setJiraiyaState] = useState<{
@@ -134,6 +149,14 @@ export function App() {
     setMultiplayerSetup((prev) => ({ ...prev, playerOneAvatar: avatar }))
   }
 
+  const handleResetRecords = () => {
+    setRecords(resetPlayerRecords())
+  }
+
+  const handleSwitchToAi = () => {
+    setMultiplayerSetup((prev) => ({ ...prev, subMode: 'ai-rival' }))
+  }
+
   const handleToggleTheme = () => {
     setPrefs((prev) => ({ ...prev, isDark: !prev.isDark }))
   }
@@ -155,89 +178,89 @@ export function App() {
   }
 
   return (
-    <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-clip">
-      <KonohaLiveWallpaper />
-      <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
+    <MotionConfig reducedMotion="user">
+      <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-clip">
+        <KonohaLiveWallpaper />
+        <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
 
-      <div className="relative z-10">
-        {view === 'menu' && (
-          <MainMenu
-            selectedMode={selectedMode}
-            selectedDifficulty={selectedDifficulty}
-            selectedSubMode={multiplayerSetup.subMode}
-            selectedAvatar={prefs.avatar}
-            records={records}
-            isDark={prefs.isDark}
-            isBgmOn={shouldPlayBgm}
-            onSelectMode={setSelectedMode}
-            onSelectDifficulty={setSelectedDifficulty}
-            onSelectSubMode={(subMode) =>
-              setMultiplayerSetup((prev) => ({ ...prev, subMode }))
-            }
-            onSelectAvatar={handleSelectAvatar}
-            onToggleTheme={handleToggleTheme}
-            onToggleBgm={handleToggleBgm}
-            onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
-            onStartSolo={() => setView('solo')}
-            onStartDaily={() => setView('daily')}
-            onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
-          />
-        )}
-
-        {(view === 'solo' || view === 'daily') && (
-          <SoloBoardView
-            difficulty={selectedDifficulty}
-            isDaily={view === 'daily'}
-            avatar={prefs.avatar}
-            bestRecord={records.solo[selectedDifficulty]}
-            isDark={prefs.isDark}
-            isMuted={prefs.isMuted}
-            isBgmOn={shouldPlayBgm}
-            onSelectDifficulty={setSelectedDifficulty}
-            onRecordsUpdate={setRecords}
-            onBackToMenu={handleBackToMenu}
-            onToggleTheme={handleToggleTheme}
-            onToggleMute={handleToggleMute}
-            onToggleBgm={handleToggleBgm}
-            onJiraiyaYoow={triggerJiraiyaYoow}
-          />
-        )}
-
-        {view === 'multiplayer-lobby' && (
-          <MultiplayerLobby
-            setup={multiplayerSetup}
-            onChangeSetup={setMultiplayerSetup}
-            onBack={handleBackToMenu}
-            onStartRace={() => setView('multiplayer-race')}
-          />
-        )}
-
-        {view === 'multiplayer-race' && (
-          <Suspense
-            fallback={
-              <div className="min-h-screen flex items-center justify-center p-6">
-                <div className="anime-panel px-6 py-4 font-naruto text-2xl text-orange-600 dark:text-orange-400">
-                  Loading Chunin Arena...
-                </div>
-              </div>
-            }
-          >
-            <MultiplayerRaceView
-              setup={multiplayerSetup}
+        <div className="relative z-10">
+          {view === 'menu' && (
+            <MainMenu
+              selectedMode={selectedMode}
+              selectedDifficulty={selectedDifficulty}
+              selectedSubMode={multiplayerSetup.subMode}
+              selectedAvatar={prefs.avatar}
+              records={records}
               isDark={prefs.isDark}
-              isMuted={prefs.isMuted}
               isBgmOn={shouldPlayBgm}
-              onRecordsUpdate={setRecords}
-              onBackToMenu={handleBackToMenu}
+              onSelectMode={setSelectedMode}
+              onSelectDifficulty={setSelectedDifficulty}
+              onSelectSubMode={(subMode) =>
+                setMultiplayerSetup((prev) => ({ ...prev, subMode }))
+              }
+              onSelectAvatar={handleSelectAvatar}
               onToggleTheme={handleToggleTheme}
-              onToggleMute={handleToggleMute}
               onToggleBgm={handleToggleBgm}
-              onJiraiyaYoow={triggerJiraiyaYoow}
+              onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
+              onStartSolo={() => setView('solo')}
+              onStartDaily={() => setView('daily')}
+              onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
+              onResetRecords={handleResetRecords}
             />
-          </Suspense>
-        )}
-      </div>
-    </main>
+          )}
+
+          {(view === 'solo' || view === 'daily') && (
+            <Suspense fallback={<ScreenLoader label="Loading Mission Board..." />}>
+              <SoloBoardView
+                difficulty={selectedDifficulty}
+                isDaily={view === 'daily'}
+                avatar={prefs.avatar}
+                bestRecord={records.solo[selectedDifficulty]}
+                isDark={prefs.isDark}
+                isMuted={prefs.isMuted}
+                isBgmOn={shouldPlayBgm}
+                onSelectDifficulty={setSelectedDifficulty}
+                onRecordsUpdate={setRecords}
+                onBackToMenu={handleBackToMenu}
+                onToggleTheme={handleToggleTheme}
+                onToggleMute={handleToggleMute}
+                onToggleBgm={handleToggleBgm}
+                onJiraiyaYoow={triggerJiraiyaYoow}
+              />
+            </Suspense>
+          )}
+
+          {view === 'multiplayer-lobby' && (
+            <Suspense fallback={<ScreenLoader label="Opening Chunin Lobby..." />}>
+              <MultiplayerLobby
+                setup={multiplayerSetup}
+                onChangeSetup={setMultiplayerSetup}
+                onBack={handleBackToMenu}
+                onStartRace={() => setView('multiplayer-race')}
+              />
+            </Suspense>
+          )}
+
+          {view === 'multiplayer-race' && (
+            <Suspense fallback={<ScreenLoader label="Loading Chunin Arena..." />}>
+              <MultiplayerRaceView
+                setup={multiplayerSetup}
+                isDark={prefs.isDark}
+                isMuted={prefs.isMuted}
+                isBgmOn={shouldPlayBgm}
+                onRecordsUpdate={setRecords}
+                onSwitchToAi={handleSwitchToAi}
+                onBackToMenu={handleBackToMenu}
+                onToggleTheme={handleToggleTheme}
+                onToggleMute={handleToggleMute}
+                onToggleBgm={handleToggleBgm}
+                onJiraiyaYoow={triggerJiraiyaYoow}
+              />
+            </Suspense>
+          )}
+        </div>
+      </main>
+    </MotionConfig>
   )
 }
 

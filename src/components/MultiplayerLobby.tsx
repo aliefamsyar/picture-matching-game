@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
 import type { AiSpeed, MultiplayerSetup } from '../types/game'
+import { buildInviteUrl, generateRoomCode } from '../utils/room'
 import { AvatarPicker } from './ShinobiAvatar'
 
 interface MultiplayerLobbyProps {
@@ -20,24 +21,6 @@ interface MultiplayerLobbyProps {
   onChangeSetup: (next: MultiplayerSetup) => void
   onBack: () => void
   onStartRace: () => void
-}
-
-export function generateRoomCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let code = ''
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return code
-}
-
-export function buildInviteUrl(roomCode: string): string {
-  if (typeof window === 'undefined') return ''
-  const url = new URL(window.location.href)
-  url.search = ''
-  url.hash = ''
-  url.searchParams.set('room', roomCode.trim().toUpperCase())
-  return url.toString()
 }
 
 export function MultiplayerLobby({

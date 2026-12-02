@@ -13,10 +13,11 @@ import {
   SplitSquareHorizontal,
   Swords,
   Target,
+  Trash2,
   Trophy,
   Users,
 } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { DIFFICULTY_CONFIGS, MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
 import type {
   Difficulty,
@@ -50,6 +51,7 @@ interface MainMenuProps {
   onStartSolo: () => void
   onStartDaily: () => void
   onOpenMultiplayerLobby: () => void
+  onResetRecords: () => void
 }
 
 export function MainMenu({
@@ -70,8 +72,10 @@ export function MainMenu({
   onStartSolo,
   onStartDaily,
   onOpenMultiplayerLobby,
+  onResetRecords,
 }: MainMenuProps) {
   const arenaRef = useRef<HTMLDivElement | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
   const { scrollYProgress } = useScroll()
   const topProgressScale = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -400,6 +404,48 @@ export function MainMenu({
                   <RecordTile label="Total Duels" value={String(raceRecord.raceGamesPlayed)} accent="text-red-600 dark:text-red-400" />
                 </div>
               )}
+
+              {/* All-Time Best Combo + Safe Reset Records */}
+              <div className="pt-2 border-t border-slate-900/10 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-700 dark:text-slate-200">
+                  <Flame className="h-3.5 w-3.5 text-orange-500" />
+                  Best Combo:{' '}
+                  <span className="text-orange-600 dark:text-amber-300 tabular-nums">
+                    x{records.bestComboStreak}
+                  </span>
+                </span>
+
+                {confirmReset ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetRecords()
+                        setConfirmReset(false)
+                      }}
+                      className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-black text-white cursor-pointer hover:bg-red-500"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(false)}
+                      className="rounded-lg bg-slate-200 dark:bg-slate-700 px-2 py-1 text-[10px] font-black text-slate-800 dark:text-slate-200 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
             </motion.section>
 
             <motion.section

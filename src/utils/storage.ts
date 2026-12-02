@@ -96,6 +96,7 @@ export function createDefaultRecords(): PlayerRecords {
       bestRaceScore: 0,
     },
     daily: createEmptyDaily(),
+    bestComboStreak: 0,
   }
 }
 
@@ -176,6 +177,10 @@ export function loadPlayerRecords(): PlayerRecords {
       },
       race: sanitizeRaceRecord(parsed?.race),
       daily: sanitizeDailyRecord(parsed?.daily),
+      bestComboStreak:
+        typeof parsed?.bestComboStreak === 'number' && parsed.bestComboStreak >= 0
+          ? Math.floor(parsed.bestComboStreak)
+          : 0,
     }
   } catch {
     return createDefaultRecords()
@@ -275,4 +280,24 @@ export function recordRaceResult(
 
   savePlayerRecords(updated)
   return { records: updated, isNewFastestRace }
+}
+
+export function recordBestCombo(streak: number): PlayerRecords | null {
+  if (!Number.isFinite(streak) || streak <= 0) return null
+  const current = loadPlayerRecords()
+  const nextStreak = Math.floor(streak)
+  if (nextStreak <= current.bestComboStreak) return null
+
+  const updated: PlayerRecords = {
+    ...current,
+    bestComboStreak: nextStreak,
+  }
+  savePlayerRecords(updated)
+  return updated
+}
+
+export function resetPlayerRecords(): PlayerRecords {
+  const fresh = createDefaultRecords()
+  savePlayerRecords(fresh)
+  return fresh
 }
