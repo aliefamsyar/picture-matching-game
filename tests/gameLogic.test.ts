@@ -188,7 +188,11 @@ describe('LocalStorage persistence and sanitization', () => {
     assert.equal(loss.records.race.raceGamesPlayed, 2)
     assert.equal(loss.records.race.fastestRaceSeconds, 118)
 
-    saveUserPreferences({ isDark: true, isMuted: true })
-    assert.deepEqual(loadUserPreferences(), { isDark: true, isMuted: true })
+    saveUserPreferences({ isDark: true, isMuted: true, isBgmEnabled: false })
+    assert.deepEqual(loadUserPreferences(), {
+      isDark: true,
+      isMuted: true,
+      isBgmEnabled: false,
+    })
   })
 })

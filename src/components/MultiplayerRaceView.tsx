@@ -49,10 +49,12 @@ interface MultiplayerRaceViewProps {
   setup: MultiplayerSetup
   isDark: boolean
   isMuted: boolean
+  isBgmOn: boolean
   onRecordsUpdate: (records: PlayerRecords) => void
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
+  onToggleBgm: () => void
   onJiraiyaYoow: (subtitle?: string, silent?: boolean) => void
 }
 
@@ -60,10 +62,12 @@ export function MultiplayerRaceView({
   setup,
   isDark,
   isMuted,
+  isBgmOn,
   onRecordsUpdate,
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
+  onToggleBgm,
   onJiraiyaYoow,
 }: MultiplayerRaceViewProps) {
   const playerOneName = setup.playerOneName.trim() || 'Naruto'
@@ -565,10 +569,12 @@ export function MultiplayerRaceView({
         stats={headerStats}
         isDark={isDark}
         isMuted={isMuted}
+        isBgmOn={isBgmOn}
         isPaused={isPaused}
         onBackToMenu={onBackToMenu}
         onToggleTheme={onToggleTheme}
         onToggleMute={onToggleMute}
+        onToggleBgm={onToggleBgm}
         onTogglePause={() => {
           if (canPause && winnerName === null) {
             setIsPaused((prev) => !prev)

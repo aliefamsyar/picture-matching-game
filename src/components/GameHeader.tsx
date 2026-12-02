@@ -4,6 +4,7 @@ import {
   Layers,
   Moon,
   MousePointerClick,
+  Music,
   Pause,
   RotateCcw,
   Shuffle,
@@ -23,10 +24,12 @@ interface GameHeaderProps {
   stats: GameStats
   isDark: boolean
   isMuted: boolean
+  isBgmOn: boolean
   isPaused: boolean
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
+  onToggleBgm: () => void
   onTogglePause: () => void
   onRestart: () => void
   onShuffle?: () => void
@@ -41,10 +44,12 @@ export function GameHeader({
   stats,
   isDark,
   isMuted,
+  isBgmOn,
   isPaused,
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
+  onToggleBgm,
   onTogglePause,
   onRestart,
   onShuffle,
@@ -124,6 +129,20 @@ export function GameHeader({
           >
             <RotateCcw className="h-4 w-4" />
             <span className="hidden sm:inline">Restart</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleBgm}
+            aria-label={isBgmOn ? 'Turn theme song off' : 'Turn theme song on'}
+            title={isBgmOn ? 'Pause Konoha Theme Song' : 'Play Konoha Theme Song'}
+            className={`anime-btn h-9 w-9 rounded-xl flex items-center justify-center ${
+              isBgmOn
+                ? 'bg-emerald-400 text-slate-900'
+                : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <Music className={`h-4 w-4 ${isBgmOn ? 'animate-pulse' : ''}`} />
           </button>
 
           <button

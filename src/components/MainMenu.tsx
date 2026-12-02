@@ -8,6 +8,7 @@ import {
   HelpCircle,
   Layers,
   Moon,
+  Music,
   Play,
   SplitSquareHorizontal,
   Sun,
@@ -28,10 +29,12 @@ interface MainMenuProps {
   selectedSubMode: MultiplayerSubMode
   records: PlayerRecords
   isDark: boolean
+  isBgmOn: boolean
   onSelectMode: (mode: GameMode) => void
   onSelectDifficulty: (difficulty: Difficulty) => void
   onSelectSubMode: (subMode: MultiplayerSubMode) => void
   onToggleTheme: () => void
+  onToggleBgm: () => void
   onJiraiyaYoow: () => void
   onStartSolo: () => void
   onOpenMultiplayerLobby: () => void
@@ -43,10 +46,12 @@ export function MainMenu({
   selectedSubMode,
   records,
   isDark,
+  isBgmOn,
   onSelectMode,
   onSelectDifficulty,
   onSelectSubMode,
   onToggleTheme,
+  onToggleBgm,
   onJiraiyaYoow,
   onStartSolo,
   onOpenMultiplayerLobby,
@@ -78,12 +83,12 @@ export function MainMenu({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onJiraiyaYoow}
             title="Play Jiraiya Toad Sage YYOOWWWW!! entrance"
-            className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-red-600 to-amber-500 px-4 py-2.5 text-sm font-black text-yellow-100"
+            className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-red-600 to-amber-500 px-3.5 py-2.5 text-sm font-black text-yellow-100"
           >
             <Volume2 className="h-4 w-4" />
             <span>油 YYOOWWWW!!</span>
@@ -91,9 +96,24 @@ export function MainMenu({
 
           <button
             type="button"
+            onClick={onToggleBgm}
+            aria-label={isBgmOn ? 'Turn theme song off' : 'Turn theme song on'}
+            title={isBgmOn ? 'Pause Konoha Theme Song' : 'Play Konoha Theme Song'}
+            className={`anime-btn inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-sm font-black ${
+              isBgmOn
+                ? 'bg-emerald-400 text-slate-900'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <Music className={`h-4 w-4 ${isBgmOn ? 'animate-pulse' : ''}`} />
+            <span className="hidden sm:inline">{isBgmOn ? 'BGM On' : 'BGM Off'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to Konoha Day theme' : 'Switch to Akatsuki Night theme'}
-            className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-black text-slate-900 dark:text-white"
+            className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-black text-slate-900 dark:text-white"
           >
             {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-orange-600" />}
             <span className="hidden sm:inline">{isDark ? 'Konoha Day' : 'Akatsuki Night'}</span>

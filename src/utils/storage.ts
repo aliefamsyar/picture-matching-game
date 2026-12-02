@@ -6,6 +6,7 @@ const PREFS_KEY = 'memorymatch-anime-prefs-v1'
 export interface UserPreferences {
   isDark: boolean
   isMuted: boolean
+  isBgmEnabled: boolean
 }
 
 export function loadUserPreferences(): UserPreferences {
@@ -16,6 +17,8 @@ export function loadUserPreferences(): UserPreferences {
       return {
         isDark: Boolean(parsed.isDark),
         isMuted: Boolean(parsed.isMuted),
+        isBgmEnabled:
+          typeof parsed.isBgmEnabled === 'boolean' ? parsed.isBgmEnabled : true,
       }
     }
   } catch {
@@ -26,7 +29,7 @@ export function loadUserPreferences(): UserPreferences {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches
 
-  return { isDark: Boolean(prefersDark), isMuted: false }
+  return { isDark: Boolean(prefersDark), isMuted: false, isBgmEnabled: true }
 }
 
 export function saveUserPreferences(prefs: UserPreferences): void {

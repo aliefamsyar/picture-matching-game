@@ -38,11 +38,13 @@ interface SoloBoardViewProps {
   bestRecord: BestRecord
   isDark: boolean
   isMuted: boolean
+  isBgmOn: boolean
   onSelectDifficulty: (difficulty: Difficulty) => void
   onRecordsUpdate: (records: PlayerRecords) => void
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
+  onToggleBgm: () => void
   onJiraiyaYoow: (subtitle?: string, silent?: boolean) => void
 }
 
@@ -51,11 +53,13 @@ export function SoloBoardView({
   bestRecord,
   isDark,
   isMuted,
+  isBgmOn,
   onSelectDifficulty,
   onRecordsUpdate,
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
+  onToggleBgm,
   onJiraiyaYoow,
 }: SoloBoardViewProps) {
   const config = DIFFICULTY_CONFIGS[difficulty]
@@ -260,10 +264,12 @@ export function SoloBoardView({
         stats={stats}
         isDark={isDark}
         isMuted={isMuted}
+        isBgmOn={isBgmOn}
         isPaused={isPaused}
         onBackToMenu={onBackToMenu}
         onToggleTheme={onToggleTheme}
         onToggleMute={onToggleMute}
+        onToggleBgm={onToggleBgm}
         onTogglePause={() => setIsPaused((prev) => !prev)}
         onRestart={handleRestart}
         onShuffle={peek.isPeeking ? undefined : handleShuffle}

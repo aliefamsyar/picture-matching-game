@@ -1,3 +1,4 @@
+export { isThemeSongPlaying, startThemeSong, stopThemeSong } from './bgm'
 export { createShuffledDeck, shuffleArray, shuffleUnmatchedCards } from './deck'
 export {
   calculateAccuracy,

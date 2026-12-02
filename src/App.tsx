@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   generateRoomCode,
   JiraiyaBanner,
+  KonohaLiveWallpaper,
   MainMenu,
   MultiplayerLobby,
   MultiplayerRaceView,
@@ -14,6 +15,7 @@ import type {
   PlayerRecords,
   ScreenView,
 } from './types/game'
+import { startThemeSong, stopThemeSong } from './utils/bgm'
 import { playJiraiyaYoowSound } from './utils/sound'
 import {
   loadPlayerRecords,
@@ -63,8 +65,32 @@ export function App() {
     saveUserPreferences(prefs)
   }, [prefs])
 
+  // Konoha Theme Song lifecycle (auto-unlocks on first tap/key if BGM enabled & unmuted)
+  const shouldPlayBgm = prefs.isBgmEnabled && !prefs.isMuted
+
+  useEffect(() => {
+    if (!shouldPlayBgm) {
+      stopThemeSong()
+      return
+    }
+
+    const unlockAndPlay = () => {
+      startThemeSong()
+    }
+
+    startThemeSong()
+    window.addEventListener('pointerdown', unlockAndPlay, { once: true })
+    window.addEventListener('keydown', unlockAndPlay, { once: true })
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAndPlay)
+      window.removeEventListener('keydown', unlockAndPlay)
+    }
+  }, [shouldPlayBgm])
+
   useEffect(() => {
     return () => {
+      stopThemeSong()
       if (jiraiyaTimerRef.current !== null) {
         window.clearTimeout(jiraiyaTimerRef.current)
       }
@@ -104,65 +130,86 @@ export function App() {
     setPrefs((prev) => ({ ...prev, isMuted: !prev.isMuted }))
   }
 
+  const handleToggleBgm = () => {
+    setPrefs((prev) => {
+      const nextBgm = !prev.isBgmEnabled
+      if (nextBgm) {
+        startThemeSong()
+        return { ...prev, isBgmEnabled: true, isMuted: false }
+      }
+      stopThemeSong()
+      return { ...prev, isBgmEnabled: false }
+    })
+  }
+
   return (
-    <main className="min-h-screen anime-bg transition-colors duration-300">
+    <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-hidden">
+      <KonohaLiveWallpaper />
       <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
 
-      {view === 'menu' && (
-        <MainMenu
-          selectedMode={selectedMode}
-          selectedDifficulty={selectedDifficulty}
-          selectedSubMode={multiplayerSetup.subMode}
-          records={records}
-          isDark={prefs.isDark}
-          onSelectMode={setSelectedMode}
-          onSelectDifficulty={setSelectedDifficulty}
-          onSelectSubMode={(subMode) =>
-            setMultiplayerSetup((prev) => ({ ...prev, subMode }))
-          }
-          onToggleTheme={handleToggleTheme}
-          onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
-          onStartSolo={() => setView('solo')}
-          onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
-        />
-      )}
+      <div className="relative z-10">
+        {view === 'menu' && (
+          <MainMenu
+            selectedMode={selectedMode}
+            selectedDifficulty={selectedDifficulty}
+            selectedSubMode={multiplayerSetup.subMode}
+            records={records}
+            isDark={prefs.isDark}
+            isBgmOn={shouldPlayBgm}
+            onSelectMode={setSelectedMode}
+            onSelectDifficulty={setSelectedDifficulty}
+            onSelectSubMode={(subMode) =>
+              setMultiplayerSetup((prev) => ({ ...prev, subMode }))
+            }
+            onToggleTheme={handleToggleTheme}
+            onToggleBgm={handleToggleBgm}
+            onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
+            onStartSolo={() => setView('solo')}
+            onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
+          />
+        )}
 
-      {view === 'solo' && (
-        <SoloBoardView
-          difficulty={selectedDifficulty}
-          bestRecord={records.solo[selectedDifficulty]}
-          isDark={prefs.isDark}
-          isMuted={prefs.isMuted}
-          onSelectDifficulty={setSelectedDifficulty}
-          onRecordsUpdate={setRecords}
-          onBackToMenu={handleBackToMenu}
-          onToggleTheme={handleToggleTheme}
-          onToggleMute={handleToggleMute}
-          onJiraiyaYoow={triggerJiraiyaYoow}
-        />
-      )}
+        {view === 'solo' && (
+          <SoloBoardView
+            difficulty={selectedDifficulty}
+            bestRecord={records.solo[selectedDifficulty]}
+            isDark={prefs.isDark}
+            isMuted={prefs.isMuted}
+            isBgmOn={shouldPlayBgm}
+            onSelectDifficulty={setSelectedDifficulty}
+            onRecordsUpdate={setRecords}
+            onBackToMenu={handleBackToMenu}
+            onToggleTheme={handleToggleTheme}
+            onToggleMute={handleToggleMute}
+            onToggleBgm={handleToggleBgm}
+            onJiraiyaYoow={triggerJiraiyaYoow}
+          />
+        )}
 
-      {view === 'multiplayer-lobby' && (
-        <MultiplayerLobby
-          setup={multiplayerSetup}
-          onChangeSetup={setMultiplayerSetup}
-          onBack={handleBackToMenu}
-          onStartRace={() => setView('multiplayer-race')}
-        />
-      )}
+        {view === 'multiplayer-lobby' && (
+          <MultiplayerLobby
+            setup={multiplayerSetup}
+            onChangeSetup={setMultiplayerSetup}
+            onBack={handleBackToMenu}
+            onStartRace={() => setView('multiplayer-race')}
+          />
+        )}
 
-      {view === 'multiplayer-race' && (
-        <MultiplayerRaceView
-          setup={multiplayerSetup}
-          isDark={prefs.isDark}
-          isMuted={prefs.isMuted}
-          onRecordsUpdate={setRecords}
-          onBackToMenu={handleBackToMenu}
-          onToggleTheme={handleToggleTheme}
-          onToggleMute={handleToggleMute}
-          onJiraiyaYoow={triggerJiraiyaYoow}
-        />
-      )}
+        {view === 'multiplayer-race' && (
+          <MultiplayerRaceView
+            setup={multiplayerSetup}
+            isDark={prefs.isDark}
+            isMuted={prefs.isMuted}
+            isBgmOn={shouldPlayBgm}
+            onRecordsUpdate={setRecords}
+            onBackToMenu={handleBackToMenu}
+            onToggleTheme={handleToggleTheme}
+            onToggleMute={handleToggleMute}
+            onToggleBgm={handleToggleBgm}
+            onJiraiyaYoow={triggerJiraiyaYoow}
+          />
+        )}
+      </div>
     </main>
   )
 }

@@ -102,3 +102,74 @@
 .rotate-y-180 {
   transform: rotateY(180deg);
 }
+
+/* Live Konoha Wallpaper GPU Animations */
+@keyframes konohaLeafFall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(48px, 50vh, 0) rotate(195deg);
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-32px, 112vh, 0) rotate(390deg);
+    opacity: 0;
+  }
+}
+
+@keyframes konohaCloudDrift {
+  0% {
+    transform: translate3d(-25vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(125vw, 0, 0);
+  }
+}
+
+@keyframes konohaSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.konoha-leaf-fall {
+  animation-name: konohaLeafFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.konoha-cloud-slow {
+  animation: konohaCloudDrift 52s linear infinite;
+  will-change: transform;
+}
+
+.konoha-cloud-fast {
+  animation: konohaCloudDrift 36s linear infinite;
+  animation-delay: -18s;
+  will-change: transform;
+}
+
+.konoha-spin {
+  animation: konohaSpin 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .konoha-leaf-fall,
+  .konoha-cloud-slow,
+  .konoha-cloud-fast,
+  .konoha-spin {
+    animation: none;
+  }
+}
