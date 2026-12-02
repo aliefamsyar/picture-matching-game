@@ -38,7 +38,7 @@ export function MultiplayerArena({
   initialRoomCode = null,
   onClearRoomParam,
 }: MultiplayerArenaProps) {
-  const { avatar, isMuted, triggerJiraiyaYoow } = usePlatform()
+  const { avatar, isMuted, setTypoRecords, triggerJiraiyaYoow } = usePlatform()
   const fighter = getAvatarMeta(avatar)
 
   const mp = useTypoMultiplayer()
@@ -122,19 +122,20 @@ export function MultiplayerArena({
 
     const didWin = room.winnerId === myPlayerId
     if (selfPlayer.finished) {
-      recordTypoRun(room.difficulty, {
+      const saved = recordTypoRun(room.difficulty, {
         wpm: selfPlayer.wpm,
         accuracy: selfPlayer.accuracy,
         elapsedSeconds: selfPlayer.finishTimeSeconds ?? Math.max(1, engine.elapsedMs / 1000),
         isMultiplayer: true,
         didWin,
       })
+      setTypoRecords(saved.records)
     }
 
     if (didWin) {
       triggerJiraiyaYoow(`${selfPlayer.name.toUpperCase()} WINS · ${selfPlayer.wpm} WPM!!`)
     }
-  }, [engine.elapsedMs, myPlayerId, room, selfPlayer, triggerJiraiyaYoow])
+  }, [engine.elapsedMs, myPlayerId, room, selfPlayer, setTypoRecords, triggerJiraiyaYoow])
 
   const focusInput = useCallback(() => {
     if (isRaceLive && !selfPlayer?.finished) {

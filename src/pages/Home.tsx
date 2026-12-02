@@ -1,26 +1,14 @@
 import { motion } from 'framer-motion'
-import { Flame, Keyboard, Sparkles, Trophy, Zap } from 'lucide-react'
+import { Flame } from 'lucide-react'
 import { AnimeCardArt } from '../components/AnimeCardArt'
 import { GameCard } from '../components/platform/GameCard'
 import { Navbar } from '../components/platform/Navbar'
+import { PlatformStats } from '../components/platform/PlatformStats'
 import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from '../components/ShinobiAvatar'
 import { usePlatform } from '../context/PlatformContext'
 
-function readTypoBestWpm(): number {
-  try {
-    const raw = window.localStorage.getItem('shinobi-brain-typo-records-v1')
-    if (!raw) return 0
-    const parsed = JSON.parse(raw) as { bestWpm?: unknown }
-    return typeof parsed?.bestWpm === 'number' && parsed.bestWpm > 0
-      ? Math.round(parsed.bestWpm)
-      : 0
-  } catch {
-    return 0
-  }
-}
-
 export function HomePage() {
-  const { avatar, records, selectAvatar } = usePlatform()
+  const { avatar, records, typoRecords, selectAvatar } = usePlatform()
   const activeFighter = getAvatarMeta(avatar)
 
   const bestSoloScore = Math.max(
@@ -28,7 +16,7 @@ export function HomePage() {
     records.solo.medium.bestScore,
     records.solo.hard.bestScore,
   )
-  const typoBestWpm = readTypoBestWpm()
+  const typoBestWpm = typoRecords.bestWpm
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -205,54 +193,8 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Combined Dojo Statistics Strip (Local Storage — No Login Required) */}
-        <section
-          aria-label="Shinobi Brain personal statistics"
-          className="border-y-2 border-slate-900/20 dark:border-white/15 py-6 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-slate-600 dark:text-slate-300">
-              <Trophy className="h-3.5 w-3.5 text-amber-500" />
-              DOJO TELEMETRY // LOCAL PROFILE
-            </span>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              AUTO-SAVED ON THIS DEVICE
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-y-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-900/15 dark:divide-white/12">
-            <DojoMetric
-              icon={<Sparkles className="h-3.5 w-3.5 text-orange-500" />}
-              label="MATCH BEST"
-              value={String(bestSoloScore)}
-              accent="text-orange-600 dark:text-orange-400"
-            />
-            <DojoMetric
-              icon={<Flame className="h-3.5 w-3.5 text-red-500" />}
-              label="BEST COMBO"
-              value={`x${records.bestComboStreak}`}
-              accent="text-red-600 dark:text-red-400"
-            />
-            <DojoMetric
-              icon={<Zap className="h-3.5 w-3.5 text-emerald-500" />}
-              label="DAILY CLEARS"
-              value={String(records.daily.totalDailyClears)}
-              accent="text-emerald-600 dark:text-emerald-400"
-            />
-            <DojoMetric
-              icon={<Trophy className="h-3.5 w-3.5 text-amber-500" />}
-              label="HOKAGE WINS"
-              value={String(records.race.raceWins)}
-              accent="text-amber-600 dark:text-amber-300"
-            />
-            <DojoMetric
-              icon={<Keyboard className="h-3.5 w-3.5 text-amber-400" />}
-              label="TYPO BEST"
-              value={typoBestWpm > 0 ? `${typoBestWpm} WPM` : '—'}
-              accent="text-slate-950 dark:text-white"
-            />
-          </div>
-        </section>
+        {/* Unified Dojo Statistics Panel (ShinobiMatch + Shinobi Typo) */}
+        <PlatformStats matchRecords={records} typoRecords={typoRecords} />
       </div>
     </div>
   )
@@ -327,27 +269,6 @@ function ShinobiTypoArtwork() {
           </div>
         ))}
       </div>
-    </div>
-  )
-}
-
-interface DojoMetricProps {
-  icon: React.ReactNode
-  label: string
-  value: string
-  accent: string
-}
-
-function DojoMetric({ icon, label, value, accent }: DojoMetricProps) {
-  return (
-    <div className="pt-3 sm:pt-0 sm:px-4 first:pt-0 first:sm:pl-0 last:sm:pr-0">
-      <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-        {icon}
-        <span>{label}</span>
-      </p>
-      <p className={`font-naruto text-3xl tabular-nums leading-none mt-1.5 ${accent}`}>
-        {value}
-      </p>
     </div>
   )
 }

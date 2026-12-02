@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import type { TypoRecords } from '../games/shinobi-typo/types/typo'
+import { loadTypoRecords, resetTypoRecords } from '../games/shinobi-typo/utils/storage'
 import type { PlayerRecords, ShinobiAvatarId } from '../types/game'
 import { startThemeSong, stopThemeSong } from '../utils/bgm'
 import { playJiraiyaYoowSound } from '../utils/sound'
@@ -30,9 +32,12 @@ interface PlatformContextValue {
   isBgmOn: boolean
   avatar: ShinobiAvatarId
   records: PlayerRecords
+  typoRecords: TypoRecords
   jiraiyaState: JiraiyaBannerState
   setRecords: (next: PlayerRecords) => void
   resetRecords: () => void
+  setTypoRecords: (next: TypoRecords) => void
+  resetTypoRecords: () => void
   selectAvatar: (avatar: ShinobiAvatarId) => void
   toggleTheme: () => void
   toggleMute: () => void
@@ -45,6 +50,7 @@ const PlatformContext = createContext<PlatformContextValue | null>(null)
 export function PlatformProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadUserPreferences())
   const [records, setRecords] = useState<PlayerRecords>(() => loadPlayerRecords())
+  const [typoRecords, setTypoRecords] = useState<TypoRecords>(() => loadTypoRecords())
   const [jiraiyaState, setJiraiyaState] = useState<JiraiyaBannerState>({
     visible: false,
     subtitle: 'TOAD SAGE OF MOUNT MYOBOKU!',
@@ -132,6 +138,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     setRecords(resetPlayerRecords())
   }, [])
 
+  const handleResetTypoRecords = useCallback(() => {
+    setTypoRecords(resetTypoRecords())
+  }, [])
+
   return (
     <PlatformContext.Provider
       value={{
@@ -141,9 +151,12 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         isBgmOn: shouldPlayBgm,
         avatar: prefs.avatar,
         records,
+        typoRecords,
         jiraiyaState,
         setRecords,
         resetRecords: handleResetRecords,
+        setTypoRecords,
+        resetTypoRecords: handleResetTypoRecords,
         selectAvatar,
         toggleTheme,
         toggleMute,

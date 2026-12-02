@@ -13,17 +13,23 @@ import type {
   TypoCategory,
   TypoDifficulty,
   TypoPassage,
-  TypoRecords,
   TypoRunResult,
 } from '../types/typo'
 import { formatRaceTime } from '../utils/scoring'
-import { loadTypoRecords, recordTypoRun, resetTypoRecords } from '../utils/storage'
+import { recordTypoRun } from '../utils/storage'
 import { PassageDisplay } from './PassageDisplay'
 import { RaceTrack } from './RaceTrack'
 import { TypoResults } from './TypoResults'
 
 export function SinglePlayerArena() {
-  const { avatar, isMuted, triggerJiraiyaYoow } = usePlatform()
+  const {
+    avatar,
+    isMuted,
+    typoRecords: records,
+    setTypoRecords,
+    resetTypoRecords: handleResetPlatformTypoRecords,
+    triggerJiraiyaYoow,
+  } = usePlatform()
   const fighter = getAvatarMeta(avatar)
 
   const [difficulty, setDifficulty] = useState<TypoDifficulty>('easy')
@@ -31,7 +37,6 @@ export function SinglePlayerArena() {
   const [passage, setPassage] = useState<TypoPassage>(() =>
     pickRandomPassage('shinobi', 'easy'),
   )
-  const [records, setRecords] = useState<TypoRecords>(() => loadTypoRecords())
   const [lastResult, setLastResult] = useState<{
     run: TypoRunResult
     isNewBest: boolean
@@ -53,7 +58,7 @@ export function SinglePlayerArena() {
         accuracy: payload.accuracy,
         elapsedSeconds: payload.elapsedSeconds,
       })
-      setRecords(saved.records)
+      setTypoRecords(saved.records)
       setLastResult({
         run: {
           wpm: payload.wpm,
@@ -72,7 +77,7 @@ export function SinglePlayerArena() {
         triggerJiraiyaYoow(`NEW RECORD · ${payload.wpm} WPM!!`, true)
       }
     },
-    [passage.category, passage.difficulty, passage.title, triggerJiraiyaYoow],
+    [passage.category, passage.difficulty, passage.title, setTypoRecords, triggerJiraiyaYoow],
   )
 
   const engine = useTypingEngine({
@@ -87,6 +92,20 @@ export function SinglePlayerArena() {
       focusInput()
     }
   }, [focusInput, lastResult, passage.id])
+
+  // Keyboard accessibility: Esc restarts the current passage quickly
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && (engine.typed.length > 0 || lastResult !== null)) {
+        e.preventDefault()
+        setLastResult(null)
+        engine.reset()
+        focusInput()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [engine, focusInput, lastResult])
 
   const loadNewPassage = (nextCat: TypoCategory, nextDiff: TypoDifficulty) => {
     setLastResult(null)
@@ -330,7 +349,7 @@ export function SinglePlayerArena() {
                     <button
                       type="button"
                       onClick={() => {
-                        setRecords(resetTypoRecords())
+                        handleResetPlatformTypoRecords()
                         setConfirmReset(false)
                       }}
                       className="bg-red-600 text-white px-2 py-0.5 cursor-pointer hover:bg-red-500"
