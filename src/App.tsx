@@ -155,7 +155,7 @@ export function App() {
   }
 
   return (
-    <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-hidden">
+    <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-clip">
       <KonohaLiveWallpaper />
       <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
 
