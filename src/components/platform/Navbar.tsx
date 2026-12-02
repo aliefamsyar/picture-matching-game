@@ -9,7 +9,7 @@ export function Navbar() {
   const isHome = location.pathname === '/'
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b-2 border-slate-900/15 dark:border-red-500/25 bg-amber-50/90 dark:bg-[#0e0914]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b-2 border-slate-900/20 dark:border-red-500/25 bg-white/75 dark:bg-[#0e0914]/75 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         {/* Left: SHINOBI BRAIN Brand */}
         <div className="flex items-center gap-3 min-w-0">

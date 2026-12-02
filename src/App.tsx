@@ -9,6 +9,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { JiraiyaBanner, KonohaLiveWallpaper } from './components'
+import { KonohaVideoBackground } from './components/platform/KonohaVideoBackground'
 import { PlatformProvider, usePlatform } from './context/PlatformContext'
 import { HomePage } from './pages/Home'
 
@@ -53,11 +54,17 @@ function ScrollToTop() {
 
 function PlatformShell() {
   const { jiraiyaState } = usePlatform()
+  const { pathname } = useLocation()
+  const isHome = pathname === '/'
 
   return (
-    <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-clip">
+    <main
+      className={`relative min-h-screen transition-colors duration-300 overflow-x-clip ${
+        isHome ? 'bg-[#1c1420]' : 'anime-bg'
+      }`}
+    >
       <ScrollToTop />
-      <KonohaLiveWallpaper />
+      {isHome ? <KonohaVideoBackground /> : <KonohaLiveWallpaper />}
       <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
 
       <div className="relative z-10">

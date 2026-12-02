@@ -30,6 +30,17 @@
       rel="stylesheet"
     />
     <title>SHINOBI BRAIN — Shinobi Mini-Game Platform</title>
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('memorymatch-anime-prefs-v1')
+          var dark = raw
+            ? Boolean(JSON.parse(raw).isDark)
+            : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (dark) document.documentElement.classList.add('dark')
+        } catch (_) {}
+      })()
+    </script>
   </head>
   <body class="antialiased selection:bg-orange-500 selection:text-white">
     <div id="root"></div>

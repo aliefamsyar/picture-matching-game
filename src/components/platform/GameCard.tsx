@@ -45,7 +45,7 @@ export function GameCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       onMouseMove={handleMouseMove}
-      className="group relative flex flex-col justify-between border-2 border-slate-950 dark:border-white/20 hover:border-orange-500 dark:hover:border-amber-400 bg-white/92 dark:bg-[#140d1c]/92 backdrop-blur-md shadow-[6px_6px_0px_#0f172a] hover:-translate-y-1.5 hover:shadow-[9px_9px_0px_#0f172a] dark:shadow-[0_18px_40px_-14px_rgba(220,38,38,0.35)] overflow-hidden transition-all duration-200 will-change-transform"
+      className="group relative flex flex-col justify-between border-2 border-slate-950 dark:border-white/20 hover:border-orange-500 dark:hover:border-amber-400 bg-white/82 dark:bg-[#140d1c]/78 backdrop-blur-md shadow-[6px_6px_0px_#0f172a] hover:-translate-y-1.5 hover:shadow-[9px_9px_0px_#0f172a] dark:shadow-[0_18px_40px_-14px_rgba(220,38,38,0.35)] overflow-hidden transition-all duration-200 will-change-transform"
     >
       {/* Zero-Rerender GPU Spotlight */}
       <div
@@ -71,7 +71,7 @@ export function GameCard({
         to={to}
         tabIndex={-1}
         aria-hidden="true"
-        className={`relative block h-44 sm:h-48 overflow-hidden border-b-2 border-slate-900/15 dark:border-white/12 ${
+        className={`relative block h-36 sm:h-40 overflow-hidden border-b-2 border-slate-900/15 dark:border-white/12 ${
           isCrimson
             ? 'bg-gradient-to-br from-[#230b14] via-[#170a1c] to-[#0d0814]'
             : 'bg-gradient-to-br from-[#1f1608] via-[#1a0c12] to-[#0b0a14]'

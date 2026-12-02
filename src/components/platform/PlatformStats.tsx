@@ -56,7 +56,7 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.28 }}
       aria-label="Shinobi Brain stats"
-      className="border-y-2 border-slate-900 dark:border-white/15 py-6 space-y-5"
+      className="border-2 border-slate-950 dark:border-white/20 bg-white/85 dark:bg-[#120a1a]/82 backdrop-blur-md p-5 sm:p-6 shadow-[5px_5px_0px_#0f172a] space-y-5"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
