@@ -28,9 +28,69 @@ export function KonohaLiveWallpaper() {
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
       aria-hidden="true"
     >
-      {/* Sunlit Chakra Orb (Day) / Blood-Red Tsukuyomi Moon (Akatsuki Night) */}
-      <div className="absolute -top-12 right-8 sm:right-20 h-44 w-44 sm:h-56 sm:w-56 rounded-full bg-gradient-to-br from-amber-200/70 via-orange-300/40 to-transparent dark:from-red-600/45 dark:via-red-800/30 dark:to-transparent blur-md transition-colors duration-500" />
-      <div className="hidden dark:block absolute top-8 right-12 sm:right-24 h-24 w-24 sm:h-32 sm:w-32 rounded-full bg-gradient-to-br from-red-500/80 to-rose-900/80 border-2 border-red-400/50 shadow-[0_0_55px_rgba(220,38,38,0.65)]" />
+      {/* Sunlit Chakra Orb (Day) / Mugen Tsukuyomi Infinite Tsukuyomi Moon (Akatsuki Night) */}
+      <div className="absolute -top-12 right-8 sm:right-20 h-44 w-44 sm:h-56 sm:w-56 rounded-full bg-gradient-to-br from-amber-200/70 via-orange-300/40 to-transparent dark:from-red-600/55 dark:via-red-800/35 dark:to-transparent blur-xl transition-colors duration-500" />
+      <div className="hidden dark:flex absolute top-6 right-8 sm:right-20 h-28 w-28 sm:h-40 sm:w-40 items-center justify-center">
+        {/* Infinite Tsukuyomi Outer Genjutsu Glow */}
+        <div className="absolute -inset-4 rounded-full bg-red-600/35 blur-2xl animate-pulse" />
+        <svg
+          viewBox="0 0 200 200"
+          className="tsukuyomi-spin relative h-full w-full drop-shadow-[0_0_32px_rgba(220,38,38,0.9)]"
+        >
+          <defs>
+            <radialGradient id="mugenMoonGrad" cx="42%" cy="38%" r="62%">
+              <stop offset="0%" stopColor="#ff4d4d" />
+              <stop offset="55%" stopColor="#dc2626" />
+              <stop offset="88%" stopColor="#991b1b" />
+              <stop offset="100%" stopColor="#450a0a" />
+            </radialGradient>
+          </defs>
+
+          {/* Crimson Full Moon Disc */}
+          <circle
+            cx="100"
+            cy="100"
+            r="92"
+            fill="url(#mugenMoonGrad)"
+            stroke="#fca5a5"
+            strokeOpacity="0.65"
+            strokeWidth="3"
+          />
+
+          {/* Subtle Lunar Crater Shading */}
+          <circle cx="66" cy="58" r="16" fill="#7f1d1d" opacity="0.28" />
+          <circle cx="138" cy="130" r="22" fill="#7f1d1d" opacity="0.24" />
+          <circle cx="132" cy="64" r="11" fill="#7f1d1d" opacity="0.22" />
+
+          {/* 3 Concentric Rinne Sharingan Ripple Rings */}
+          <circle cx="100" cy="100" r="72" fill="none" stroke="#09040a" strokeWidth="3.2" opacity="0.92" />
+          <circle cx="100" cy="100" r="49" fill="none" stroke="#09040a" strokeWidth="3.2" opacity="0.94" />
+          <circle cx="100" cy="100" r="27" fill="none" stroke="#09040a" strokeWidth="3" opacity="0.96" />
+
+          {/* Center Pupil */}
+          <circle cx="100" cy="100" r="9" fill="#09040a" />
+          <circle cx="96" cy="96" r="2.2" fill="#fecaca" opacity="0.7" />
+
+          {/* 9 Curved Tomoe (3 on Inner Ring, 3 on Middle Ring, 3 on Outer Ring) */}
+          {[
+            { r: 27, angles: [0, 120, 240], scale: 0.72 },
+            { r: 49, angles: [60, 180, 300], scale: 0.9 },
+            { r: 72, angles: [20, 140, 260], scale: 1.05 },
+          ].map((ring) =>
+            ring.angles.map((deg) => (
+              <g key={`${ring.r}-${deg}`} transform={`rotate(${deg} 100 100)`}>
+                <g transform={`translate(100 ${100 - ring.r}) scale(${ring.scale})`}>
+                  <circle cx="0" cy="0" r="6.2" fill="#09040a" />
+                  <path
+                    d="M4 -3 C11 -2 12 6 5 9 C8 5 7 1 2 1 Z"
+                    fill="#09040a"
+                  />
+                </g>
+              </g>
+            )),
+          )}
+        </svg>
+      </div>
 
       {/* Rotating Giant Translucent Konoha Leaf Spiral Crest */}
       <svg

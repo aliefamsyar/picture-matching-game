@@ -165,11 +165,26 @@
   animation: konohaSpin 90s linear infinite;
 }
 
+@keyframes tsukuyomiSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tsukuyomi-spin {
+  animation: tsukuyomiSpin 48s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .konoha-leaf-fall,
   .konoha-cloud-slow,
   .konoha-cloud-fast,
-  .konoha-spin {
+  .konoha-spin,
+  .tsukuyomi-spin {
     animation: none;
   }
 }

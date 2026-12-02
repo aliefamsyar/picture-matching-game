@@ -159,36 +159,40 @@ export function ScrollMotionHero({
         ctx.restore()
       }
 
-      // 3. Sharingan 3-Tomoe Ring fading & rotating in during deep scroll (p > 0.42)
+      // 3. Mugen Tsukuyomi (9-Tomoe Rinne Sharingan) awakening during deep scroll (p > 0.42)
       if (p > 0.42) {
-        const sharinganAlpha = Math.min(0.88, (p - 0.42) * 2.2)
-        const eyeRadius = minDim * (0.14 + (p - 0.42) * 0.16)
+        const sharinganAlpha = Math.min(0.9, (p - 0.42) * 2.2)
+        const eyeRadius = minDim * (0.16 + (p - 0.42) * 0.17)
         ctx.save()
         ctx.translate(cx, cy)
-        ctx.rotate(p * 6.5 + elapsed * 0.9)
+        ctx.rotate(p * 6.2 + elapsed * 0.75)
         ctx.globalAlpha = sharinganAlpha
 
-        ctx.beginPath()
-        ctx.arc(0, 0, eyeRadius, 0, Math.PI * 2)
-        ctx.strokeStyle = '#dc2626'
-        ctx.lineWidth = 3.5
-        ctx.stroke()
-
-        ctx.beginPath()
-        ctx.arc(0, 0, eyeRadius * 0.58, 0, Math.PI * 2)
-        ctx.strokeStyle = isDark ? '#fca5a5' : '#0f172a'
-        ctx.lineWidth = 2
-        ctx.stroke()
-
-        for (let t = 0; t < 3; t++) {
-          const ang = (t * Math.PI * 2) / 3
-          const tx = Math.cos(ang) * eyeRadius * 0.58
-          const ty = Math.sin(ang) * eyeRadius * 0.58
+        const ringRadii = [eyeRadius * 0.34, eyeRadius * 0.64, eyeRadius * 0.94]
+        ringRadii.forEach((rr, idx) => {
           ctx.beginPath()
-          ctx.arc(tx, ty, 6.5, 0, Math.PI * 2)
-          ctx.fillStyle = isDark ? '#fee2e2' : '#0f172a'
-          ctx.fill()
-        }
+          ctx.arc(0, 0, rr, 0, Math.PI * 2)
+          ctx.strokeStyle = idx === 2 ? '#dc2626' : isDark ? '#fca5a5' : '#0f172a'
+          ctx.lineWidth = idx === 2 ? 3.5 : 2
+          ctx.stroke()
+
+          const angleOffset = (idx * Math.PI) / 3
+          for (let t = 0; t < 3; t++) {
+            const ang = (t * Math.PI * 2) / 3 + angleOffset
+            const tx = Math.cos(ang) * rr
+            const ty = Math.sin(ang) * rr
+            ctx.beginPath()
+            ctx.arc(tx, ty, 4.5 + idx * 1.1, 0, Math.PI * 2)
+            ctx.fillStyle = isDark ? '#fee2e2' : '#0f172a'
+            ctx.fill()
+          }
+        })
+
+        // Center pupil
+        ctx.beginPath()
+        ctx.arc(0, 0, 7, 0, Math.PI * 2)
+        ctx.fillStyle = '#09040a'
+        ctx.fill()
         ctx.restore()
       }
 
