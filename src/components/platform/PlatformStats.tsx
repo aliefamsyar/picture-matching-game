@@ -56,64 +56,96 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.28 }}
       aria-label="Shinobi Brain stats"
-      className="border-2 border-slate-950 dark:border-white/20 bg-white/85 dark:bg-[#120a1a]/82 backdrop-blur-md p-5 sm:p-6 shadow-[5px_5px_0px_#0f172a] space-y-5"
+      className="relative pt-6"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="border-2 border-red-600 text-red-600 dark:border-amber-400 dark:text-amber-400 px-2 py-0.5 font-black text-xs">
-            {rank.jp}
+      {/* Seamless Top Billowing Cloud Crown Puffs */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 640 48"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute top-0 left-12 right-12 w-[calc(100%-6rem)] h-11 z-20 overflow-visible text-white/90 dark:text-[#160e24]"
+      >
+        <path
+          d="M14 48 C22 22 64 12 100 24 C132 4 196 2 234 20 C272 0 364 0 404 20 C444 4 510 6 540 24 C576 12 616 22 626 48 Z"
+          fill="currentColor"
+        />
+        <path
+          d="M16 44 C24 22 64 12 100 24 C132 4 196 2 234 20 C272 0 364 0 404 20 C444 4 510 6 540 24 C576 12 614 22 624 44"
+          fill="none"
+          stroke="rgba(253, 230, 138, 0.32)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      {/* Soft Flanking Cloud Puffs */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-3.5 bottom-5 h-22 w-22 rounded-full bg-white/82 dark:bg-[#160e24]/90 border-2 border-slate-900/12 dark:border-amber-200/20 -z-10"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-3.5 bottom-5 h-22 w-22 rounded-full bg-white/82 dark:bg-[#160e24]/90 border-2 border-slate-900/12 dark:border-amber-200/20 -z-10"
+      />
+
+      <div className="relative z-10 rounded-[3rem] border-2 border-slate-950/20 dark:border-amber-200/22 bg-white/86 dark:bg-[#160e24]/86 backdrop-blur-lg p-6 sm:p-7 shadow-[0_20px_46px_-14px_rgba(15,23,42,0.5)] space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500/80 dark:border-amber-300/80 bg-red-600/10 dark:bg-amber-400/15 text-red-600 dark:text-amber-300 font-black text-xs">
+              {rank.jp}
+            </span>
+            <h2 className="font-naruto text-3xl text-slate-950 dark:text-white leading-none">
+              RANK: <span className="text-red-600 dark:text-amber-300">{rank.title}</span>
+            </h2>
+          </div>
+          <span className="rounded-full border border-slate-900/15 dark:border-white/15 bg-slate-900/[0.04] dark:bg-white/[0.06] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-300">
+            LOCAL STATS
           </span>
-          <h2 className="font-naruto text-3xl text-slate-950 dark:text-white leading-none">
-            RANK: <span className="text-red-600 dark:text-amber-400">{rank.title}</span>
-          </h2>
-        </div>
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-          LOCAL STATS
-        </span>
-      </div>
-
-      <div className="grid lg:grid-cols-2 gap-6 lg:gap-0">
-        <div className="lg:pr-8 lg:border-r border-slate-900/15 dark:border-white/12 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400">
-              <Layers className="h-3.5 w-3.5" />
-              SHINOBIMATCH
-            </span>
-            <Link
-              to="/shinobimatch"
-              className="font-mono text-[10px] font-bold text-slate-400 hover:text-orange-500"
-            >
-              PLAY →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-4 divide-x divide-slate-900/15 dark:divide-white/12">
-            <StatCell label="CHAKRA" value={String(bestSoloScore)} accent="text-orange-600 dark:text-orange-400" />
-            <StatCell label="TIME" value={formatTime(fastestSoloTime)} accent="text-slate-950 dark:text-white" />
-            <StatCell label="COMBO" value={`x${matchRecords.bestComboStreak}`} accent="text-red-600 dark:text-red-400" />
-            <StatCell label="WINS" value={String(matchRecords.race.raceWins)} accent="text-amber-600 dark:text-amber-300" />
-          </div>
         </div>
 
-        <div className="lg:pl-8 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
-              <Keyboard className="h-3.5 w-3.5" />
-              SHINOBI TYPO
-            </span>
-            <Link
-              to="/shinobi-typo"
-              className="font-mono text-[10px] font-bold text-slate-400 hover:text-amber-400"
-            >
-              PLAY →
-            </Link>
+        <div className="grid lg:grid-cols-2 gap-4">
+          <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400">
+                <Layers className="h-3.5 w-3.5" />
+                SHINOBIMATCH
+              </span>
+              <Link
+                to="/shinobimatch"
+                className="rounded-full bg-orange-500/15 hover:bg-orange-500 hover:text-white px-2.5 py-0.5 font-mono text-[10px] font-bold text-orange-600 dark:text-orange-300 transition-colors"
+              >
+                PLAY →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              <StatCell label="CHAKRA" value={String(bestSoloScore)} accent="text-orange-600 dark:text-orange-400" />
+              <StatCell label="TIME" value={formatTime(fastestSoloTime)} accent="text-slate-950 dark:text-white" />
+              <StatCell label="COMBO" value={`x${matchRecords.bestComboStreak}`} accent="text-red-600 dark:text-red-400" />
+              <StatCell label="WINS" value={String(matchRecords.race.raceWins)} accent="text-amber-600 dark:text-amber-300" />
+            </div>
           </div>
 
-          <div className="grid grid-cols-4 divide-x divide-slate-900/15 dark:divide-white/12">
-            <StatCell label="WPM" value={typoRecords.bestWpm > 0 ? String(typoRecords.bestWpm) : '—'} accent="text-amber-600 dark:text-amber-300" />
-            <StatCell label="ACC" value={typoRecords.bestAccuracy > 0 ? `${typoRecords.bestAccuracy}%` : '—'} accent="text-emerald-600 dark:text-emerald-400" />
-            <StatCell label="RACES" value={String(typoRecords.racesCompleted)} accent="text-slate-950 dark:text-white" />
-            <StatCell label="MP WINS" value={String(typoRecords.multiplayerWins)} accent="text-red-600 dark:text-red-400" />
+          <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-amber-600 dark:text-amber-300">
+                <Keyboard className="h-3.5 w-3.5" />
+                SHINOBI TYPO
+              </span>
+              <Link
+                to="/shinobi-typo"
+                className="rounded-full bg-amber-400/15 hover:bg-amber-400 hover:text-slate-950 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-amber-300 transition-colors"
+              >
+                PLAY →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              <StatCell label="WPM" value={typoRecords.bestWpm > 0 ? String(typoRecords.bestWpm) : '—'} accent="text-amber-600 dark:text-amber-300" />
+              <StatCell label="ACC" value={typoRecords.bestAccuracy > 0 ? `${typoRecords.bestAccuracy}%` : '—'} accent="text-emerald-600 dark:text-emerald-400" />
+              <StatCell label="RACES" value={String(typoRecords.racesCompleted)} accent="text-slate-950 dark:text-white" />
+              <StatCell label="MP WINS" value={String(typoRecords.multiplayerWins)} accent="text-red-600 dark:text-red-400" />
+            </div>
           </div>
         </div>
       </div>
@@ -123,8 +155,8 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
 
 function StatCell({ label, value, accent }: { label: string; value: string; accent: string }) {
   return (
-    <div className="px-2.5 first:pl-0 last:pr-0">
-      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+    <div className="rounded-2xl bg-white/60 dark:bg-black/25 px-2 py-2 text-center">
+      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
         {label}
       </p>
       <p className={`font-naruto text-2xl sm:text-3xl tabular-nums leading-none mt-1 ${accent}`}>

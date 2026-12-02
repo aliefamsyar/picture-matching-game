@@ -1212,13 +1212,13 @@ export function KonohaVideoBackground() {
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/15 via-transparent to-slate-950/35 dark:from-[#090512]/30 dark:via-transparent dark:to-[#090512]/50" />
       </div>
 
-      {/* Minimal Play/Pause Live Motion Control */}
+      {/* Minimal Floating Cloud Play/Pause Motion Control */}
       <button
         type="button"
         onClick={() => setIsPaused((prev) => !prev)}
         aria-label={isPaused ? 'Resume live village background' : 'Pause live village background'}
         title={isPaused ? 'Resume live background' : 'Pause live background'}
-        className="fixed bottom-4 right-4 z-30 inline-flex h-9 w-9 items-center justify-center border-2 border-slate-950/80 dark:border-amber-400/50 bg-white/80 dark:bg-[#120a1a]/80 backdrop-blur-md text-slate-900 dark:text-amber-300 shadow-[3px_3px_0px_#0f172a] hover:bg-orange-500 hover:text-white transition-colors cursor-pointer"
+        className="fixed bottom-4 right-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-slate-950/30 dark:border-amber-300/45 bg-white/85 dark:bg-[#160e24]/84 backdrop-blur-md text-slate-900 dark:text-amber-300 shadow-[0_8px_22px_rgba(15,23,42,0.45)] hover:bg-orange-500 hover:text-white hover:scale-105 transition-all cursor-pointer"
       >
         {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
       </button>

@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Cloud } from 'lucide-react'
 import { AnimeCardArt } from '../components/AnimeCardArt'
 import { GameCard } from '../components/platform/GameCard'
 import { Navbar } from '../components/platform/Navbar'
@@ -21,16 +22,17 @@ export function HomePage() {
     <div className="min-h-screen flex flex-col relative">
       <Navbar />
 
-      <div className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16 space-y-8 sm:space-y-10">
-        {/* Centered Title-Screen Hero Floating Over Open Konoha Sky & Street */}
-        <section className="relative flex flex-col items-center text-center pt-2 sm:pt-4 pb-2 sm:pb-4 space-y-4">
+      <div className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-16 space-y-10 sm:space-y-12">
+        {/* Centered Title-Screen Hero Floating Among Konoha Clouds */}
+        <section className="relative flex flex-col items-center text-center pt-1 sm:pt-3 pb-1 space-y-4">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
             className="space-y-2.5 flex flex-col items-center"
           >
-            <span className="inline-block border-2 border-slate-950 bg-red-600 text-white font-mono text-[10px] font-bold uppercase tracking-[0.22em] px-2.5 py-0.5 shadow-[2px_2px_0px_#0f172a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-slate-950/80 dark:border-amber-200/35 bg-gradient-to-r from-red-600 to-orange-500 text-white font-mono text-[10px] font-bold uppercase tracking-[0.2em] px-3.5 py-1 shadow-[0_6px_18px_rgba(220,38,38,0.45)]">
+              <Cloud className="h-3 w-3 fill-white/90" />
               忍脳道場 · KONOHA LIVE
             </span>
 
@@ -44,51 +46,69 @@ export function HomePage() {
               SHINOBI <span className="text-amber-300">BRAIN</span>
             </h1>
 
-            <p className="inline-block bg-slate-950/65 backdrop-blur-sm border border-white/15 px-3.5 py-1 text-xs sm:text-sm font-bold text-amber-50">
+            <p className="inline-block rounded-full bg-slate-950/60 backdrop-blur-md border border-white/20 px-5 py-1.5 text-xs sm:text-sm font-bold text-amber-50 shadow-lg">
               Train Your Mind. Sharpen Your Skills. Become a Shinobi.
             </p>
           </motion.div>
 
-          {/* Compact Inline Glass Avatar Switcher */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-2.5 border-2 border-slate-950 dark:border-white/20 bg-white/80 dark:bg-[#120a1a]/78 backdrop-blur-md px-3 py-2 shadow-[4px_4px_0px_#0f172a]">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-red-600 dark:text-amber-400 pr-1">
-              {activeFighter.label} · {activeFighter.jp}
-            </span>
-
-            <div
-              role="radiogroup"
-              aria-label="Select shinobi avatar"
-              className="flex items-center gap-1.5"
+          {/* Billowing Cloud Avatar Pod */}
+          <div className="relative pt-4">
+            {/* Seamless top cloud puffs rising above the avatar pod */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 260 32"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-56 h-8 z-20 overflow-visible text-white/90 dark:text-[#180f28]"
             >
-              {SHINOBI_AVATARS.map((fighter) => {
-                const active = fighter.id === avatar
-                return (
-                  <button
-                    key={fighter.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => selectAvatar(fighter.id)}
-                    title={fighter.label}
-                    className={`relative flex items-center justify-center p-1 border-2 transition-transform cursor-pointer ${
-                      active
-                        ? 'border-slate-950 dark:border-amber-400 bg-orange-500/20 -translate-y-0.5'
-                        : 'border-slate-900/15 dark:border-white/12 bg-white/75 dark:bg-white/[0.04] hover:border-slate-900 dark:hover:border-white/40'
-                    }`}
-                  >
-                    {active && (
-                      <span className="absolute top-0 left-0 right-0 h-0.5 bg-red-600 dark:bg-amber-400" />
-                    )}
-                    <ShinobiAvatar avatar={fighter.id} size="xs" sharp />
-                  </button>
-                )
-              })}
+              <path
+                d="M28 32 C32 16 54 10 74 18 C88 4 122 2 142 14 C162 2 196 6 208 20 C222 16 234 22 236 32 Z"
+                fill="currentColor"
+              />
+              <path
+                d="M30 29 C34 16 54 10 74 18 C88 4 122 2 142 14 C162 2 196 6 208 20 C222 16 232 22 234 29"
+                fill="none"
+                stroke="rgba(253, 230, 138, 0.35)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="relative z-10 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full border-2 border-slate-950/25 dark:border-amber-200/25 bg-white/86 dark:bg-[#180f28]/88 backdrop-blur-md px-5 py-2 shadow-[0_14px_30px_-10px_rgba(15,23,42,0.5)]">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-red-600 dark:text-amber-300 pl-1 pr-0.5">
+                {activeFighter.label} · {activeFighter.jp}
+              </span>
+
+              <div
+                role="radiogroup"
+                aria-label="Select shinobi avatar"
+                className="flex items-center gap-1.5"
+              >
+                {SHINOBI_AVATARS.map((fighter) => {
+                  const active = fighter.id === avatar
+                  return (
+                    <button
+                      key={fighter.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => selectAvatar(fighter.id)}
+                      title={fighter.label}
+                      className={`relative flex items-center justify-center p-1 rounded-full border-2 transition-transform cursor-pointer ${
+                        active
+                          ? 'border-orange-500 dark:border-amber-300 bg-orange-500/20 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.55)]'
+                          : 'border-slate-900/15 dark:border-white/15 bg-white/75 dark:bg-white/[0.06] hover:scale-105 hover:border-orange-400'
+                      }`}
+                    >
+                      <ShinobiAvatar avatar={fighter.id} size="xs" />
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Two Game Selection Cards */}
-        <section aria-label="Choose a game" className="grid md:grid-cols-2 gap-6 sm:gap-7">
+        {/* Two Billowing Cloud Game Cards */}
+        <section aria-label="Choose a game" className="grid md:grid-cols-2 gap-8 sm:gap-9 pt-2">
           <GameCard
             indexLabel="01"
             jpStamp="記憶戦"
@@ -118,7 +138,7 @@ export function HomePage() {
           />
         </section>
 
-        {/* Compact Combined Stats */}
+        {/* Billowing Cloud Combined Stats */}
         <PlatformStats matchRecords={records} typoRecords={typoRecords} />
       </div>
     </div>
@@ -127,20 +147,20 @@ export function HomePage() {
 
 function ShinobiMatchArtwork() {
   return (
-    <div className="relative h-full w-full flex items-center justify-center overflow-hidden select-none">
+    <div className="relative h-full w-full flex items-center justify-center overflow-hidden select-none pb-3">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(239,68,68,0.34),transparent_62%)]"
       />
-      <div className="relative flex items-center justify-center translate-y-3">
-        <div className="w-20 h-26 -mr-4 -rotate-12 group-hover:-rotate-16 group-hover:-translate-x-2 transition-transform duration-300 rounded-xl border-2 border-slate-950 bg-gradient-to-br from-orange-400 to-red-600 shadow-[4px_4px_0px_#000] flex items-center justify-center">
-          <AnimeCardArt artId="kitsune" className="w-12 h-12" />
+      <div className="relative flex items-center justify-center translate-y-2">
+        <div className="w-19 h-24 -mr-4 -rotate-12 group-hover:-rotate-16 group-hover:-translate-x-2 transition-transform duration-300 rounded-2xl border-2 border-slate-950 bg-gradient-to-br from-orange-400 to-red-600 shadow-[4px_4px_0px_#000] flex items-center justify-center">
+          <AnimeCardArt artId="kitsune" className="w-11 h-11" />
         </div>
-        <div className="relative z-10 w-24 h-30 -translate-y-2 group-hover:-translate-y-4 transition-transform duration-300 rounded-xl border-2 border-amber-300 bg-gradient-to-br from-red-700 via-red-900 to-slate-950 shadow-[5px_5px_0px_#000] flex items-center justify-center">
-          <AnimeCardArt artId="slime" className="w-14 h-14" />
+        <div className="relative z-10 w-22 h-28 -translate-y-2 group-hover:-translate-y-4 transition-transform duration-300 rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-red-700 via-red-900 to-slate-950 shadow-[5px_5px_0px_#000] flex items-center justify-center">
+          <AnimeCardArt artId="slime" className="w-13 h-13" />
         </div>
-        <div className="w-20 h-26 -ml-4 rotate-12 group-hover:rotate-16 group-hover:translate-x-2 transition-transform duration-300 rounded-xl border-2 border-slate-950 bg-gradient-to-br from-sky-400 to-blue-700 shadow-[4px_4px_0px_#000] flex items-center justify-center">
-          <AnimeCardArt artId="mecha" className="w-12 h-12" />
+        <div className="w-19 h-24 -ml-4 rotate-12 group-hover:rotate-16 group-hover:translate-x-2 transition-transform duration-300 rounded-2xl border-2 border-slate-950 bg-gradient-to-br from-sky-400 to-blue-700 shadow-[4px_4px_0px_#000] flex items-center justify-center">
+          <AnimeCardArt artId="mecha" className="w-11 h-11" />
         </div>
       </div>
     </div>
@@ -149,29 +169,29 @@ function ShinobiMatchArtwork() {
 
 function ShinobiTypoArtwork() {
   const lanes = [
-    { avatar: 'naruto' as const, pct: '78%', color: 'bg-orange-500' },
-    { avatar: 'sasuke' as const, pct: '64%', color: 'bg-red-500' },
-    { avatar: 'kakashi' as const, pct: '52%', color: 'bg-amber-400' },
+    { avatar: 'naruto' as const, pct: '78%', color: 'bg-gradient-to-r from-orange-500 to-amber-400' },
+    { avatar: 'sasuke' as const, pct: '64%', color: 'bg-gradient-to-r from-red-600 to-rose-400' },
+    { avatar: 'kakashi' as const, pct: '52%', color: 'bg-gradient-to-r from-amber-400 to-yellow-300' },
   ]
 
   return (
-    <div className="relative h-full w-full flex flex-col justify-end px-5 pt-9 pb-3 gap-2 overflow-hidden select-none">
+    <div className="relative h-full w-full flex flex-col justify-end px-6 pt-10 pb-6 gap-2 overflow-hidden select-none">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-[radial-gradient(circle_at_80%_25%,rgba(251,191,36,0.28),transparent_58%)]"
       />
-      <div className="relative z-10 shrink-0 font-mono text-xs font-bold tracking-wider bg-black/70 border border-amber-400/35 px-2.5 py-1 truncate">
+      <div className="relative z-10 shrink-0 rounded-full font-mono text-xs font-bold tracking-wider bg-black/70 border border-amber-400/35 px-3.5 py-1 truncate">
         <span className="text-emerald-400">strike fast like </span>
-        <span className="bg-red-600/80 text-white px-0.5">t</span>
+        <span className="rounded bg-red-600/85 text-white px-0.5">t</span>
         <span className="text-slate-400">hunder_</span>
       </div>
       <div className="relative z-10 shrink-0 space-y-1.5">
         {lanes.map((lane) => (
           <div key={lane.avatar} className="flex items-center gap-2.5">
-            <ShinobiAvatar avatar={lane.avatar} size="xs" sharp />
-            <div className="flex-1 h-2 bg-white/10 overflow-hidden border border-white/10">
+            <ShinobiAvatar avatar={lane.avatar} size="xs" />
+            <div className="flex-1 h-2.5 rounded-full bg-white/10 overflow-hidden border border-white/15">
               <div
-                className={`h-full ${lane.color} group-hover:brightness-125 transition-all duration-300`}
+                className={`h-full rounded-full ${lane.color} group-hover:brightness-125 transition-all duration-300`}
                 style={{ width: lane.pct }}
               />
             </div>
