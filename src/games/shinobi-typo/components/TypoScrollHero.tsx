@@ -69,11 +69,12 @@ export function TypoScrollHero({
     if (!ctx) return
 
     let rafId = 0
+    let isVisible = true
     const startTime = performance.now()
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
       const rect = canvas.getBoundingClientRect()
       canvas.width = Math.max(1, Math.floor(rect.width * dpr))
       canvas.height = Math.max(1, Math.floor(rect.height * dpr))
@@ -204,14 +205,36 @@ export function TypoScrollHero({
         ctx.fillText(g.char, gx, gy)
       }
 
-      if (!reducedMotion) {
+      if (!reducedMotion && isVisible) {
         rafId = window.requestAnimationFrame(drawFrame)
       }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined' && containerRef.current
+        ? new IntersectionObserver(
+            ([entry]) => {
+              const nextVisible = Boolean(entry?.isIntersecting)
+              if (nextVisible && !isVisible && !reducedMotion) {
+                isVisible = true
+                rafId = window.requestAnimationFrame(drawFrame)
+              } else if (!nextVisible) {
+                isVisible = false
+                window.cancelAnimationFrame(rafId)
+              }
+            },
+            { threshold: 0 },
+          )
+        : null
+
+    if (observer && containerRef.current) {
+      observer.observe(containerRef.current)
     }
 
     rafId = window.requestAnimationFrame(drawFrame)
     return () => {
       window.cancelAnimationFrame(rafId)
+      observer?.disconnect()
       window.removeEventListener('resize', resize)
     }
   }, [isDark])
@@ -294,50 +317,47 @@ export function TypoScrollHero({
             </motion.p>
           </motion.div>
 
-          {/* Mid-Scroll Emerging Live Feature Spotlight */}
+          {/* Minimal Mid-Scroll Badges */}
           <motion.div
             style={{ opacity: centerStageOpacity, scale: centerStageScale }}
-            className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3"
+            className="mt-5 flex flex-wrap items-center justify-center gap-2"
           >
-            <span className="inline-flex items-center gap-1.5 border border-slate-950/30 dark:border-amber-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-amber-300">
-              <Keyboard className="h-3.5 w-3.5 text-orange-500" />
-              50 PURE-ASCII SCROLLS
+            <span className="inline-flex items-center gap-1 border border-slate-950/30 dark:border-amber-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-slate-900 dark:text-amber-300">
+              <Keyboard className="h-3 w-3 text-orange-500" />
+              50 SCROLLS
             </span>
-            <span className="inline-flex items-center gap-1.5 border border-slate-950/30 dark:border-red-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-red-300">
-              <Users className="h-3.5 w-3.5 text-red-500" />
-              UP TO 6 LIVE RACERS
+            <span className="inline-flex items-center gap-1 border border-slate-950/30 dark:border-red-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-slate-900 dark:text-red-300">
+              <Users className="h-3 w-3 text-red-500" />
+              2–6P LIVE
             </span>
-            <span className="inline-flex items-center gap-1.5 border border-slate-950/30 dark:border-amber-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              <CloudFog className="h-3.5 w-3.5 text-amber-400" />
-              2s SMOKE BLIND SKILL
+            <span className="inline-flex items-center gap-1 border border-slate-950/30 dark:border-amber-400/40 bg-white/80 dark:bg-[#140d1c]/85 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-slate-900 dark:text-white">
+              <CloudFog className="h-3 w-3 text-amber-400" />
+              4 SKILLS
             </span>
           </motion.div>
 
           {/* Action Jump Triggers */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onJumpSolo}
               className="border-2 border-slate-950 dark:border-amber-300 bg-orange-500 hover:bg-amber-400 text-slate-950 px-6 py-3 font-naruto text-2xl tracking-wider shadow-[4px_4px_0px_#0f172a] transition-colors cursor-pointer"
             >
-              START SOLO SPRINT ↓
+              SOLO SPRINT ↓
             </button>
             <button
               type="button"
               onClick={onJumpMultiplayer}
               className="border-2 border-slate-950 dark:border-red-400/70 bg-red-600 hover:bg-red-500 text-white px-6 py-3 font-naruto text-2xl tracking-wider shadow-[4px_4px_0px_#0f172a] transition-colors cursor-pointer"
             >
-              2–6P LIVE RACE ↓
+              2–6P RACE ↓
             </button>
           </div>
         </motion.div>
 
         {/* Bottom Scroll Cue */}
-        <div className="relative z-20 pb-5 flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.26em]">
-            SCROLL TO ACCELERATE
-          </span>
-          <ChevronDown className="h-4 w-4 animate-bounce text-orange-500" />
+        <div className="relative z-20 pb-5 flex justify-center">
+          <ChevronDown className="h-5 w-5 animate-bounce text-orange-500" />
         </div>
       </div>
     </div>

@@ -74,7 +74,7 @@ export function useTypingEngine({
     }
 
     tick()
-    const timer = window.setInterval(tick, 100)
+    const timer = window.setInterval(tick, 200)
     return () => window.clearInterval(timer)
   }, [effectiveStartMs, isFinished, disabled])
 

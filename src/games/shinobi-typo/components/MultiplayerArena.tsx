@@ -149,12 +149,22 @@ export function MultiplayerArena({
     }
   }, [initialRoomCode])
 
-  // High-resolution tick during countdown so 3-2-1 unlocks cleanly
+  // Adaptive tick: 100ms ONLY during countdown or active skill effects; 500ms during calm racing (80% fewer re-renders!)
+  const hasTimedEffect = Boolean(
+    selfPlayer &&
+      (selfPlayer.blindedUntil ||
+        selfPlayer.tsukuyomiUntil ||
+        selfPlayer.frozenUntil ||
+        selfPlayer.shieldUntil ||
+        selfPlayer.skillCooldownUntil),
+  )
+
   useEffect(() => {
     if (!room || (room.status !== 'countdown' && room.status !== 'racing')) return
-    const timer = window.setInterval(() => setNowMs(Date.now()), 100)
+    const ms = room.status === 'countdown' || hasTimedEffect ? 100 : 500
+    const timer = window.setInterval(() => setNowMs(Date.now()), ms)
     return () => window.clearInterval(timer)
-  }, [room?.status, room])
+  }, [hasTimedEffect, room])
 
   const localRaceStartAt =
     room?.raceStartAt != null ? room.raceStartAt - serverOffsetMs : null
@@ -504,12 +514,12 @@ export function MultiplayerArena({
         {/* Shinobi Callsign Bar */}
         <section className="border-b-2 border-slate-900/15 dark:border-white/12 pb-6 flex flex-wrap items-center gap-4">
           <ShinobiAvatar avatar={avatar} size="lg" sharp />
-          <div className="flex-1 min-w-[220px] max-w-md space-y-1">
+          <div className="flex-1 min-w-[200px] max-w-sm space-y-1">
             <label
               htmlFor="typo-mp-name"
-              className="block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400"
+              className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400"
             >
-              YOUR SHINOBI CALLSIGN (SHOWN IN LOBBY &amp; RACE TRACK)
+              SHINOBI NAME
             </label>
             <input
               id="typo-mp-name"
@@ -528,11 +538,11 @@ export function MultiplayerArena({
           {/* LEFT: Create Private Room */}
           <section className="lg:col-span-7 lg:pr-10 lg:border-r border-slate-900/15 dark:border-white/12 space-y-5">
             <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-amber-400">
-                HOST NEW ARENA // 01
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600 dark:text-amber-400">
+                01 // HOST
               </span>
               <h2 className="font-naruto text-4xl text-slate-950 dark:text-white leading-none mt-1">
-                CREATE PRIVATE ROOM (2–6 PLAYERS)
+                CREATE ROOM (2–6P)
               </h2>
             </div>
 
@@ -612,18 +622,13 @@ export function MultiplayerArena({
           <section className="lg:col-span-5 lg:pl-10 flex flex-col justify-between gap-5">
             <div className="space-y-4">
               <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-red-600 dark:text-red-400">
-                  ENTER BY CODE // 02
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-red-600 dark:text-red-400">
+                  02 // JOIN
                 </span>
                 <h2 className="font-naruto text-4xl text-slate-950 dark:text-white leading-none mt-1">
-                  JOIN A LIVE ROOM
+                  JOIN BY CODE
                 </h2>
               </div>
-
-              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
-                Paste a friend&apos;s 6-character room code or open their invite link to join up to
-                6 shinobi in the same typing race with 2s Smoke Blind Jutsus.
-              </p>
 
               <div className="space-y-1.5">
                 <label
@@ -973,7 +978,7 @@ export function MultiplayerArena({
             className="border-2 border-red-600 bg-gradient-to-r from-red-700 via-orange-600 to-red-700 text-white py-5 px-6 text-center shadow-[5px_5px_0px_#0f172a]"
           >
             <p className="font-mono text-xs font-bold uppercase tracking-[0.25em] text-amber-200">
-              HANDS ON HOME ROW — ALL SHINOBI START TOGETHER
+              GET READY
             </p>
             <p className="font-naruto text-6xl sm:text-7xl leading-none mt-1">
               {countdownNumber}
@@ -1118,14 +1123,14 @@ export function MultiplayerArena({
             <div className="border-2 border-slate-950 dark:border-amber-400/40 bg-white/90 dark:bg-[#140d1c]/90 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-mono text-xs font-black uppercase tracking-wider text-slate-950 dark:text-white">
-                  SHINOBI JUTSU ARSENAL · CHARGES{' '}
+                  JUTSU ·{' '}
                   <span className="text-orange-600 dark:text-amber-300">{skillCharges}/3</span>
                 </p>
                 <p className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-amber-300/85">
                   {skillFeedback ??
                     (skillCooldownMs > 0
-                      ? `JUTSU COOLDOWN: ${Math.ceil(skillCooldownMs / 1000)}s`
-                      : 'EARN BONUS CHARGES AT 40% & 75% PROGRESS')}
+                      ? `COOLDOWN ${Math.ceil(skillCooldownMs / 1000)}s`
+                      : '+1 CHARGE AT 40% & 75%')}
                 </p>
               </div>
 
@@ -1196,10 +1201,10 @@ export function MultiplayerArena({
                 spellCheck={false}
                 placeholder={
                   isCountingDown
-                    ? `Get ready... race unlocks in ${countdownNumber}s`
+                    ? `Starting in ${countdownNumber}...`
                     : frozenRemainingMs > 0
-                      ? `⚡ PARALYZED BY CHIDORI FREEZE (${(frozenRemainingMs / 1000).toFixed(1)}s)...`
-                      : 'Type the passage as fast & accurately as you can!'
+                      ? `⚡ FROZEN (${(frozenRemainingMs / 1000).toFixed(1)}s)...`
+                      : 'Type now...'
                 }
                 className={`w-full border-2 px-4 py-4 font-mono text-base sm:text-lg font-bold outline-none transition-colors disabled:opacity-60 ${
                   frozenRemainingMs > 0

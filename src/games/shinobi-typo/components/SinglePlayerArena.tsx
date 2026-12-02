@@ -197,38 +197,31 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
   return (
     <div className="space-y-6">
       <TypoBurstOverlay burst={burst} />
-      {/* Top Control Strip: Difficulty + Category + Live Timer + Actions */}
-      <section className="border-b-2 border-slate-900/15 dark:border-white/12 pb-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Difficulty Selector */}
-          <div className="space-y-1.5">
-            <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-              DIFFICULTY RANK
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Difficulty">
-              {TYPO_DIFFICULTIES.map((diff) => {
-                const active = difficulty === diff.id
-                return (
-                  <button
-                    key={diff.id}
-                    type="button"
-                    onClick={() => handleSelectDifficulty(diff.id)}
-                    className={`px-3 py-1.5 border-2 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                      active
-                        ? 'border-slate-950 dark:border-amber-400 bg-orange-500 text-slate-950 shadow-[2px_2px_0px_#0f172a]'
-                        : 'border-slate-900/20 dark:border-white/15 bg-white/70 dark:bg-white/[0.03] text-slate-700 dark:text-slate-300 hover:border-slate-900 dark:hover:border-white/40'
-                    }`}
-                  >
-                    {diff.jp} · {diff.label}
-                  </button>
-                )
-              })}
-            </div>
+      {/* Compact Top Control Strip */}
+      <section className="border-b-2 border-slate-900/15 dark:border-white/12 pb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Difficulty">
+            {TYPO_DIFFICULTIES.map((diff) => {
+              const active = difficulty === diff.id
+              return (
+                <button
+                  key={diff.id}
+                  type="button"
+                  onClick={() => handleSelectDifficulty(diff.id)}
+                  className={`px-3 py-1.5 border-2 font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                    active
+                      ? 'border-slate-950 dark:border-amber-400 bg-orange-500 text-slate-950 shadow-[2px_2px_0px_#0f172a]'
+                      : 'border-slate-900/20 dark:border-white/15 bg-white/70 dark:bg-white/[0.03] text-slate-700 dark:text-slate-300 hover:border-slate-900 dark:hover:border-white/40'
+                  }`}
+                >
+                  {diff.jp} · {diff.label}
+                </button>
+              )
+            })}
           </div>
 
-          {/* Timer & Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="border-2 border-slate-950 dark:border-white/20 bg-white/90 dark:bg-[#140d1c] px-3.5 py-1.5 flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="border-2 border-slate-950 dark:border-white/20 bg-white/90 dark:bg-[#140d1c] px-3 py-1.5 flex items-center gap-2">
               <Clock className="h-4 w-4 text-orange-500" />
               <span className="font-mono text-base font-black tabular-nums text-slate-950 dark:text-white">
                 {formatRaceTime(engine.elapsedMs)}
@@ -238,49 +231,42 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
             <button
               type="button"
               onClick={handleRestartSame}
-              title="Restart current passage"
-              className="inline-flex items-center gap-1.5 border-2 border-slate-900/25 dark:border-white/15 bg-white/80 dark:bg-white/5 hover:border-slate-900 dark:hover:border-amber-400 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
+              title="Restart (Esc)"
+              className="inline-flex items-center gap-1 border-2 border-slate-900/25 dark:border-white/15 bg-white/80 dark:bg-white/5 hover:border-slate-900 dark:hover:border-amber-400 px-2.5 py-2 font-mono text-[11px] font-bold uppercase text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Restart</span>
             </button>
 
             <button
               type="button"
               onClick={() => loadNewPassage(category, difficulty)}
-              title="Load a new passage"
-              className="inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-amber-400/60 bg-amber-300 dark:bg-amber-400/15 hover:bg-orange-500 hover:text-white px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-950 dark:text-amber-300 transition-colors cursor-pointer"
+              title="New Scroll"
+              className="inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-amber-400/60 bg-amber-300 dark:bg-amber-400/15 hover:bg-orange-500 hover:text-white px-3 py-2 font-mono text-[11px] font-bold uppercase text-slate-950 dark:text-amber-300 transition-colors cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>New Scroll</span>
+              <span>Next</span>
             </button>
           </div>
         </div>
 
-        {/* Category Selector */}
-        <div className="space-y-1.5">
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
-            SCROLL CATEGORY
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Category">
-            {TYPO_CATEGORIES.map((cat) => {
-              const active = category === cat.id
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={`px-2.5 py-1 border font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                    active
-                      ? 'border-red-600 dark:border-amber-400 bg-red-600 text-white dark:bg-red-600'
-                      : 'border-slate-900/15 dark:border-white/12 bg-white/60 dark:bg-white/[0.02] text-slate-600 dark:text-slate-300 hover:border-slate-900 dark:hover:border-white/35'
-                  }`}
-                >
-                  {cat.jp} · {cat.label}
-                </button>
-              )
-            })}
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Category">
+          {TYPO_CATEGORIES.map((cat) => {
+            const active = category === cat.id
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleSelectCategory(cat.id)}
+                className={`px-2.5 py-1 border font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                  active
+                    ? 'border-red-600 dark:border-amber-400 bg-red-600 text-white'
+                    : 'border-slate-900/15 dark:border-white/12 bg-white/60 dark:bg-white/[0.02] text-slate-600 dark:text-slate-300 hover:border-slate-900 dark:hover:border-white/35'
+                }`}
+              >
+                {cat.label}
+              </button>
+            )
+          })}
         </div>
       </section>
 
@@ -312,83 +298,48 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
             onFocusRequest={focusInput}
           />
 
-          {/* Bottom Section: Typing Input + Live Telemetry Strip */}
-          <section className="space-y-5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="shinobi-typo-solo-input"
-                className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400"
-              >
-                <span>
-                  {engine.isStarted
-                    ? 'TYPING LIVE — FINISH EVERY CHARACTER ACCURATELY'
-                    : 'START TYPING BELOW — CLOCK STARTS ON YOUR FIRST KEYSTROKE'}
-                </span>
-                <span className="text-orange-600 dark:text-amber-300">PASTE DISABLED</span>
-              </label>
+          {/* Bottom Section: Minimal Input + Live Telemetry */}
+          <section className="space-y-4">
+            <input
+              ref={inputRef}
+              id="shinobi-typo-solo-input"
+              aria-label="Typing input"
+              type="text"
+              value={engine.typed}
+              onChange={(e) => engine.handleInputChange(e.target.value)}
+              onPaste={(e) => e.preventDefault()}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="Start typing..."
+              className={`w-full border-2 px-4 py-3.5 font-mono text-base sm:text-lg font-bold outline-none transition-colors ${
+                engine.evaluation.hasError
+                  ? 'border-red-600 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-200'
+                  : 'border-slate-950 dark:border-amber-400/60 bg-white dark:bg-[#140d1c] text-slate-950 dark:text-white focus:border-orange-500 dark:focus:border-amber-400'
+              }`}
+            />
 
-              <input
-                ref={inputRef}
-                id="shinobi-typo-solo-input"
-                type="text"
-                value={engine.typed}
-                onChange={(e) => engine.handleInputChange(e.target.value)}
-                onPaste={(e) => e.preventDefault()}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder="Type the shinobi scroll above..."
-                className={`w-full border-2 px-4 py-4 font-mono text-base sm:text-lg font-bold outline-none transition-colors ${
-                  engine.evaluation.hasError
-                    ? 'border-red-600 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-200'
-                    : 'border-slate-950 dark:border-amber-400/60 bg-white dark:bg-[#140d1c] text-slate-950 dark:text-white focus:border-orange-500 dark:focus:border-amber-400'
-                }`}
-              />
-            </div>
-
-            {/* Live Metrics Hairline Telemetry Bar */}
-            <div className="border-y-2 border-slate-900/15 dark:border-white/12 py-4 space-y-3">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-y-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-900/15 dark:divide-white/12">
+            <div className="border-y-2 border-slate-900/15 dark:border-white/12 py-3.5 space-y-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-y-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-900/15 dark:divide-white/12">
+                <LiveMetric label="WPM" value={String(engine.wpm)} accent="text-orange-600 dark:text-amber-300" />
+                <LiveMetric label="ACC" value={`${engine.accuracy}%`} accent="text-emerald-600 dark:text-emerald-400" />
+                <LiveMetric label="PROGRESS" value={`${engine.evaluation.progressPercent}%`} accent="text-slate-950 dark:text-white" />
                 <LiveMetric
-                  label="LIVE WPM"
-                  value={String(engine.wpm)}
-                  accent="text-orange-600 dark:text-amber-300"
+                  label="ERRORS"
+                  value={String(engine.totalErrors)}
+                  accent={engine.totalErrors > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-slate-200'}
                 />
                 <LiveMetric
-                  label="ACCURACY"
-                  value={`${engine.accuracy}%`}
-                  accent="text-emerald-600 dark:text-emerald-400"
-                />
-                <LiveMetric
-                  label="PROGRESS"
-                  value={`${engine.evaluation.progressPercent}%`}
-                  accent="text-slate-950 dark:text-white"
-                />
-                <LiveMetric
-                  label="ERRORS / CHARS"
-                  value={`${engine.totalErrors} / ${engine.evaluation.correctPrefixLength}`}
-                  accent={
-                    engine.totalErrors > 0
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-slate-900 dark:text-slate-200'
-                  }
-                />
-                <LiveMetric
-                  label={`BEST (${activeDiffMeta.label.toUpperCase()})`}
-                  value={diffBest.bestWpm > 0 ? `${diffBest.bestWpm} WPM` : '—'}
+                  label="BEST"
+                  value={diffBest.bestWpm > 0 ? `${diffBest.bestWpm}` : '—'}
                   accent="text-amber-600 dark:text-amber-400"
                 />
               </div>
 
-              {/* Overall Personal Best + Safe Reset */}
-              <div className="pt-2 border-t border-slate-900/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em]">
+              <div className="pt-2 border-t border-slate-900/10 dark:border-white/10 flex items-center justify-between font-mono text-[10px] font-bold uppercase">
                 <span className="text-slate-500 dark:text-slate-400">
-                  ALL-TIME BEST:{' '}
-                  <strong className="text-orange-600 dark:text-amber-300">
-                    {records.bestWpm} WPM
-                  </strong>{' '}
-                  · RACES: {records.racesCompleted}
+                  BEST: <strong className="text-orange-600 dark:text-amber-300">{records.bestWpm} WPM</strong> · ESC = RESTART
                 </span>
 
                 {confirmReset ? (
@@ -418,7 +369,7 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
                     className="inline-flex items-center gap-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-3 w-3" />
-                    <span>Reset Typo Records</span>
+                    <span>Reset</span>
                   </button>
                 )}
               </div>

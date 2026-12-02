@@ -63,11 +63,12 @@ export function ScrollMotionHero({
     if (!ctx) return
 
     let rafId = 0
-    let startTime = performance.now()
+    let isVisible = true
+    const startTime = performance.now()
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
       const rect = canvas.getBoundingClientRect()
       canvas.width = Math.max(1, Math.floor(rect.width * dpr))
       canvas.height = Math.max(1, Math.floor(rect.height * dpr))
@@ -210,14 +211,36 @@ export function ScrollMotionHero({
         ctx.globalAlpha = 1
       }
 
-      if (!reducedMotion) {
+      if (!reducedMotion && isVisible) {
         rafId = window.requestAnimationFrame(drawFrame)
       }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined' && containerRef.current
+        ? new IntersectionObserver(
+            ([entry]) => {
+              const nextVisible = Boolean(entry?.isIntersecting)
+              if (nextVisible && !isVisible && !reducedMotion) {
+                isVisible = true
+                rafId = window.requestAnimationFrame(drawFrame)
+              } else if (!nextVisible) {
+                isVisible = false
+                window.cancelAnimationFrame(rafId)
+              }
+            },
+            { threshold: 0 },
+          )
+        : null
+
+    if (observer && containerRef.current) {
+      observer.observe(containerRef.current)
     }
 
     rafId = window.requestAnimationFrame(drawFrame)
     return () => {
       window.cancelAnimationFrame(rafId)
+      observer?.disconnect()
       window.removeEventListener('resize', resize)
     }
   }, [isDark])

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircle, CloudFog, Eye, Flame, Shield, Zap } from 'lucide-react'
+import { memo, useMemo } from 'react'
 
 interface PassageDisplayProps {
   targetText: string
@@ -20,7 +21,7 @@ interface PassageDisplayProps {
   onFocusRequest: () => void
 }
 
-export function PassageDisplay({
+export const PassageDisplay = memo(function PassageDisplay({
   targetText,
   typed,
   title,
@@ -38,6 +39,7 @@ export function PassageDisplay({
   shieldRemainingMs = 0,
   onFocusRequest,
 }: PassageDisplayProps) {
+  const chars = useMemo(() => targetText.split(''), [targetText])
   const isBlinded = blindRemainingMs > 0 && !isFinished
   const isTsukuyomi = tsukuyomiRemainingMs > 0 && !isFinished
   const isFrozen = frozenRemainingMs > 0 && !isFinished
@@ -114,13 +116,13 @@ export function PassageDisplay({
               TSUKUYOMI ({tsukuyomiBy ?? 'RIVAL'}) · {(tsukuyomiRemainingMs / 1000).toFixed(1)}s
             </span>
           ) : hasError ? (
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400">
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-black uppercase text-red-600 dark:text-red-400">
               <AlertCircle className="h-3.5 w-3.5" />
-              FIX RED TYPO TO FINISH
+              FIX TYPO
             </span>
           ) : (
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {typed.length}/{targetText.length} CHARS
+            <span className="font-mono text-[10px] font-bold text-slate-400 dark:text-slate-500">
+              {typed.length}/{targetText.length}
             </span>
           )}
         </div>
@@ -135,7 +137,7 @@ export function PassageDisplay({
             isBlinded ? 'opacity-0 blur-xl pointer-events-none' : 'opacity-100'
           }`}
         >
-          {targetText.split('').map((char, index) => {
+          {chars.map((char, index) => {
             const isTyped = index < typed.length
             const isCurrent = index === typed.length && !isFinished
             const isCorrect = isTyped && typed[index] === char
@@ -211,4 +213,4 @@ export function PassageDisplay({
       </div>
     </section>
   )
-}
+})

@@ -5,21 +5,21 @@ import { useRef } from 'react'
 const CHAPTERS = [
   {
     num: '01',
-    jp: '初撃計測 · 50 SCROLLS',
-    title: 'Clock Fires On Keystroke One',
-    body: 'Choose from 50 pure-ASCII scrolls across 6 categories and 3 ranks. Green, red, and grey live highlights track every single key.',
+    jp: '50 SCROLLS',
+    title: 'Instant Keystroke Clock',
+    body: '6 categories · 3 ranks · live green/red/grey feedback.',
   },
   {
     num: '02',
-    jp: '六人競走 · 2–6 PLAYERS',
-    title: 'Six-Lane Synchronized Sprints',
-    body: 'Share one private room code for up to 6 shinobi. Server-controlled 3-2-1 countdowns and anti-cheat WPM validation keep every race fair.',
+    jp: '2–6 PLAYERS',
+    title: 'Six-Lane Live Races',
+    body: 'Private room codes · synced 3-2-1 start · anti-cheat WPM.',
   },
   {
     num: '03',
-    jp: '四大忍術 · 4 JUTSU SKILLS',
-    title: 'Smoke, Tsukuyomi, Freeze & Clone',
-    body: 'Cast Smoke Blind (2s fog), Tsukuyomi Wave (2.5s illusion), Chidori Freeze (1.5s lock), or Shadow Clone (+10 chars & 3s Chakra Shield).',
+    jp: '4 SKILLS',
+    title: 'Shinobi Jutsu Arsenal',
+    body: 'Smoke Fog · Tsukuyomi · Chidori Freeze · Shadow Clone.',
   },
 ]
 

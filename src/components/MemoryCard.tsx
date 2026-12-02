@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
+import { memo } from 'react'
 import type { CardItem } from '../types/game'
 import { AnimeCardArt } from './AnimeCardArt'
 
@@ -11,7 +12,7 @@ interface MemoryCardProps {
   forceReveal?: boolean
 }
 
-export function MemoryCard({
+export const MemoryCard = memo(function MemoryCard({
   card,
   onSelect,
   disabled = false,
@@ -23,14 +24,14 @@ export function MemoryCard({
   return (
     <motion.button
       type="button"
-      layout
+      layout="position"
       initial={{ opacity: 0, scale: 0.85 }}
       animate={
         card.isMatched
           ? { opacity: 1, scale: [1, 1.07, 1] }
           : { opacity: 1, scale: 1 }
       }
-      transition={{ duration: 0.28 }}
+      transition={{ duration: 0.22 }}
       onClick={() => onSelect?.(card.id)}
       disabled={disabled || isRevealed}
       aria-label={isRevealed ? `${card.label} shinobi card` : 'Hidden shinobi card'}
@@ -38,7 +39,7 @@ export function MemoryCard({
       className="group relative aspect-square w-full perspective-1000 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-2xl cursor-pointer disabled:cursor-default select-none"
     >
       <div
-        className={`relative h-full w-full preserve-3d transition-transform duration-500 ease-out ${
+        className={`relative h-full w-full preserve-3d will-change-transform transition-transform duration-400 ease-out ${
           isRevealed ? 'rotate-y-180' : 'group-hover:-translate-y-1 group-active:scale-95'
         }`}
       >
@@ -124,4 +125,4 @@ export function MemoryCard({
       </div>
     </motion.button>
   )
-}
+})

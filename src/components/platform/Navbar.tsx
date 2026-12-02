@@ -20,14 +20,9 @@ export function Navbar() {
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border-2 border-slate-950 dark:border-amber-400/70 bg-gradient-to-br from-red-600 to-orange-500 text-white font-black text-xs tracking-tighter shadow-[2px_2px_0px_#0f172a] group-hover:translate-x-[-1px] group-hover:translate-y-[-1px] transition-transform">
               忍脳
             </span>
-            <div className="leading-none">
-              <span className="font-naruto text-2xl sm:text-3xl tracking-wider text-slate-950 dark:text-white block">
-                SHINOBI <span className="text-red-600 dark:text-amber-400">BRAIN</span>
-              </span>
-              <span className="hidden sm:block font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-slate-500 dark:text-slate-400">
-                SHINOBI MINI-GAME DOJO
-              </span>
-            </div>
+            <span className="font-naruto text-2xl sm:text-3xl tracking-wider text-slate-950 dark:text-white leading-none">
+              SHINOBI <span className="text-red-600 dark:text-amber-400">BRAIN</span>
+            </span>
           </Link>
         </div>
 
