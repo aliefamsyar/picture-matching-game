@@ -6,6 +6,7 @@ import {
   Copy,
   Crown,
   Globe,
+  Link2,
   Play,
   RefreshCw,
   SplitSquareHorizontal,
@@ -29,22 +30,42 @@ export function generateRoomCode(): string {
   return code
 }
 
+export function buildInviteUrl(roomCode: string): string {
+  if (typeof window === 'undefined') return ''
+  const url = new URL(window.location.href)
+  url.search = ''
+  url.hash = ''
+  url.searchParams.set('room', roomCode.trim().toUpperCase())
+  return url.toString()
+}
+
 export function MultiplayerLobby({
   setup,
   onChangeSetup,
   onBack,
   onStartRace,
 }: MultiplayerLobbyProps) {
-  const [copied, setCopied] = useState(false)
+  const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const handleCopyCode = async () => {
     try {
       await navigator.clipboard.writeText(setup.roomCode)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      setCopiedCode(true)
+      window.setTimeout(() => setCopiedCode(false), 1800)
     } catch {
-      setCopied(false)
+      setCopiedCode(false)
+    }
+  }
+
+  const handleCopyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(buildInviteUrl(setup.roomCode))
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1800)
+    } catch {
+      setCopiedLink(false)
     }
   }
 
@@ -144,7 +165,7 @@ export function MultiplayerLobby({
           )}
         </div>
 
-        {/* Online Room Controls */}
+        {/* Online Room Controls (Auto-pairs any 2 players entering the same code!) */}
         {setup.subMode === 'online' && (
           <div className="rounded-2xl border-2 border-slate-900/20 dark:border-red-500/25 bg-amber-50/70 dark:bg-slate-900/70 p-4 space-y-4">
             <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900/15 dark:border-slate-700">
@@ -163,37 +184,45 @@ export function MultiplayerLobby({
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
-                Create Room (Host)
+                Create Room
               </button>
               <button
                 type="button"
-                onClick={() => onChangeSetup({ ...setup, isHost: false, roomCode: '' })}
+                onClick={() => onChangeSetup({ ...setup, isHost: false })}
                 className={`rounded-lg py-2 text-xs sm:text-sm font-black transition-all cursor-pointer ${
                   !setup.isHost
                     ? 'bg-red-600 text-white border border-slate-900 shadow-sm'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
-                Join Room (Guest)
+                Join Room
               </button>
             </div>
 
             {setup.isHost ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Enter the arena first, then share this scroll code with your rival on another browser or phone:
+                  Share the <strong>Invite Link</strong> or <strong>Room Code</strong> with your friend — both players entering the same code auto-connect!
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex-1 min-w-[160px] rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-orange-400/50 px-4 py-2.5 text-center font-mono text-xl font-black tracking-[0.25em] text-orange-600 dark:text-orange-400">
+                  <div className="flex-1 min-w-[150px] rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-orange-400/50 px-4 py-2.5 text-center font-mono text-xl font-black tracking-[0.25em] text-orange-600 dark:text-orange-400">
                     {setup.roomCode}
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyInviteLink}
+                    className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 text-slate-900 px-3.5 py-3 text-xs font-black"
+                  >
+                    {copiedLink ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+                    <span>{copiedLink ? 'Link Copied!' : 'Copy Invite Link'}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleCopyCode}
                     className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 text-slate-900 px-3.5 py-3 text-xs font-black"
                   >
-                    {copied ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
-                    <span>{copied ? 'Copied!' : 'Copy'}</span>
+                    {copiedCode ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
+                    <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
                   </button>
                   <button
                     type="button"
@@ -208,7 +237,7 @@ export function MultiplayerLobby({
             ) : (
               <label className="block space-y-1.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Enter Host&apos;s Scroll Code
+                  Enter Your Friend&apos;s Scroll Code
                 </span>
                 <input
                   type="text"
@@ -220,7 +249,7 @@ export function MultiplayerLobby({
                       roomCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
                     })
                   }
-                  placeholder="e.g. X7K9P2"
+                  placeholder="e.g. 5TNEK8"
                   className="w-full rounded-xl border-2 border-slate-900 dark:border-orange-400/50 bg-white dark:bg-slate-800 px-4 py-2.5 font-mono text-lg font-black tracking-[0.25em] uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </label>
@@ -299,7 +328,13 @@ export function MultiplayerLobby({
           className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-red-600 to-amber-500 text-white font-black text-base py-4 px-6 uppercase tracking-wider"
         >
           <Play className="h-5 w-5 fill-current" />
-          <span>{setup.subMode === 'online' ? 'Open Shinobi Room' : 'Start 4-Level Exam'}</span>
+          <span>
+            {setup.subMode === 'online'
+              ? setup.isHost
+                ? 'Open Shinobi Room'
+                : 'Join Shinobi Room'
+              : 'Start 4-Level Exam'}
+          </span>
         </button>
       </section>
     </div>

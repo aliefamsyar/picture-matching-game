@@ -1,17 +1,14 @@
-import type PeerType from 'peerjs'
-import type { DataConnection } from 'peerjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import type {
   MultiplayerLevel,
   OnlineConnectionStatus,
-  OnlineRaceMessage,
+  OnlineRoomSnapshot,
   PlayerRaceState,
 } from '../types/game'
 
 interface UseOnlineRaceOptions {
   enabled: boolean
-  isHost: boolean
   roomCode: string
   playerName: string
   onRaceStart: () => void
@@ -19,9 +16,11 @@ interface UseOnlineRaceOptions {
   onRematch: () => void
 }
 
-function buildPeerRoomId(roomCode: string): string {
-  const clean = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
-  return `memorymatch-anime-v1-${clean}`
+function generateClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+  }
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`
 }
 
 function createInitialOpponent(name: string): PlayerRaceState {
@@ -40,7 +39,6 @@ function createInitialOpponent(name: string): PlayerRaceState {
 
 export function useOnlineRace({
   enabled,
-  isHost,
   roomCode,
   playerName,
   onRaceStart,
@@ -48,168 +46,174 @@ export function useOnlineRace({
   onRematch,
 }: UseOnlineRaceOptions) {
   const [status, setStatus] = useState<OnlineConnectionStatus>('idle')
+  const [role, setRole] = useState<'host' | 'guest' | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [opponent, setOpponent] = useState<PlayerRaceState>(() =>
     createInitialOpponent('Waiting for rival...'),
   )
 
-  const connRef = useRef<DataConnection | null>(null)
+  const playerIdRef = useRef<string>(generateClientId())
+  const lastRoundRef = useRef<number>(0)
+  const reportedWinnerRoundRef = useRef<number>(0)
   const callbacksRef = useRef({ onRaceStart, onOpponentWin, onRematch })
 
   useEffect(() => {
     callbacksRef.current = { onRaceStart, onOpponentWin, onRematch }
   }, [onRaceStart, onOpponentWin, onRematch])
 
-  const sendMessage = useCallback((message: OnlineRaceMessage) => {
-    if (connRef.current && connRef.current.open) {
-      connRef.current.send(message)
-    }
-  }, [])
+  const applySnapshot = useCallback((room: OnlineRoomSnapshot) => {
+    const myId = playerIdRef.current
+    const amHost = room.host.id === myId
+    const rival = amHost ? room.guest : room.host
 
-  const resetOpponentProgress = useCallback(() => {
-    setOpponent((prev) => ({
-      ...createInitialOpponent(prev.name),
-    }))
+    if (rival) {
+      setOpponent(rival)
+    } else {
+      setOpponent(createInitialOpponent('Waiting for rival...'))
+    }
+
+    if (room.status === 'waiting') {
+      setStatus('waiting')
+    } else if (room.status === 'connected') {
+      setStatus('connected')
+    } else if (room.status === 'racing' || room.status === 'finished') {
+      setStatus('racing')
+    }
+
+    // Detect synchronized race start or rematch when server round advances
+    if (room.round > lastRoundRef.current && (room.status === 'racing' || room.status === 'finished')) {
+      const wasFirstRound = lastRoundRef.current === 0
+      lastRoundRef.current = room.round
+      if (wasFirstRound) {
+        callbacksRef.current.onRaceStart()
+      } else {
+        callbacksRef.current.onRematch()
+      }
+    }
+
+    // Detect opponent victory once per round
+    if (
+      room.status === 'finished' &&
+      room.winnerName &&
+      reportedWinnerRoundRef.current !== room.round
+    ) {
+      const mySlot = amHost ? room.host : room.guest
+      if (!mySlot?.finishedAllLevels) {
+        reportedWinnerRoundRef.current = room.round
+        callbacksRef.current.onOpponentWin(room.winnerName)
+      }
+    }
   }, [])
 
   useEffect(() => {
     if (!enabled) return
 
     let isCancelled = false
-    let activePeer: PeerType | null = null
+    let pollTimer: number | null = null
+    const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-    const targetRoomId = buildPeerRoomId(roomCode)
+    lastRoundRef.current = 0
+    reportedWinnerRoundRef.current = 0
     setStatus('connecting')
     setErrorMessage(null)
 
-    const initPeer = async () => {
+    const pollRoom = async () => {
+      if (isCancelled) return
       try {
-        const { default: Peer } = await import('peerjs')
-        if (isCancelled) return
+        const res = await fetch(`/api/room?code=${encodeURIComponent(cleanCode)}`, {
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const data = (await res.json()) as { room?: OnlineRoomSnapshot }
+        if (!isCancelled && data.room) {
+          applySnapshot(data.room)
+        }
+      } catch {
+        // Ignore transient network hiccups; next poll will recover.
+      }
+    }
 
-        const peer = isHost ? new Peer(targetRoomId) : new Peer()
-        activePeer = peer
+    const joinRoom = async () => {
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'join',
+            code: cleanCode,
+            playerId: playerIdRef.current,
+            playerName,
+          }),
+        })
 
-        const attachConnection = (conn: DataConnection) => {
-          connRef.current = conn
-
-          conn.on('open', () => {
-            if (isCancelled) return
-            setStatus('connected')
-            setErrorMessage(null)
-            conn.send({ type: 'HELLO', playerName } satisfies OnlineRaceMessage)
-          })
-
-          conn.on('data', (raw) => {
-            if (isCancelled) return
-            const msg = raw as OnlineRaceMessage
-            if (!msg || typeof msg !== 'object' || !('type' in msg)) return
-
-            switch (msg.type) {
-              case 'HELLO':
-                setOpponent((prev) => ({
-                  ...prev,
-                  name: msg.playerName || 'Online Rival',
-                }))
-                break
-              case 'START_RACE':
-                setStatus('racing')
-                resetOpponentProgress()
-                callbacksRef.current.onRaceStart()
-                break
-              case 'PROGRESS':
-                setOpponent((prev) => ({
-                  ...prev,
-                  currentLevel: msg.currentLevel,
-                  matchedPairs: msg.matchedPairs,
-                  totalPairs: msg.totalPairs,
-                  score: msg.score,
-                  moves: msg.moves,
-                  finishedAllLevels: msg.finishedAllLevels,
-                }))
-                break
-              case 'WINNER':
-                setOpponent((prev) => ({ ...prev, finishedAllLevels: true }))
-                callbacksRef.current.onOpponentWin(msg.winnerName)
-                break
-              case 'REMATCH':
-                setStatus('racing')
-                resetOpponentProgress()
-                callbacksRef.current.onRematch()
-                break
-            }
-          })
-
-          conn.on('close', () => {
-            if (isCancelled) return
-            setStatus('disconnected')
-            setErrorMessage('Opponent disconnected from the room.')
-          })
-
-          conn.on('error', () => {
-            if (isCancelled) return
-            setStatus('error')
-            setErrorMessage('Connection error with opponent.')
-          })
+        const data = (await res.json()) as {
+          role?: 'host' | 'guest'
+          room?: OnlineRoomSnapshot
+          error?: string
         }
 
-        peer.on('open', () => {
-          if (isCancelled) return
-          if (isHost) {
-            setStatus('waiting')
-          } else {
-            const conn = peer.connect(targetRoomId, { reliable: true })
-            attachConnection(conn)
-          }
-        })
+        if (isCancelled) return
 
-        peer.on('connection', (incomingConn) => {
-          if (isCancelled) return
-          attachConnection(incomingConn)
-        })
-
-        peer.on('error', (err) => {
-          if (isCancelled) return
+        if (!res.ok || !data.room) {
           setStatus('error')
-          if (err.type === 'peer-unavailable') {
-            setErrorMessage(
-              'Room not found. Ask Host to open the arena first and verify the code.',
-            )
-          } else if (err.type === 'unavailable-id') {
-            setErrorMessage('Room code is already in use. Go back and create a fresh code.')
-          } else {
-            setErrorMessage(
-              `Network error (${err.type}). Try again or use Local Split-Screen / AI Rival.`,
-            )
-          }
-        })
+          setErrorMessage(
+            data.error ?? 'Could not join room. Check the scroll code and try again.',
+          )
+          return
+        }
+
+        setRole(data.role ?? 'host')
+        setErrorMessage(null)
+        applySnapshot(data.room)
+
+        pollTimer = window.setInterval(() => {
+          void pollRoom()
+        }, 900)
       } catch {
         if (!isCancelled) {
           setStatus('error')
-          setErrorMessage('Could not load WebRTC networking module.')
+          setErrorMessage(
+            'Online server unreachable (on local Vite dev use `vercel dev` or open the live Vercel URL).',
+          )
         }
       }
     }
 
-    void initPeer()
+    void joinRoom()
 
     return () => {
       isCancelled = true
-      connRef.current?.close()
-      connRef.current = null
-      activePeer?.destroy()
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer)
+      }
     }
-  }, [enabled, isHost, playerName, resetOpponentProgress, roomCode])
+  }, [applySnapshot, enabled, playerName, roomCode])
 
-  const startOnlineRace = useCallback(() => {
-    setStatus('racing')
-    resetOpponentProgress()
-    sendMessage({ type: 'START_RACE' })
-    callbacksRef.current.onRaceStart()
-  }, [resetOpponentProgress, sendMessage])
+  const startOnlineRace = useCallback(async () => {
+    const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+    try {
+      const res = await fetch('/api/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'start',
+          code: cleanCode,
+          playerId: playerIdRef.current,
+        }),
+      })
+      const data = (await res.json()) as { room?: OnlineRoomSnapshot; error?: string }
+      if (res.ok && data.room) {
+        applySnapshot(data.room)
+      } else if (data.error) {
+        setErrorMessage(data.error)
+      }
+    } catch {
+      setErrorMessage('Could not start duel. Check connection and try again.')
+    }
+  }, [applySnapshot, roomCode])
 
   const sendProgress = useCallback(
-    (payload: {
+    async (payload: {
       currentLevel: MultiplayerLevel
       matchedPairs: number
       totalPairs: number
@@ -217,32 +221,57 @@ export function useOnlineRace({
       moves: number
       finishedAllLevels: boolean
     }) => {
-      sendMessage({ type: 'PROGRESS', ...payload })
+      const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'progress',
+            code: cleanCode,
+            playerId: playerIdRef.current,
+            ...payload,
+          }),
+        })
+        const data = (await res.json()) as { room?: OnlineRoomSnapshot }
+        if (res.ok && data.room) {
+          applySnapshot(data.room)
+        }
+      } catch {
+        // Next progress update or poll will sync.
+      }
     },
-    [sendMessage],
+    [applySnapshot, roomCode],
   )
 
-  const sendWinner = useCallback(
-    (winnerName: string) => {
-      sendMessage({ type: 'WINNER', winnerName })
-    },
-    [sendMessage],
-  )
-
-  const sendRematch = useCallback(() => {
-    setStatus('racing')
-    resetOpponentProgress()
-    sendMessage({ type: 'REMATCH' })
-    callbacksRef.current.onRematch()
-  }, [resetOpponentProgress, sendMessage])
+  const sendRematch = useCallback(async () => {
+    const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+    try {
+      const res = await fetch('/api/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'rematch',
+          code: cleanCode,
+          playerId: playerIdRef.current,
+        }),
+      })
+      const data = (await res.json()) as { room?: OnlineRoomSnapshot }
+      if (res.ok && data.room) {
+        applySnapshot(data.room)
+      }
+    } catch {
+      setErrorMessage('Could not start rematch. Try again.')
+    }
+  }, [applySnapshot, roomCode])
 
   return {
     status,
+    role,
     errorMessage,
     opponent,
     startOnlineRace,
     sendProgress,
-    sendWinner,
     sendRematch,
   }
 }

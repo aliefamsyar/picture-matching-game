@@ -128,17 +128,11 @@ export type OnlineConnectionStatus =
   | 'error'
   | 'disconnected'
 
-export type OnlineRaceMessage =
-  | { type: 'HELLO'; playerName: string }
-  | { type: 'START_RACE' }
-  | {
-      type: 'PROGRESS'
-      currentLevel: MultiplayerLevel
-      matchedPairs: number
-      totalPairs: number
-      score: number
-      moves: number
-      finishedAllLevels: boolean
-    }
-  | { type: 'WINNER'; winnerName: string }
-  | { type: 'REMATCH' }
+export interface OnlineRoomSnapshot {
+  code: string
+  status: 'waiting' | 'connected' | 'racing' | 'finished'
+  round: number
+  winnerName: string | null
+  host: PlayerRaceState
+  guest: PlayerRaceState | null
+}

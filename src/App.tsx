@@ -21,9 +21,23 @@ import {
   saveUserPreferences,
 } from './utils/storage'
 
+function readInviteRoomCode(): string | null {
+  if (typeof window === 'undefined') return null
+  const raw = new URLSearchParams(window.location.search).get('room')
+  if (!raw) return null
+  const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+  return clean.length >= 4 ? clean : null
+}
+
 export function App() {
-  const [view, setView] = useState<ScreenView>('menu')
-  const [selectedMode, setSelectedMode] = useState<GameMode>('solo')
+  const initialInviteCode = readInviteRoomCode()
+
+  const [view, setView] = useState<ScreenView>(
+    initialInviteCode ? 'multiplayer-lobby' : 'menu',
+  )
+  const [selectedMode, setSelectedMode] = useState<GameMode>(
+    initialInviteCode ? 'multiplayer' : 'solo',
+  )
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy')
   const [records, setRecords] = useState<PlayerRecords>(() => loadPlayerRecords())
 
@@ -37,10 +51,10 @@ export function App() {
 
   const [multiplayerSetup, setMultiplayerSetup] = useState<MultiplayerSetup>(() => ({
     subMode: 'online',
-    playerOneName: 'Naruto',
+    playerOneName: initialInviteCode ? 'Sasuke' : 'Naruto',
     playerTwoName: 'Sasuke',
-    roomCode: generateRoomCode(),
-    isHost: true,
+    roomCode: initialInviteCode ?? generateRoomCode(),
+    isHost: !initialInviteCode,
     aiSpeed: 'pro',
   }))
 
@@ -73,6 +87,14 @@ export function App() {
     },
     [prefs.isMuted],
   )
+
+  const handleBackToMenu = () => {
+    if (typeof window !== 'undefined' && window.location.search.includes('room=')) {
+      const cleanUrl = `${window.location.origin}${window.location.pathname}`
+      window.history.replaceState({}, '', cleanUrl)
+    }
+    setView('menu')
+  }
 
   const handleToggleTheme = () => {
     setPrefs((prev) => ({ ...prev, isDark: !prev.isDark }))
@@ -113,7 +135,7 @@ export function App() {
           isMuted={prefs.isMuted}
           onSelectDifficulty={setSelectedDifficulty}
           onRecordsUpdate={setRecords}
-          onBackToMenu={() => setView('menu')}
+          onBackToMenu={handleBackToMenu}
           onToggleTheme={handleToggleTheme}
           onToggleMute={handleToggleMute}
           onJiraiyaYoow={triggerJiraiyaYoow}
@@ -124,7 +146,7 @@ export function App() {
         <MultiplayerLobby
           setup={multiplayerSetup}
           onChangeSetup={setMultiplayerSetup}
-          onBack={() => setView('menu')}
+          onBack={handleBackToMenu}
           onStartRace={() => setView('multiplayer-race')}
         />
       )}
@@ -135,7 +157,7 @@ export function App() {
           isDark={prefs.isDark}
           isMuted={prefs.isMuted}
           onRecordsUpdate={setRecords}
-          onBackToMenu={() => setView('menu')}
+          onBackToMenu={handleBackToMenu}
           onToggleTheme={handleToggleTheme}
           onToggleMute={handleToggleMute}
           onJiraiyaYoow={triggerJiraiyaYoow}

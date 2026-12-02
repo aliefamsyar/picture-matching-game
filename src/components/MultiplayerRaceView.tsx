@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bot, Check, Copy, Globe, Play, Sparkles, User, Wifi, WifiOff } from 'lucide-react'
+import { Bot, Check, Copy, Globe, Link2, Play, Sparkles, User, Wifi, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import { useAiRival } from '../hooks/useAiRival'
@@ -31,6 +31,7 @@ import {
 import { recordRaceResult } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
+import { buildInviteUrl } from './MultiplayerLobby'
 import { PauseModal } from './PauseModal'
 import { RaceProgressTrack } from './RaceProgressTrack'
 import { VictoryModal } from './VictoryModal'
@@ -86,6 +87,7 @@ export function MultiplayerRaceView({
   const [newRecordBadge, setNewRecordBadge] = useState<string | null>(null)
   const [levelBanner, setLevelBanner] = useState<string | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const p1ScoreRef = useRef(0)
   const p2ScoreRef = useRef(0)
@@ -148,9 +150,9 @@ export function MultiplayerRaceView({
     setNewRecordBadge(null)
   }, [])
 
+  // Serverless Vercel Runtime Cache Online Sync (works on all networks, $0!)
   const online = useOnlineRace({
     enabled: setup.subMode === 'online',
-    isHost: setup.isHost,
     roomCode: setup.roomCode,
     playerName: playerOneName,
     onRaceStart: () => {
@@ -201,7 +203,7 @@ export function MultiplayerRaceView({
       }
 
       if (setup.subMode === 'online' && matchedPairs < totalPairs) {
-        online.sendProgress({
+        void online.sendProgress({
           currentLevel: p1Level,
           matchedPairs,
           totalPairs,
@@ -233,7 +235,7 @@ export function MultiplayerRaceView({
         saveRaceOutcome(true, p1ScoreRef.current)
 
         if (setup.subMode === 'online') {
-          online.sendProgress({
+          void online.sendProgress({
             currentLevel: 4,
             matchedPairs: p1LevelConfig.pairs,
             totalPairs: p1LevelConfig.pairs,
@@ -241,7 +243,6 @@ export function MultiplayerRaceView({
             moves: p1MovesRef.current,
             finishedAllLevels: true,
           })
-          online.sendWinner(playerOneName)
         }
       } else {
         playLevelUpSound(mutedRef.current)
@@ -254,7 +255,7 @@ export function MultiplayerRaceView({
         showFlashBanner(`${playerOneName}: LEVEL UP → LV ${nextLevel}! +200`)
 
         if (setup.subMode === 'online') {
-          online.sendProgress({
+          void online.sendProgress({
             currentLevel: nextLevel,
             matchedPairs: 0,
             totalPairs: nextConfig.pairs,
@@ -351,8 +352,7 @@ export function MultiplayerRaceView({
     playShuffleSound(mutedRef.current)
     timer.resetTimer()
     if (setup.subMode === 'online') {
-      online.sendRematch()
-      p1Board.resetBoard(getRaceLevelConfig(1).pairs)
+      void online.sendRematch()
       return
     }
     resetLocalProgress()
@@ -424,6 +424,16 @@ export function MultiplayerRaceView({
     }
   }
 
+  const handleCopyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(buildInviteUrl(setup.roomCode))
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 1800)
+    } catch {
+      setCopiedLink(false)
+    }
+  }
+
   const modeSubtitle =
     setup.subMode === 'online'
       ? `Online Room ${setup.roomCode} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
@@ -461,11 +471,15 @@ export function MultiplayerRaceView({
         isPlayerTwoAi={setup.subMode === 'ai-rival'}
       />
 
-      {/* Online Connection Control Bar */}
+      {/* Online Room Connection Bar */}
       {setup.subMode === 'online' && online.status !== 'racing' && (
         <section className="anime-panel p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-orange-500 border-2 border-slate-900 text-white flex items-center justify-center">
+            <div
+              className={`h-10 w-10 rounded-xl border-2 border-slate-900 text-white flex items-center justify-center ${
+                online.status === 'connected' ? 'bg-emerald-500' : 'bg-orange-500'
+              }`}
+            >
               {online.status === 'error' || online.status === 'disconnected' ? (
                 <WifiOff className="h-5 w-5" />
               ) : (
@@ -474,35 +488,55 @@ export function MultiplayerRaceView({
             </div>
             <div>
               <p className="text-sm font-black text-slate-900 dark:text-white">
-                {online.status === 'waiting' && `Waiting for Rival to join Scroll Room ${setup.roomCode}...`}
-                {online.status === 'connecting' && `Connecting to Scroll Room ${setup.roomCode}...`}
+                {online.status === 'waiting' &&
+                  `Waiting for Rival to join Scroll Room ${setup.roomCode}...`}
+                {online.status === 'connecting' &&
+                  `Joining Scroll Room ${setup.roomCode}...`}
                 {online.status === 'connected' &&
-                  `Connected with ${online.opponent.name}! ${setup.isHost ? 'Click Start Duel to begin.' : 'Waiting for Host to start...'}`}
+                  `Connected with ${online.opponent.name}! Either player can click Start Duel!`}
                 {(online.status === 'error' || online.status === 'disconnected') &&
                   (online.errorMessage ?? 'Connection closed.')}
               </p>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Room Code: <strong className="font-mono text-orange-600 dark:text-orange-400">{setup.roomCode}</strong>
+                Room Code:{' '}
+                <strong className="font-mono text-orange-600 dark:text-orange-400">
+                  {setup.roomCode}
+                </strong>
+                {online.role && (
+                  <span className="ml-2 uppercase text-[10px] font-black text-slate-400">
+                    ({online.role === 'host' ? 'Host' : 'Challenger'})
+                  </span>
+                )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {setup.isHost && online.status === 'waiting' && (
-              <button
-                type="button"
-                onClick={handleCopyRoomCode}
-                className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 text-slate-900 px-3.5 py-2 text-xs font-black"
-              >
-                {copiedCode ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
-                <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
-              </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {online.status === 'waiting' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCopyInviteLink}
+                  className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 text-slate-900 px-3.5 py-2 text-xs font-black"
+                >
+                  {copiedLink ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+                  <span>{copiedLink ? 'Link Copied!' : 'Copy Invite Link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyRoomCode}
+                  className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 text-slate-900 px-3.5 py-2 text-xs font-black"
+                >
+                  {copiedCode ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
+                  <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
+                </button>
+              </>
             )}
 
-            {setup.isHost && online.status === 'connected' && (
+            {online.status === 'connected' && (
               <button
                 type="button"
-                onClick={online.startOnlineRace}
+                onClick={() => void online.startOnlineRace()}
                 className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 text-white px-5 py-2.5 text-sm font-black uppercase"
               >
                 <Play className="h-4 w-4 fill-current" />
