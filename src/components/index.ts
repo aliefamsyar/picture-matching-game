@@ -1,6 +1,7 @@
 export { AnimeCardArt } from './AnimeCardArt'
 export { CardGrid } from './CardGrid'
 export { GameHeader } from './GameHeader'
+export { JiraiyaBanner } from './JiraiyaBanner'
 export { MainMenu } from './MainMenu'
 export { MemoryCard } from './MemoryCard'
 export { MultiplayerLobby, generateRoomCode } from './MultiplayerLobby'

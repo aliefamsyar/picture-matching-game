@@ -43,6 +43,7 @@ interface MultiplayerRaceViewProps {
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
+  onJiraiyaYoow: (subtitle?: string, silent?: boolean) => void
 }
 
 export function MultiplayerRaceView({
@@ -53,9 +54,10 @@ export function MultiplayerRaceView({
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
+  onJiraiyaYoow,
 }: MultiplayerRaceViewProps) {
-  const playerOneName = setup.playerOneName.trim() || 'Player 1'
-  const localPlayerTwoName = setup.playerTwoName.trim() || 'Player 2'
+  const playerOneName = setup.playerOneName.trim() || 'Naruto'
+  const localPlayerTwoName = setup.playerTwoName.trim() || 'Sasuke'
   const aiName =
     setup.aiSpeed === 'casual'
       ? 'Genin Bot'
@@ -146,7 +148,6 @@ export function MultiplayerRaceView({
     setNewRecordBadge(null)
   }, [])
 
-  // Online WebRTC Race Hook
   const online = useOnlineRace({
     enabled: setup.subMode === 'online',
     isHost: setup.isHost,
@@ -154,10 +155,11 @@ export function MultiplayerRaceView({
     playerName: playerOneName,
     onRaceStart: () => {
       playLevelUpSound(mutedRef.current)
+      onJiraiyaYoow('CHUNIN EXAM BEGINS!', true)
       resetLocalProgress()
       setRaceStarted(true)
       setRaceRound((prev) => prev + 1)
-      showFlashBanner('DUEL START · LEVEL 1!')
+      showFlashBanner('DUEL START · STAGE 1!')
     },
     onOpponentWin: (rivalName) => {
       playDefeatSound(mutedRef.current)
@@ -167,22 +169,21 @@ export function MultiplayerRaceView({
     },
     onRematch: () => {
       playLevelUpSound(mutedRef.current)
+      onJiraiyaYoow('REMATCH! STAGE 1!', true)
       resetLocalProgress()
       setRaceStarted(true)
       setRaceRound((prev) => prev + 1)
-      showFlashBanner('REMATCH · LEVEL 1!')
+      showFlashBanner('REMATCH · STAGE 1!')
     },
   })
 
-  // Player 1 Board Engine
   const p1Board = useMemoryBoard({
     pairs: p1LevelConfig.pairs,
     disabled: !raceStarted || isPaused || winnerName !== null || p1Finished,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
-    onMatch: ({ matchedPairs, totalPairs, streak }) => {
-      playMatchSound(mutedRef.current, streak)
+    onMatch: ({ pairId, matchedPairs, totalPairs, streak }) => {
       const gained = calculateRaceMatchPoints(streak, p1Level)
       p1ScoreRef.current += gained
       p1MovesRef.current += 1
@@ -190,6 +191,14 @@ export function MultiplayerRaceView({
       setP1Score(p1ScoreRef.current)
       setP1TotalMoves(p1MovesRef.current)
       setP1TotalMatches(p1MatchesRef.current)
+
+      if (matchedPairs < totalPairs) {
+        if (pairId === 'neko' || pairId === 'dragon') {
+          onJiraiyaYoow(`${playerOneName}: TOAD SAGE MATCH!`)
+        } else {
+          playMatchSound(mutedRef.current, streak)
+        }
+      }
 
       if (setup.subMode === 'online' && matchedPairs < totalPairs) {
         online.sendProgress({
@@ -212,6 +221,7 @@ export function MultiplayerRaceView({
 
       if (p1Level >= 4) {
         playVictorySound(mutedRef.current)
+        onJiraiyaYoow(`${playerOneName} IS THE NEW HOKAGE!`, true)
         const totalAcc = calculateAccuracy(p1MatchesRef.current, p1MovesRef.current)
         const victoryBonus = calculateCompletionBonus(elapsedRef.current, 36, totalAcc)
         p1ScoreRef.current += victoryBonus
@@ -237,6 +247,7 @@ export function MultiplayerRaceView({
         playLevelUpSound(mutedRef.current)
         const nextLevel = (p1Level + 1) as MultiplayerLevel
         const nextConfig = getRaceLevelConfig(nextLevel)
+        onJiraiyaYoow(`${playerOneName} REACHED STAGE ${nextLevel}!`, true)
         p1ScoreRef.current += 200
         setP1Score(p1ScoreRef.current)
         setP1Level(nextLevel)
@@ -256,7 +267,6 @@ export function MultiplayerRaceView({
     },
   })
 
-  // Local Split-Screen Player 2 Board Engine
   const p2Board = useMemoryBoard({
     pairs: p2LevelConfig.pairs,
     disabled:
@@ -264,8 +274,10 @@ export function MultiplayerRaceView({
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
-    onMatch: ({ streak }) => {
-      playMatchSound(mutedRef.current, streak)
+    onMatch: ({ streak, matchedPairs, totalPairs }) => {
+      if (matchedPairs < totalPairs) {
+        playMatchSound(mutedRef.current, streak)
+      }
       const gained = calculateRaceMatchPoints(streak, p2Level)
       p2ScoreRef.current += gained
       setP2Score(p2ScoreRef.current)
@@ -280,6 +292,7 @@ export function MultiplayerRaceView({
 
       if (p2Level >= 4) {
         playVictorySound(mutedRef.current)
+        onJiraiyaYoow(`${localPlayerTwoName} IS THE NEW HOKAGE!`, true)
         p2ScoreRef.current += 400
         setP2Score(p2ScoreRef.current)
         setP2Finished(true)
@@ -289,6 +302,7 @@ export function MultiplayerRaceView({
       } else {
         playLevelUpSound(mutedRef.current)
         const nextLevel = (p2Level + 1) as MultiplayerLevel
+        onJiraiyaYoow(`${localPlayerTwoName} REACHED STAGE ${nextLevel}!`, true)
         p2ScoreRef.current += 200
         setP2Score(p2ScoreRef.current)
         setP2Level(nextLevel)
@@ -309,7 +323,6 @@ export function MultiplayerRaceView({
     elapsedRef.current = timer.elapsedSeconds
   }, [timer.elapsedSeconds])
 
-  // Escape key pauses / resumes offline races
   useEffect(() => {
     if (!canPause) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -321,7 +334,6 @@ export function MultiplayerRaceView({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [canPause, winnerName])
 
-  // AI Rival Engine
   const aiRival = useAiRival({
     enabled: setup.subMode === 'ai-rival',
     active: !isPaused && raceStarted && p1Board.hasStarted && winnerName === null,
@@ -348,7 +360,7 @@ export function MultiplayerRaceView({
     p1Board.resetBoard(getRaceLevelConfig(1).pairs)
     p2Board.resetBoard(getRaceLevelConfig(1).pairs)
     aiRival.resetAi()
-    showFlashBanner('FRESH RACE · LEVEL 1!')
+    showFlashBanner('FRESH EXAM · STAGE 1!')
   }
 
   const handleShuffle = () => {
@@ -414,15 +426,15 @@ export function MultiplayerRaceView({
 
   const modeSubtitle =
     setup.subMode === 'online'
-      ? `Online Room ${setup.roomCode} · ${p1LevelConfig.jpLabel} Lv ${p1Level}/4`
+      ? `Online Room ${setup.roomCode} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
       : setup.subMode === 'local-split'
-        ? `Local Split-Screen · First to clear Level 4 wins`
-        : `vs ${aiName} · ${p1LevelConfig.jpLabel} Lv ${p1Level}/4`
+        ? `Local Split-Screen · First to clear Stage 4 becomes Hokage`
+        : `vs ${aiName} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-6 space-y-5">
       <GameHeader
-        title="MEMORYMATCH · 4-LEVEL RACE"
+        title="SHINOBIMATCH · 4-LEVEL EXAM"
         subtitle={modeSubtitle}
         stats={headerStats}
         isDark={isDark}
@@ -438,6 +450,7 @@ export function MultiplayerRaceView({
         }}
         onRestart={handleRestartRace}
         onShuffle={raceStarted && !isPaused && !winnerName ? handleShuffle : undefined}
+        onJiraiyaYoow={() => onJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
         pauseDisabled={!canPause || winnerName !== null}
         restartDisabled={setup.subMode === 'online' && online.status !== 'racing'}
       />
@@ -452,7 +465,7 @@ export function MultiplayerRaceView({
       {setup.subMode === 'online' && online.status !== 'racing' && (
         <section className="anime-panel p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-violet-600 border-2 border-slate-900 text-white flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-orange-500 border-2 border-slate-900 text-white flex items-center justify-center">
               {online.status === 'error' || online.status === 'disconnected' ? (
                 <WifiOff className="h-5 w-5" />
               ) : (
@@ -461,15 +474,15 @@ export function MultiplayerRaceView({
             </div>
             <div>
               <p className="text-sm font-black text-slate-900 dark:text-white">
-                {online.status === 'waiting' && `Waiting for Rival to join Room ${setup.roomCode}...`}
-                {online.status === 'connecting' && `Connecting to Room ${setup.roomCode}...`}
+                {online.status === 'waiting' && `Waiting for Rival to join Scroll Room ${setup.roomCode}...`}
+                {online.status === 'connecting' && `Connecting to Scroll Room ${setup.roomCode}...`}
                 {online.status === 'connected' &&
                   `Connected with ${online.opponent.name}! ${setup.isHost ? 'Click Start Duel to begin.' : 'Waiting for Host to start...'}`}
                 {(online.status === 'error' || online.status === 'disconnected') &&
                   (online.errorMessage ?? 'Connection closed.')}
               </p>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Room Code: <strong className="font-mono text-pink-600 dark:text-pink-400">{setup.roomCode}</strong>
+                Room Code: <strong className="font-mono text-orange-600 dark:text-orange-400">{setup.roomCode}</strong>
               </p>
             </div>
           </div>
@@ -490,7 +503,7 @@ export function MultiplayerRaceView({
               <button
                 type="button"
                 onClick={online.startOnlineRace}
-                className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-violet-600 text-white px-5 py-2.5 text-sm font-black uppercase"
+                className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 text-white px-5 py-2.5 text-sm font-black uppercase"
               >
                 <Play className="h-4 w-4 fill-current" />
                 <span>Start Duel!</span>
@@ -500,7 +513,7 @@ export function MultiplayerRaceView({
         </section>
       )}
 
-      {/* Anime Level-Up Flash Banner */}
+      {/* Level-Up Flash Banner */}
       <div className="min-h-8 flex items-center justify-center">
         <AnimatePresence mode="wait">
           {levelBanner && (
@@ -509,16 +522,16 @@ export function MultiplayerRaceView({
               initial={{ opacity: 0, scale: 0.7, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.8, y: -6 }}
-              className="inline-flex items-center gap-2 -skew-x-6 rounded-xl bg-gradient-to-r from-amber-300 via-yellow-300 to-pink-300 border-2 border-slate-900 px-4 py-1.5 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0px_#0f172a]"
+              className="inline-flex items-center gap-2 -skew-x-6 rounded-xl bg-gradient-to-r from-amber-300 via-orange-300 to-red-300 border-2 border-slate-900 px-4 py-1.5 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0px_#0f172a]"
             >
-              <Sparkles className="h-4 w-4 text-pink-600" />
+              <Sparkles className="h-4 w-4 text-red-600" />
               <span>{levelBanner}</span>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Arena Layouts (blurs while paused) */}
+      {/* Arena Layouts */}
       <div
         className={`transition-all duration-200 ${
           isPaused ? 'blur-md opacity-40 pointer-events-none select-none' : ''
@@ -526,13 +539,13 @@ export function MultiplayerRaceView({
       >
         {setup.subMode === 'local-split' ? (
           <div className="grid lg:grid-cols-2 gap-5">
-            <div className="anime-panel p-4 space-y-3 border-sky-500/80 dark:border-sky-400/60">
+            <div className="anime-panel p-4 space-y-3 border-orange-500/80 dark:border-orange-400/60">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-sky-700 dark:text-sky-300">
+                <span className="inline-flex items-center gap-1.5 text-sm font-black text-orange-700 dark:text-orange-300">
                   <User className="h-4 w-4" />
                   {playerOneState.name} · {p1LevelConfig.jpLabel} Lv {p1Level}
                 </span>
-                <span className="rounded-lg bg-sky-100 dark:bg-sky-500/20 px-2.5 py-0.5 text-xs font-black text-sky-700 dark:text-sky-300 tabular-nums">
+                <span className="rounded-lg bg-orange-100 dark:bg-orange-500/20 px-2.5 py-0.5 text-xs font-black text-orange-700 dark:text-orange-300 tabular-nums">
                   {p1Score} pts · {p1Board.matchedPairs}/{p1LevelConfig.pairs}
                 </span>
               </div>
@@ -545,13 +558,13 @@ export function MultiplayerRaceView({
               />
             </div>
 
-            <div className="anime-panel p-4 space-y-3 border-pink-500/80 dark:border-pink-400/60">
+            <div className="anime-panel p-4 space-y-3 border-red-600/80 dark:border-red-500/60">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-pink-600 dark:text-pink-300">
+                <span className="inline-flex items-center gap-1.5 text-sm font-black text-red-600 dark:text-red-300">
                   <User className="h-4 w-4" />
                   {playerTwoState.name} · {p2LevelConfig.jpLabel} Lv {p2Level}
                 </span>
-                <span className="rounded-lg bg-pink-100 dark:bg-pink-500/20 px-2.5 py-0.5 text-xs font-black text-pink-600 dark:text-pink-300 tabular-nums">
+                <span className="rounded-lg bg-red-100 dark:bg-red-500/20 px-2.5 py-0.5 text-xs font-black text-red-600 dark:text-red-300 tabular-nums">
                   {p2Score} pts · {p2Board.matchedPairs}/{p2LevelConfig.pairs}
                 </span>
               </div>
@@ -568,11 +581,11 @@ export function MultiplayerRaceView({
           <div className="grid lg:grid-cols-12 gap-5 items-start">
             <section className="anime-panel lg:col-span-8 p-4 sm:p-6 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-indigo-700 dark:text-sky-300">
+                <span className="inline-flex items-center gap-1.5 text-sm font-black text-orange-700 dark:text-orange-300">
                   <User className="h-4 w-4" />
                   {playerOneName} · {p1LevelConfig.jpLabel} ({p1LevelConfig.label})
                 </span>
-                <span className="text-xs font-black text-pink-600 dark:text-pink-400">
+                <span className="text-xs font-black text-red-600 dark:text-red-400">
                   {p1LevelConfig.rows}×{p1LevelConfig.cols} · {p1Board.matchedPairs}/{p1LevelConfig.pairs} pairs
                 </span>
               </div>
@@ -588,7 +601,7 @@ export function MultiplayerRaceView({
 
               {setup.subMode === 'ai-rival' && !p1Board.hasStarted && !winnerName && (
                 <p className="text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                  Flip your first card to start the timer and race against {aiName}!
+                  Flip your first seal card to start the timer and race against {aiName}!
                 </p>
               )}
             </section>
@@ -597,9 +610,9 @@ export function MultiplayerRaceView({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 font-black text-slate-900 dark:text-white">
                   {setup.subMode === 'ai-rival' ? (
-                    <Bot className="h-5 w-5 text-pink-500" />
+                    <Bot className="h-5 w-5 text-red-600" />
                   ) : (
-                    <Globe className="h-5 w-5 text-violet-500" />
+                    <Globe className="h-5 w-5 text-orange-500" />
                   )}
                   {playerTwoState.name}
                 </span>
@@ -620,7 +633,7 @@ export function MultiplayerRaceView({
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 text-center">
-                <div className="rounded-2xl bg-rose-50 dark:bg-slate-900/70 border-2 border-slate-900/10 dark:border-slate-700 p-3">
+                <div className="rounded-2xl bg-amber-50 dark:bg-slate-900/70 border-2 border-slate-900/10 dark:border-slate-700 p-3">
                   <p className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
                     Stage
                   </p>
@@ -628,20 +641,20 @@ export function MultiplayerRaceView({
                     LV {playerTwoState.currentLevel}/4
                   </p>
                 </div>
-                <div className="rounded-2xl bg-rose-50 dark:bg-slate-900/70 border-2 border-slate-900/10 dark:border-slate-700 p-3">
+                <div className="rounded-2xl bg-amber-50 dark:bg-slate-900/70 border-2 border-slate-900/10 dark:border-slate-700 p-3">
                   <p className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                    Score
+                    Chakra
                   </p>
-                  <p className="text-xl font-black text-amber-500 tabular-nums">
+                  <p className="text-xl font-black text-orange-500 tabular-nums">
                     {playerTwoState.score}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-indigo-50/70 dark:bg-slate-900/60 border border-slate-900/15 dark:border-slate-700 p-3 text-xs font-bold text-slate-600 dark:text-slate-300 space-y-1">
+              <div className="rounded-2xl bg-orange-50/70 dark:bg-slate-900/60 border border-slate-900/15 dark:border-slate-700 p-3 text-xs font-bold text-slate-600 dark:text-slate-300 space-y-1">
                 <p>
-                  Level Pairs:{' '}
-                  <span className="text-pink-600 dark:text-pink-400">
+                  Stage Pairs:{' '}
+                  <span className="text-red-600 dark:text-orange-400">
                     {playerTwoState.matchedPairs}/{playerTwoState.totalPairs}
                   </span>
                 </p>
@@ -667,13 +680,13 @@ export function MultiplayerRaceView({
           setup.subMode === 'local-split'
             ? '決着 · DUEL FINISHED!'
             : didPlayerOneWin
-              ? '完全勝利 · GRAND CHAMPION!'
+              ? '火影誕生 · NEW HOKAGE!'
               : '敗北 · RIVAL VICTORY!'
         }
-        title={winnerName ? `${winnerName} Wins!` : 'Race Complete!'}
+        title={winnerName ? `${winnerName} Wins!` : 'Exam Complete!'}
         subtitle={
           winnerName
-            ? `${winnerName} conquered all 4 levels in ${formatTime(timer.elapsedSeconds)}!`
+            ? `${winnerName} conquered all 4 stages in ${formatTime(timer.elapsedSeconds)}!`
             : 'Match complete!'
         }
         newRecordBadge={newRecordBadge}
@@ -684,7 +697,7 @@ export function MultiplayerRaceView({
           { label: 'Race Time', value: formatTime(timer.elapsedSeconds) },
           { label: `${playerOneState.name} Acc`, value: `${p1Accuracy}%` },
         ]}
-        primaryLabel="Rematch (Level 1)"
+        primaryLabel="Rematch (Stage 1)"
         onPrimaryAction={handleRestartRace}
         onBackToMenu={onBackToMenu}
       />

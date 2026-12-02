@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   generateRoomCode,
+  JiraiyaBanner,
   MainMenu,
   MultiplayerLobby,
   MultiplayerRaceView,
@@ -13,6 +14,7 @@ import type {
   PlayerRecords,
   ScreenView,
 } from './types/game'
+import { playJiraiyaYoowSound } from './utils/sound'
 import {
   loadPlayerRecords,
   loadUserPreferences,
@@ -27,10 +29,16 @@ export function App() {
 
   const [prefs, setPrefs] = useState(() => loadUserPreferences())
 
+  const [jiraiyaState, setJiraiyaState] = useState<{
+    visible: boolean
+    subtitle: string
+  }>({ visible: false, subtitle: 'TOAD SAGE OF MOUNT MYOBOKU!' })
+  const jiraiyaTimerRef = useRef<number | null>(null)
+
   const [multiplayerSetup, setMultiplayerSetup] = useState<MultiplayerSetup>(() => ({
     subMode: 'online',
-    playerOneName: 'Player 1',
-    playerTwoName: 'Player 2',
+    playerOneName: 'Naruto',
+    playerTwoName: 'Sasuke',
     roomCode: generateRoomCode(),
     isHost: true,
     aiSpeed: 'pro',
@@ -40,6 +48,31 @@ export function App() {
     document.documentElement.classList.toggle('dark', prefs.isDark)
     saveUserPreferences(prefs)
   }, [prefs])
+
+  useEffect(() => {
+    return () => {
+      if (jiraiyaTimerRef.current !== null) {
+        window.clearTimeout(jiraiyaTimerRef.current)
+      }
+    }
+  }, [])
+
+  const triggerJiraiyaYoow = useCallback(
+    (subtitle: string = 'TOAD SAGE OF MOUNT MYOBOKU!', silent: boolean = false) => {
+      if (!silent) {
+        playJiraiyaYoowSound(prefs.isMuted)
+      }
+      if (jiraiyaTimerRef.current !== null) {
+        window.clearTimeout(jiraiyaTimerRef.current)
+      }
+      setJiraiyaState({ visible: true, subtitle })
+      jiraiyaTimerRef.current = window.setTimeout(() => {
+        setJiraiyaState((prev) => ({ ...prev, visible: false }))
+        jiraiyaTimerRef.current = null
+      }, 1750)
+    },
+    [prefs.isMuted],
+  )
 
   const handleToggleTheme = () => {
     setPrefs((prev) => ({ ...prev, isDark: !prev.isDark }))
@@ -51,6 +84,8 @@ export function App() {
 
   return (
     <main className="min-h-screen anime-bg transition-colors duration-300">
+      <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
+
       {view === 'menu' && (
         <MainMenu
           selectedMode={selectedMode}
@@ -64,6 +99,7 @@ export function App() {
             setMultiplayerSetup((prev) => ({ ...prev, subMode }))
           }
           onToggleTheme={handleToggleTheme}
+          onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
           onStartSolo={() => setView('solo')}
           onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
         />
@@ -80,6 +116,7 @@ export function App() {
           onBackToMenu={() => setView('menu')}
           onToggleTheme={handleToggleTheme}
           onToggleMute={handleToggleMute}
+          onJiraiyaYoow={triggerJiraiyaYoow}
         />
       )}
 
@@ -101,6 +138,7 @@ export function App() {
           onBackToMenu={() => setView('menu')}
           onToggleTheme={handleToggleTheme}
           onToggleMute={handleToggleMute}
+          onJiraiyaYoow={triggerJiraiyaYoow}
         />
       )}
     </main>

@@ -14,15 +14,15 @@ interface VictoryModalProps {
   newRecordBadge?: string | null
 }
 
-const CELEBRATION_PETALS = [
-  { id: 1, left: '8%', delay: 0, color: 'bg-pink-400', size: 'h-3 w-4' },
+const CELEBRATION_LEAVES = [
+  { id: 1, left: '8%', delay: 0, color: 'bg-orange-400', size: 'h-3 w-4' },
   { id: 2, left: '18%', delay: 0.15, color: 'bg-amber-300', size: 'h-3 w-3' },
-  { id: 3, left: '28%', delay: 0.08, color: 'bg-fuchsia-400', size: 'h-2.5 w-4' },
-  { id: 4, left: '42%', delay: 0.22, color: 'bg-sky-400', size: 'h-3 w-3' },
-  { id: 5, left: '56%', delay: 0.05, color: 'bg-pink-500', size: 'h-3 w-4' },
+  { id: 3, left: '28%', delay: 0.08, color: 'bg-red-500', size: 'h-2.5 w-4' },
+  { id: 4, left: '42%', delay: 0.22, color: 'bg-emerald-400', size: 'h-3 w-3' },
+  { id: 5, left: '56%', delay: 0.05, color: 'bg-orange-500', size: 'h-3 w-4' },
   { id: 6, left: '68%', delay: 0.18, color: 'bg-yellow-300', size: 'h-3 w-3' },
-  { id: 7, left: '80%', delay: 0.1, color: 'bg-violet-400', size: 'h-2.5 w-4' },
-  { id: 8, left: '90%', delay: 0.25, color: 'bg-rose-400', size: 'h-3 w-4' },
+  { id: 7, left: '80%', delay: 0.1, color: 'bg-sky-400', size: 'h-2.5 w-4' },
+  { id: 8, left: '90%', delay: 0.25, color: 'bg-red-400', size: 'h-3 w-4' },
 ]
 
 export function VictoryModal({
@@ -49,12 +49,12 @@ export function VictoryModal({
           aria-modal="true"
           aria-labelledby="victory-modal-title"
         >
-          {/* Animated Anime Sakura & Star Confetti */}
+          {/* Animated Hidden Leaf & Chakra Sparks Confetti */}
           {!isDefeat && (
             <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-              {CELEBRATION_PETALS.map((petal) => (
+              {CELEBRATION_LEAVES.map((leaf) => (
                 <motion.span
-                  key={petal.id}
+                  key={leaf.id}
                   initial={{ y: -30, opacity: 0, rotate: 0 }}
                   animate={{
                     y: ['0vh', '105vh'],
@@ -64,12 +64,12 @@ export function VictoryModal({
                   }}
                   transition={{
                     duration: 3.4,
-                    delay: petal.delay,
+                    delay: leaf.delay,
                     repeat: Infinity,
                     ease: 'linear',
                   }}
-                  style={{ left: petal.left }}
-                  className={`absolute top-0 rounded-full border border-slate-900/30 ${petal.color} ${petal.size}`}
+                  style={{ left: leaf.left }}
+                  className={`absolute top-0 rounded-full border border-slate-900/30 ${leaf.color} ${leaf.size}`}
                 />
               ))}
             </div>
@@ -87,8 +87,8 @@ export function VictoryModal({
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
               className={`mx-auto h-16 w-16 rounded-2xl border-2 border-slate-900 flex items-center justify-center shadow-[3px_3px_0px_#0f172a] ${
                 isDefeat
-                  ? 'bg-gradient-to-br from-slate-500 to-rose-600 text-white'
-                  : 'bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 text-slate-900'
+                  ? 'bg-gradient-to-br from-slate-600 to-red-700 text-white'
+                  : 'bg-gradient-to-br from-orange-400 via-amber-400 to-red-500 text-slate-900'
               }`}
             >
               {isDefeat ? <Sparkles className="h-8 w-8" /> : <Crown className="h-8 w-8" />}
@@ -96,7 +96,7 @@ export function VictoryModal({
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-block -skew-x-6 rounded-lg bg-pink-500 border border-slate-900 px-3 py-0.5 text-xs font-black tracking-widest text-white uppercase">
+                <span className="inline-block -skew-x-6 rounded-lg bg-red-600 border border-slate-900 px-3 py-0.5 text-xs font-black tracking-widest text-white uppercase">
                   {jpTag}
                 </span>
                 {newRecordBadge && (
@@ -119,7 +119,7 @@ export function VictoryModal({
               {stats.map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-2xl border-2 border-slate-900/15 dark:border-fuchsia-400/25 bg-rose-50/70 dark:bg-slate-900/70 p-3"
+                  className="rounded-2xl border-2 border-slate-900/15 dark:border-red-500/25 bg-amber-50/75 dark:bg-slate-900/70 p-3"
                 >
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {item.label}
@@ -135,7 +135,7 @@ export function VictoryModal({
               <button
                 type="button"
                 onClick={onPrimaryAction}
-                className="anime-btn flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 text-white font-black py-3 px-4"
+                className="anime-btn flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-red-600 text-white font-black py-3 px-4"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{primaryLabel}</span>
@@ -147,7 +147,7 @@ export function VictoryModal({
                 className="anime-btn inline-flex items-center justify-center gap-2 rounded-2xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold py-3 px-4"
               >
                 <Home className="h-4 w-4" />
-                <span>Menu</span>
+                <span>Village</span>
               </button>
             </div>
           </motion.div>

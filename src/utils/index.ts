@@ -9,6 +9,7 @@ export {
 export {
   playDefeatSound,
   playFlipSound,
+  playJiraiyaYoowSound,
   playLevelUpSound,
   playMatchSound,
   playMismatchSound,

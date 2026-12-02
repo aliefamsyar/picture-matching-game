@@ -17,14 +17,14 @@ export function RaceProgressTrack({
     <section className="anime-panel w-full p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
-          <Flag className="h-4 w-4 text-pink-500" />
-          <span className="uppercase tracking-wide">4-Level Anime Duel</span>
-          <span className="inline-block -skew-x-6 rounded-md bg-amber-300 border border-slate-900 px-2 py-0.5 text-[10px] font-black text-slate-900">
-            第1層 → 最終層
+          <Flag className="h-4 w-4 text-orange-500" />
+          <span className="uppercase tracking-wide">Chunin 4-Level Shinobi Duel</span>
+          <span className="inline-block -skew-x-6 rounded-md bg-orange-500 border border-slate-900 px-2 py-0.5 text-[10px] font-black text-white">
+            下忍 → 火影
           </span>
         </div>
         <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-          First player to clear Level 4 wins!
+          First shinobi to clear Stage 4 becomes Hokage!
         </span>
       </div>
 
@@ -32,14 +32,14 @@ export function RaceProgressTrack({
         <div className="md:col-span-5">
           <PlayerLane
             player={playerOne}
-            accent="cyan"
+            accent="orange"
             icon={<User className="h-3.5 w-3.5" />}
             badge="P1"
           />
         </div>
 
         <div className="md:col-span-1 flex items-center justify-center">
-          <span className="inline-flex h-10 w-10 -skew-x-6 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-pink-500 border-2 border-slate-900 font-black text-sm text-slate-950 shadow-[2px_2px_0px_#0f172a]">
+          <span className="inline-flex h-10 w-10 -skew-x-6 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-red-600 border-2 border-slate-900 font-black text-sm text-white shadow-[2px_2px_0px_#0f172a]">
             VS
           </span>
         </div>
@@ -47,7 +47,7 @@ export function RaceProgressTrack({
         <div className="md:col-span-5">
           <PlayerLane
             player={playerTwo}
-            accent="pink"
+            accent="crimson"
             icon={isPlayerTwoAi ? <Bot className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
             badge={isPlayerTwoAi ? 'AI' : 'P2'}
           />
@@ -59,7 +59,7 @@ export function RaceProgressTrack({
 
 interface PlayerLaneProps {
   player: PlayerRaceState
-  accent: 'cyan' | 'pink'
+  accent: 'orange' | 'crimson'
   icon: React.ReactNode
   badge: string
 }
@@ -69,17 +69,17 @@ function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
     player.totalPairs > 0 ? Math.round((player.matchedPairs / player.totalPairs) * 100) : 0
 
   const badgeStyles =
-    accent === 'cyan'
-      ? 'bg-sky-300 text-slate-900 border border-slate-900'
-      : 'bg-pink-400 text-slate-900 border border-slate-900'
+    accent === 'orange'
+      ? 'bg-orange-400 text-slate-900 border border-slate-900'
+      : 'bg-red-600 text-white border border-slate-900'
 
   const fillStyles =
-    accent === 'cyan'
-      ? 'bg-gradient-to-r from-sky-400 to-indigo-500'
-      : 'bg-gradient-to-r from-pink-500 to-rose-500'
+    accent === 'orange'
+      ? 'bg-gradient-to-r from-orange-400 to-amber-500'
+      : 'bg-gradient-to-r from-red-500 to-rose-600'
 
   return (
-    <div className="rounded-2xl border-2 border-slate-900/20 dark:border-fuchsia-400/25 bg-rose-50/60 dark:bg-slate-900/70 p-3 space-y-2.5">
+    <div className="rounded-2xl border-2 border-slate-900/20 dark:border-red-500/25 bg-amber-50/70 dark:bg-slate-900/70 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -98,13 +98,13 @@ function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
           </span>
           <span className="text-xs font-black text-slate-700 dark:text-slate-200">
             {player.finishedAllLevels
-              ? 'CHAMPION!'
+              ? 'HOKAGE!'
               : `LV ${player.currentLevel}/4 · ${player.matchedPairs}/${player.totalPairs}`}
           </span>
         </div>
       </div>
 
-      {/* 4-Level Stepped Energy Bars */}
+      {/* 4-Level Chakra Gauge */}
       <div className="grid grid-cols-4 gap-1.5">
         {MULTIPLAYER_RACE_LEVELS.map((lvl) => {
           const isCleared = player.finishedAllLevels || player.currentLevel > lvl.level
@@ -121,7 +121,7 @@ function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
                 />
               </div>
               <div className="flex items-center justify-between text-[10px] font-black text-slate-600 dark:text-slate-300">
-                <span>LV{lvl.level}</span>
+                <span>{lvl.jpLabel}</span>
                 {lvl.level === 4 && <Crown className="h-3 w-3 text-amber-500" />}
               </div>
             </div>

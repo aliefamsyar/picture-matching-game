@@ -51,17 +51,17 @@ export function MultiplayerLobby({
   const handleContinue = () => {
     const trimmedP1 = setup.playerOneName.trim()
     if (!trimmedP1) {
-      setErrorMessage('Please enter a name for Player 1.')
+      setErrorMessage('Please enter a name for Shinobi 1.')
       return
     }
     if (setup.subMode === 'local-split' && !setup.playerTwoName.trim()) {
-      setErrorMessage('Please enter a name for Player 2.')
+      setErrorMessage('Please enter a name for Shinobi 2.')
       return
     }
     if (setup.subMode === 'online') {
       const cleaned = setup.roomCode.trim().toUpperCase()
       if (!/^[A-Z0-9]{4,8}$/.test(cleaned)) {
-        setErrorMessage('Enter a valid 4–8 character room code.')
+        setErrorMessage('Enter a valid 4–8 character scroll room code.')
         return
       }
     }
@@ -83,12 +83,12 @@ export function MultiplayerLobby({
         className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 dark:bg-slate-800 px-3.5 py-2 text-sm font-black text-slate-900 dark:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>Back to Menu</span>
+        <span>Back to Village</span>
       </button>
 
       <section className="anime-panel p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-pink-500 to-violet-600 border-2 border-slate-900 text-white flex items-center justify-center shadow-[3px_3px_0px_#0f172a]">
+          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 border-2 border-slate-900 text-white flex items-center justify-center shadow-[3px_3px_0px_#0f172a]">
             {setup.subMode === 'online' ? (
               <Globe className="h-6 w-6" />
             ) : setup.subMode === 'local-split' ? (
@@ -98,15 +98,15 @@ export function MultiplayerLobby({
             )}
           </div>
           <div>
-            <span className="inline-block -skew-x-6 rounded-md bg-pink-500 border border-slate-900 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">
-              対戦ロビー · BATTLE LOBBY
+            <span className="inline-block -skew-x-6 rounded-md bg-red-600 border border-slate-900 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">
+              中忍試験 · CHUNIN EXAM LOBBY
             </span>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5">
               {setup.subMode === 'online'
-                ? 'Online Room Race'
+                ? 'Online Shinobi Room'
                 : setup.subMode === 'local-split'
                   ? 'Local 2P Split-Screen'
-                  : 'Duel vs AI Rival'}
+                  : 'Duel vs Shinobi AI'}
             </h1>
           </div>
         </div>
@@ -115,30 +115,30 @@ export function MultiplayerLobby({
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="block space-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              {setup.subMode === 'local-split' ? 'Player 1 Name' : 'Your Fighter Name'}
+              {setup.subMode === 'local-split' ? 'Shinobi 1 Name' : 'Your Shinobi Name'}
             </span>
             <input
               type="text"
               maxLength={20}
               value={setup.playerOneName}
               onChange={(e) => onChangeSetup({ ...setup, playerOneName: e.target.value })}
-              placeholder="Player 1"
-              className="w-full rounded-xl border-2 border-slate-900/25 dark:border-fuchsia-400/35 bg-rose-50/60 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
+              placeholder="Naruto"
+              className="w-full rounded-xl border-2 border-slate-900/25 dark:border-orange-400/35 bg-amber-50/70 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </label>
 
           {setup.subMode === 'local-split' && (
             <label className="block space-y-1.5">
               <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Player 2 Name
+                Shinobi 2 Name
               </span>
               <input
                 type="text"
                 maxLength={20}
                 value={setup.playerTwoName}
                 onChange={(e) => onChangeSetup({ ...setup, playerTwoName: e.target.value })}
-                placeholder="Player 2"
-                className="w-full rounded-xl border-2 border-slate-900/25 dark:border-fuchsia-400/35 bg-rose-50/60 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
+                placeholder="Sasuke"
+                className="w-full rounded-xl border-2 border-slate-900/25 dark:border-red-500/35 bg-amber-50/70 dark:bg-slate-900 px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </label>
           )}
@@ -146,7 +146,7 @@ export function MultiplayerLobby({
 
         {/* Online Room Controls */}
         {setup.subMode === 'online' && (
-          <div className="rounded-2xl border-2 border-slate-900/20 dark:border-fuchsia-400/25 bg-rose-50/70 dark:bg-slate-900/70 p-4 space-y-4">
+          <div className="rounded-2xl border-2 border-slate-900/20 dark:border-red-500/25 bg-amber-50/70 dark:bg-slate-900/70 p-4 space-y-4">
             <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900/15 dark:border-slate-700">
               <button
                 type="button"
@@ -159,7 +159,7 @@ export function MultiplayerLobby({
                 }
                 className={`rounded-lg py-2 text-xs sm:text-sm font-black transition-all cursor-pointer ${
                   setup.isHost
-                    ? 'bg-pink-500 text-white border border-slate-900 shadow-sm'
+                    ? 'bg-orange-500 text-white border border-slate-900 shadow-sm'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -170,7 +170,7 @@ export function MultiplayerLobby({
                 onClick={() => onChangeSetup({ ...setup, isHost: false, roomCode: '' })}
                 className={`rounded-lg py-2 text-xs sm:text-sm font-black transition-all cursor-pointer ${
                   !setup.isHost
-                    ? 'bg-indigo-600 text-white border border-slate-900 shadow-sm'
+                    ? 'bg-red-600 text-white border border-slate-900 shadow-sm'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -181,10 +181,10 @@ export function MultiplayerLobby({
             {setup.isHost ? (
               <div className="space-y-2">
                 <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Enter the arena first, then share this code with Player 2 on another browser or device:
+                  Enter the arena first, then share this scroll code with your rival on another browser or phone:
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex-1 min-w-[160px] rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-pink-400/50 px-4 py-2.5 text-center font-mono text-xl font-black tracking-[0.25em] text-pink-600 dark:text-pink-400">
+                  <div className="flex-1 min-w-[160px] rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-orange-400/50 px-4 py-2.5 text-center font-mono text-xl font-black tracking-[0.25em] text-orange-600 dark:text-orange-400">
                     {setup.roomCode}
                   </div>
                   <button
@@ -208,7 +208,7 @@ export function MultiplayerLobby({
             ) : (
               <label className="block space-y-1.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Enter Host&apos;s Room Code
+                  Enter Host&apos;s Scroll Code
                 </span>
                 <input
                   type="text"
@@ -221,7 +221,7 @@ export function MultiplayerLobby({
                     })
                   }
                   placeholder="e.g. X7K9P2"
-                  className="w-full rounded-xl border-2 border-slate-900 dark:border-fuchsia-400/50 bg-white dark:bg-slate-800 px-4 py-2.5 font-mono text-lg font-black tracking-[0.25em] uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
+                  className="w-full rounded-xl border-2 border-slate-900 dark:border-orange-400/50 bg-white dark:bg-slate-800 px-4 py-2.5 font-mono text-lg font-black tracking-[0.25em] uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </label>
             )}
@@ -244,11 +244,11 @@ export function MultiplayerLobby({
                     onClick={() => onChangeSetup({ ...setup, aiSpeed: item.id })}
                     className={`rounded-2xl border-2 p-3 text-left transition-all cursor-pointer ${
                       active
-                        ? 'border-slate-900 dark:border-pink-400 bg-pink-100 dark:bg-pink-950/50 shadow-[3px_3px_0px_#0f172a]'
+                        ? 'border-slate-900 dark:border-orange-400 bg-orange-100 dark:bg-red-950/50 shadow-[3px_3px_0px_#0f172a]'
                         : 'border-slate-900/20 dark:border-slate-700 hover:border-slate-900 bg-white/70 dark:bg-slate-900/60'
                     }`}
                   >
-                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-300 text-slate-900 border border-slate-900">
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-400 text-slate-900 border border-slate-900">
                       {item.jp}
                     </span>
                     <p className="text-sm font-black text-slate-900 dark:text-white mt-1.5">
@@ -265,10 +265,10 @@ export function MultiplayerLobby({
         )}
 
         {/* 4-Level Ladder */}
-        <div className="rounded-2xl border-2 border-slate-900/15 dark:border-fuchsia-400/20 bg-rose-50/50 dark:bg-slate-900/60 p-4 space-y-2">
+        <div className="rounded-2xl border-2 border-slate-900/15 dark:border-red-500/25 bg-amber-50/50 dark:bg-slate-900/60 p-4 space-y-2">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
             <Crown className="h-4 w-4 text-amber-500" />
-            <span>4-Level Victory Path</span>
+            <span>4-Stage Path to Hokage</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             {MULTIPLAYER_RACE_LEVELS.map((lvl) => (
@@ -279,7 +279,7 @@ export function MultiplayerLobby({
                 <p className="font-black text-slate-900 dark:text-white">
                   {lvl.jpLabel} · Lv {lvl.level}
                 </p>
-                <p className="font-bold text-pink-600 dark:text-pink-400">
+                <p className="font-bold text-orange-600 dark:text-orange-400">
                   {lvl.rows}×{lvl.cols} · {lvl.pairs} pairs
                 </p>
               </div>
@@ -288,7 +288,7 @@ export function MultiplayerLobby({
         </div>
 
         {errorMessage && (
-          <p className="text-sm font-black text-rose-600 dark:text-rose-400" role="alert">
+          <p className="text-sm font-black text-red-600 dark:text-red-400" role="alert">
             {errorMessage}
           </p>
         )}
@@ -296,10 +296,10 @@ export function MultiplayerLobby({
         <button
           type="button"
           onClick={handleContinue}
-          className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-600 to-indigo-600 text-white font-black text-base py-4 px-6 uppercase tracking-wider"
+          className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-red-600 to-amber-500 text-white font-black text-base py-4 px-6 uppercase tracking-wider"
         >
           <Play className="h-5 w-5 fill-current" />
-          <span>{setup.subMode === 'online' ? 'Open Online Room' : 'Start 4-Level Race'}</span>
+          <span>{setup.subMode === 'online' ? 'Open Shinobi Room' : 'Start 4-Level Exam'}</span>
         </button>
       </section>
     </div>

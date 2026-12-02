@@ -7,7 +7,13 @@ interface UseMemoryBoardOptions {
   disabled?: boolean
   mismatchDelayMs?: number
   onFlip?: () => void
-  onMatch?: (info: { matchedPairs: number; totalPairs: number; moves: number; streak: number }) => void
+  onMatch?: (info: {
+    pairId: string
+    matchedPairs: number
+    totalPairs: number
+    moves: number
+    streak: number
+  }) => void
   onMismatch?: (info: { moves: number }) => void
   onBoardComplete?: (info: { moves: number; totalPairs: number }) => void
 }
@@ -122,6 +128,7 @@ export function useMemoryBoard({
         setStreak(nextStreak)
 
         callbacksRef.current.onMatch?.({
+          pairId: firstCard.pairId,
           matchedPairs: nextMatchedPairs,
           totalPairs: pairs,
           moves: nextMoves,

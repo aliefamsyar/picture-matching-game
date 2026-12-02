@@ -34,6 +34,7 @@ interface SoloBoardViewProps {
   onBackToMenu: () => void
   onToggleTheme: () => void
   onToggleMute: () => void
+  onJiraiyaYoow: (subtitle?: string, silent?: boolean) => void
 }
 
 export function SoloBoardView({
@@ -46,6 +47,7 @@ export function SoloBoardView({
   onBackToMenu,
   onToggleTheme,
   onToggleMute,
+  onJiraiyaYoow,
 }: SoloBoardViewProps) {
   const config = DIFFICULTY_CONFIGS[difficulty]
   const [score, setScore] = useState(0)
@@ -75,19 +77,24 @@ export function SoloBoardView({
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
-    onMatch: ({ streak }) => {
-      playMatchSound(mutedRef.current, streak)
+    onMatch: ({ pairId, streak, matchedPairs, totalPairs }) => {
+      const isToadSageMatch = pairId === 'neko' || pairId === 'dragon'
       const gained = calculateSoloMatchPoints(streak, difficulty)
       const nextScore = scoreRef.current + gained
       scoreRef.current = nextScore
       setScore(nextScore)
 
-      if (streak >= 3) {
-        triggerBanner(`SUPER COMBO x${streak}! +${gained}`)
-      } else if (streak === 2) {
-        triggerBanner(`COMBO x2! +${gained}`)
-      } else {
-        triggerBanner(`MATCH! +${gained}`)
+      if (matchedPairs < totalPairs) {
+        if (isToadSageMatch) {
+          onJiraiyaYoow(pairId === 'neko' ? 'TOAD SAGE PAIR MATCHED!' : 'SUMMONING GAMABUNTA!')
+          triggerBanner(`SAGE JUTSU! +${gained}`)
+        } else if (streak >= 3) {
+          onJiraiyaYoow(`SAGE COMBO x${streak}!`)
+          triggerBanner(`SAGE COMBO x${streak}! +${gained}`)
+        } else {
+          playMatchSound(mutedRef.current, streak)
+          triggerBanner(streak === 2 ? `COMBO x2! +${gained}` : `MATCH! +${gained}`)
+        }
       }
     },
     onMismatch: () => {
@@ -95,6 +102,7 @@ export function SoloBoardView({
     },
     onBoardComplete: ({ moves, totalPairs }) => {
       playVictorySound(mutedRef.current)
+      onJiraiyaYoow('MISSION COMPLETE! HOKAGE STYLE!', true)
       const finalAccuracy = calculateAccuracy(totalPairs, moves)
       const bonus = calculateCompletionBonus(elapsedRef.current, totalPairs, finalAccuracy)
       const finalScore = scoreRef.current + bonus
@@ -128,7 +136,6 @@ export function SoloBoardView({
     elapsedRef.current = timer.elapsedSeconds
   }, [timer.elapsedSeconds])
 
-  // Escape key pauses / resumes game
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !showVictory) {
@@ -180,7 +187,7 @@ export function SoloBoardView({
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 space-y-5">
       <GameHeader
-        title="MEMORYMATCH · SOLO"
+        title="SHINOBIMATCH · SOLO"
         subtitle={`${config.jpLabel} ${config.label} · ${config.description}`}
         stats={stats}
         isDark={isDark}
@@ -192,12 +199,13 @@ export function SoloBoardView({
         onTogglePause={() => setIsPaused((prev) => !prev)}
         onRestart={handleRestart}
         onShuffle={handleShuffle}
+        onJiraiyaYoow={() => onJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
         pauseDisabled={showVictory}
       />
 
-      {/* Difficulty Switcher + Personal Best + Live Combo Pill */}
+      {/* Rank Switcher + Personal Best + Live Combo Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-[#171233] border-2 border-slate-900/20 dark:border-fuchsia-400/30 shadow-sm">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/20 dark:border-red-500/35 shadow-sm">
           {Object.values(DIFFICULTY_CONFIGS).map((item) => (
             <button
               key={item.id}
@@ -205,8 +213,8 @@ export function SoloBoardView({
               onClick={() => handleDifficultyChange(item.id)}
               className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
                 difficulty === item.id
-                  ? 'bg-pink-500 text-white border border-slate-900 shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-slate-800'
+                  ? 'bg-orange-500 text-white border border-slate-900 shadow-sm'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-slate-800'
               }`}
             >
               {item.jpLabel} {item.label} ({item.rows}×{item.cols})
@@ -215,7 +223,7 @@ export function SoloBoardView({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 dark:bg-[#171233] border-2 border-slate-900/15 dark:border-fuchsia-400/25 px-3 py-1 text-xs font-black text-slate-700 dark:text-slate-200">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/15 dark:border-red-500/30 px-3 py-1 text-xs font-black text-slate-700 dark:text-slate-200">
             <Trophy className="h-3.5 w-3.5 text-amber-500" />
             Best: {bestRecord.bestScore}
             <span className="text-slate-300 dark:text-slate-600">|</span>
@@ -232,14 +240,14 @@ export function SoloBoardView({
                 exit={{ opacity: 0, scale: 0.85, y: -4 }}
                 className="inline-flex items-center gap-1 -skew-x-6 rounded-xl bg-amber-300 border-2 border-slate-900 px-3 py-1 text-xs font-black text-slate-900 shadow-[2px_2px_0px_#0f172a]"
               >
-                <Flame className="h-3.5 w-3.5 text-rose-600" />
+                <Flame className="h-3.5 w-3.5 text-red-600" />
                 {bannerText}
               </motion.span>
             ) : (
               board.streak >= 2 && (
-                <span className="inline-flex items-center gap-1 rounded-xl bg-pink-100 dark:bg-pink-500/20 px-3 py-1 text-xs font-black text-pink-600 dark:text-pink-300">
+                <span className="inline-flex items-center gap-1 rounded-xl bg-orange-100 dark:bg-orange-500/20 px-3 py-1 text-xs font-black text-orange-700 dark:text-orange-300">
                   <Flame className="h-3.5 w-3.5" />
-                  Streak x{board.streak}
+                  Sage Streak x{board.streak}
                 </span>
               )
             )}
@@ -247,7 +255,7 @@ export function SoloBoardView({
         </div>
       </div>
 
-      {/* Playable Anime Board (blurs while paused to prevent peeking) */}
+      {/* Playable Shinobi Board */}
       <section className="anime-panel p-4 sm:p-6">
         <div
           className={`${config.cols === 4 ? 'max-w-lg' : 'max-w-2xl'} mx-auto transition-all duration-200 ${
@@ -272,12 +280,12 @@ export function SoloBoardView({
 
       <VictoryModal
         open={showVictory}
-        jpTag="完全勝利 · STAGE CLEAR!"
-        title="You Matched Them All!"
-        subtitle={`Cleared ${config.label} (${config.rows}×${config.cols}) stage!`}
+        jpTag="任務完了 · MISSION COMPLETE!"
+        title="Dattebayo! Stage Clear!"
+        subtitle={`Cleared ${config.label} (${config.rows}×${config.cols}) mission!`}
         newRecordBadge={newRecordBadge}
         stats={[
-          { label: 'Final Score', value: String(score) },
+          { label: 'Chakra Score', value: String(score) },
           { label: 'Time', value: formatTime(timer.elapsedSeconds) },
           { label: 'Moves', value: String(board.moves) },
           { label: 'Accuracy', value: `${accuracy}%` },

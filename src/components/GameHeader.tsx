@@ -7,7 +7,6 @@ import {
   Pause,
   RotateCcw,
   Shuffle,
-  Sparkles,
   Sun,
   Target,
   Trophy,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import type { GameStats } from '../types/game'
 import { formatTime } from '../utils/scoring'
+import { AnimeCardArt } from './AnimeCardArt'
 
 interface GameHeaderProps {
   title: string
@@ -30,6 +30,7 @@ interface GameHeaderProps {
   onTogglePause: () => void
   onRestart: () => void
   onShuffle?: () => void
+  onJiraiyaYoow?: () => void
   pauseDisabled?: boolean
   restartDisabled?: boolean
 }
@@ -47,6 +48,7 @@ export function GameHeader({
   onTogglePause,
   onRestart,
   onShuffle,
+  onJiraiyaYoow,
   pauseDisabled = false,
   restartDisabled = false,
 }: GameHeaderProps) {
@@ -60,23 +62,35 @@ export function GameHeader({
             className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Menu</span>
+            <span>Village</span>
           </button>
 
           <div className="flex items-center gap-2.5">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 border-2 border-slate-900 text-white flex items-center justify-center shadow-[2px_2px_0px_#0f172a]">
-              <Sparkles className="h-5 w-5" />
+            <div className="headband-plate h-10 w-10 rounded-xl flex items-center justify-center">
+              <AnimeCardArt artId="sakura" className="w-7 h-7" />
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight tracking-tight">
                 {title}
               </h1>
-              <p className="text-xs font-bold text-pink-600 dark:text-pink-400">{subtitle}</p>
+              <p className="text-xs font-bold text-orange-600 dark:text-orange-400">{subtitle}</p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onJiraiyaYoow && (
+            <button
+              type="button"
+              onClick={onJiraiyaYoow}
+              title="Trigger Jiraiya YYOOWWWW!! voice"
+              className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 px-3 py-2 text-xs font-black text-yellow-100"
+            >
+              <span className="font-black">油</span>
+              <span>YYOOWWWW!</span>
+            </button>
+          )}
+
           {onShuffle && (
             <button
               type="button"
@@ -106,7 +120,7 @@ export function GameHeader({
             onClick={onRestart}
             disabled={restartDisabled}
             title="Restart game"
-            className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-pink-500 px-3 py-2 text-xs font-black text-white disabled:opacity-50"
+            className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2 text-xs font-black text-white disabled:opacity-50"
           >
             <RotateCcw className="h-4 w-4" />
             <span className="hidden sm:inline">Restart</span>
@@ -125,8 +139,8 @@ export function GameHeader({
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={isDark ? 'Switch to Konoha Day theme' : 'Switch to Akatsuki Night theme'}
+            title={isDark ? 'Switch to Konoha Day theme' : 'Switch to Akatsuki Night theme'}
             className="anime-btn h-9 w-9 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-slate-900 dark:text-amber-300"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -134,10 +148,10 @@ export function GameHeader({
         </div>
       </div>
 
-      {/* Anime HUD Stats */}
+      {/* Shinobi Chakra Stats HUD */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        <StatPill icon={<Trophy className="h-3.5 w-3.5 text-amber-500" />} label="Score" value={String(stats.score)} />
-        <StatPill icon={<MousePointerClick className="h-3.5 w-3.5 text-pink-500" />} label="Moves" value={String(stats.moves)} />
+        <StatPill icon={<Trophy className="h-3.5 w-3.5 text-amber-500" />} label="Chakra Pts" value={String(stats.score)} />
+        <StatPill icon={<MousePointerClick className="h-3.5 w-3.5 text-orange-500" />} label="Moves" value={String(stats.moves)} />
         <StatPill icon={<Clock className="h-3.5 w-3.5 text-sky-500" />} label="Time" value={formatTime(stats.elapsedSeconds)} />
         <StatPill
           icon={<Layers className="h-3.5 w-3.5 text-emerald-500" />}
@@ -145,7 +159,7 @@ export function GameHeader({
           value={`${stats.matchedPairs}/${stats.totalPairs}`}
         />
         <StatPill
-          icon={<Target className="h-3.5 w-3.5 text-violet-500" />}
+          icon={<Target className="h-3.5 w-3.5 text-red-500" />}
           label="Accuracy"
           value={`${stats.accuracy}%`}
           className="col-span-2 sm:col-span-1"
@@ -165,7 +179,7 @@ interface StatPillProps {
 function StatPill({ icon, label, value, className = '' }: StatPillProps) {
   return (
     <div
-      className={`rounded-2xl bg-rose-50/80 dark:bg-slate-900/75 border-2 border-slate-900/15 dark:border-fuchsia-400/20 px-3 py-2 flex items-center justify-between gap-2 ${className}`}
+      className={`rounded-2xl bg-amber-50/85 dark:bg-slate-900/75 border-2 border-slate-900/15 dark:border-red-500/25 px-3 py-2 flex items-center justify-between gap-2 ${className}`}
     >
       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
         {icon}

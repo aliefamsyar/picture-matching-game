@@ -51,10 +51,10 @@ export function PauseModal({ open, onResume, onRestart, onBackToMenu }: PauseMod
               <button
                 type="button"
                 onClick={onResume}
-                className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 text-white font-black py-3 px-4"
+                className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-red-600 text-white font-black py-3 px-4"
               >
                 <Play className="h-4 w-4 fill-current" />
-                <span>Resume Game</span>
+                <span>Resume Mission</span>
               </button>
 
               <div className="grid grid-cols-2 gap-2.5">
