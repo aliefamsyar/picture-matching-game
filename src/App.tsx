@@ -1,19 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   generateRoomCode,
   JiraiyaBanner,
   KonohaLiveWallpaper,
   MainMenu,
   MultiplayerLobby,
-  MultiplayerRaceView,
   SoloBoardView,
 } from './components'
+
+const MultiplayerRaceView = lazy(() =>
+  import('./components/MultiplayerRaceView').then((mod) => ({
+    default: mod.MultiplayerRaceView,
+  })),
+)
 import type {
   Difficulty,
   GameMode,
   MultiplayerSetup,
   PlayerRecords,
   ScreenView,
+  ShinobiAvatarId,
 } from './types/game'
 import { startThemeSong, stopThemeSong } from './utils/bgm'
 import { playJiraiyaYoowSound } from './utils/sound'
@@ -55,6 +61,8 @@ export function App() {
     subMode: 'online',
     playerOneName: initialInviteCode ? 'Sasuke' : 'Naruto',
     playerTwoName: 'Sasuke',
+    playerOneAvatar: initialInviteCode ? 'sasuke' : prefs.avatar,
+    playerTwoAvatar: 'sasuke',
     roomCode: initialInviteCode ?? generateRoomCode(),
     isHost: !initialInviteCode,
     aiSpeed: 'pro',
@@ -65,7 +73,6 @@ export function App() {
     saveUserPreferences(prefs)
   }, [prefs])
 
-  // Konoha Theme Song lifecycle (auto-unlocks on first tap/key if BGM enabled & unmuted)
   const shouldPlayBgm = prefs.isBgmEnabled && !prefs.isMuted
 
   useEffect(() => {
@@ -122,6 +129,11 @@ export function App() {
     setView('menu')
   }
 
+  const handleSelectAvatar = (avatar: ShinobiAvatarId) => {
+    setPrefs((prev) => ({ ...prev, avatar }))
+    setMultiplayerSetup((prev) => ({ ...prev, playerOneAvatar: avatar }))
+  }
+
   const handleToggleTheme = () => {
     setPrefs((prev) => ({ ...prev, isDark: !prev.isDark }))
   }
@@ -153,6 +165,7 @@ export function App() {
             selectedMode={selectedMode}
             selectedDifficulty={selectedDifficulty}
             selectedSubMode={multiplayerSetup.subMode}
+            selectedAvatar={prefs.avatar}
             records={records}
             isDark={prefs.isDark}
             isBgmOn={shouldPlayBgm}
@@ -161,17 +174,21 @@ export function App() {
             onSelectSubMode={(subMode) =>
               setMultiplayerSetup((prev) => ({ ...prev, subMode }))
             }
+            onSelectAvatar={handleSelectAvatar}
             onToggleTheme={handleToggleTheme}
             onToggleBgm={handleToggleBgm}
             onJiraiyaYoow={() => triggerJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
             onStartSolo={() => setView('solo')}
+            onStartDaily={() => setView('daily')}
             onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
           />
         )}
 
-        {view === 'solo' && (
+        {(view === 'solo' || view === 'daily') && (
           <SoloBoardView
             difficulty={selectedDifficulty}
+            isDaily={view === 'daily'}
+            avatar={prefs.avatar}
             bestRecord={records.solo[selectedDifficulty]}
             isDark={prefs.isDark}
             isMuted={prefs.isMuted}
@@ -196,18 +213,28 @@ export function App() {
         )}
 
         {view === 'multiplayer-race' && (
-          <MultiplayerRaceView
-            setup={multiplayerSetup}
-            isDark={prefs.isDark}
-            isMuted={prefs.isMuted}
-            isBgmOn={shouldPlayBgm}
-            onRecordsUpdate={setRecords}
-            onBackToMenu={handleBackToMenu}
-            onToggleTheme={handleToggleTheme}
-            onToggleMute={handleToggleMute}
-            onToggleBgm={handleToggleBgm}
-            onJiraiyaYoow={triggerJiraiyaYoow}
-          />
+          <Suspense
+            fallback={
+              <div className="min-h-screen flex items-center justify-center p-6">
+                <div className="anime-panel px-6 py-4 font-naruto text-2xl text-orange-600 dark:text-orange-400">
+                  Loading Chunin Arena...
+                </div>
+              </div>
+            }
+          >
+            <MultiplayerRaceView
+              setup={multiplayerSetup}
+              isDark={prefs.isDark}
+              isMuted={prefs.isMuted}
+              isBgmOn={shouldPlayBgm}
+              onRecordsUpdate={setRecords}
+              onBackToMenu={handleBackToMenu}
+              onToggleTheme={handleToggleTheme}
+              onToggleMute={handleToggleMute}
+              onToggleBgm={handleToggleBgm}
+              onJiraiyaYoow={triggerJiraiyaYoow}
+            />
+          </Suspense>
         )}
       </div>
     </main>

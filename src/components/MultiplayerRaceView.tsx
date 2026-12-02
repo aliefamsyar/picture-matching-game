@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Bot, Check, Copy, Globe, Link2, Play, Sparkles, User, Wifi, WifiOff } from 'lucide-react'
+import { Check, Copy, Link2, Play, Sparkles, Wifi, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import { useAiRival } from '../hooks/useAiRival'
@@ -9,10 +9,13 @@ import { useMemoryBoard } from '../hooks/useMemoryBoard'
 import { useOnlineRace } from '../hooks/useOnlineRace'
 import type {
   GameStats,
+  JutsuType,
   MultiplayerLevel,
   MultiplayerSetup,
   PlayerRaceState,
   PlayerRecords,
+  ShinobiAvatarId,
+  TauntId,
 } from '../types/game'
 import {
   calculateAccuracy,
@@ -25,15 +28,20 @@ import {
   playDefeatSound,
   playDuelGoSound,
   playFlipSound,
+  playGenjutsuSound,
   playLevelUpSound,
   playMatchSound,
   playMismatchSound,
+  playSharinganSound,
   playShuffleSound,
+  playSmokeBombSound,
+  playTauntPopSound,
   playVictorySound,
 } from '../utils/sound'
 import { recordRaceResult } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
+import { JutsuBar, TAUNT_OPTIONS } from './JutsuBar'
 import {
   MatchBurstOverlay,
   pickMatchBurstWord,
@@ -43,6 +51,9 @@ import { MemorizeBanner } from './MemorizeBanner'
 import { buildInviteUrl } from './MultiplayerLobby'
 import { PauseModal } from './PauseModal'
 import { RaceProgressTrack } from './RaceProgressTrack'
+import { ShinobiAvatar } from './ShinobiAvatar'
+import { SmokeOverlay } from './SmokeOverlay'
+import { TauntBubble, type TauntBubbleState } from './TauntBubble'
 import { VictoryModal } from './VictoryModal'
 
 interface MultiplayerRaceViewProps {
@@ -78,6 +89,12 @@ export function MultiplayerRaceView({
       : setup.aiSpeed === 'pro'
         ? 'Chunin Bot'
         : 'Kage Bot'
+  const aiAvatar: ShinobiAvatarId =
+    setup.aiSpeed === 'casual'
+      ? 'sakura'
+      : setup.aiSpeed === 'pro'
+        ? 'kakashi'
+        : 'itachi'
 
   const canPause = setup.subMode !== 'online'
 
@@ -91,6 +108,17 @@ export function MultiplayerRaceView({
   const [p2TotalMoves, setP2TotalMoves] = useState(0)
   const [p2Score, setP2Score] = useState(0)
   const [p2Finished, setP2Finished] = useState(false)
+
+  // Jutsu power-up state (every 3x combo earns 1 charge, max 2)
+  const [chakraProgress, setChakraProgress] = useState(0)
+  const [jutsuCharges, setJutsuCharges] = useState(0)
+  const [p1SmokedBy, setP1SmokedBy] = useState<string | null>(null)
+  const [p2SmokedBy, setP2SmokedBy] = useState<string | null>(null)
+  const [aiStunned, setAiStunned] = useState(false)
+
+  // Online Quick-Taunts state
+  const [activeTaunt, setActiveTaunt] = useState<TauntBubbleState | null>(null)
+  const [tauntCooldown, setTauntCooldown] = useState(false)
 
   const [raceStarted, setRaceStarted] = useState(setup.subMode !== 'online')
   const [isPaused, setIsPaused] = useState(false)
@@ -112,6 +140,11 @@ export function MultiplayerRaceView({
   const mutedRef = useRef(isMuted)
   const burstSeqRef = useRef(0)
   const burstTimerRef = useRef<number | null>(null)
+  const smokeP1TimerRef = useRef<number | null>(null)
+  const smokeP2TimerRef = useRef<number | null>(null)
+  const aiStunTimerRef = useRef<number | null>(null)
+  const tauntTimerRef = useRef<number | null>(null)
+  const p1ShuffleRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     mutedRef.current = isMuted
@@ -119,9 +152,11 @@ export function MultiplayerRaceView({
 
   useEffect(() => {
     return () => {
-      if (burstTimerRef.current !== null) {
-        window.clearTimeout(burstTimerRef.current)
-      }
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+      if (smokeP1TimerRef.current !== null) window.clearTimeout(smokeP1TimerRef.current)
+      if (smokeP2TimerRef.current !== null) window.clearTimeout(smokeP2TimerRef.current)
+      if (aiStunTimerRef.current !== null) window.clearTimeout(aiStunTimerRef.current)
+      if (tauntTimerRef.current !== null) window.clearTimeout(tauntTimerRef.current)
     }
   }, [])
 
@@ -132,8 +167,33 @@ export function MultiplayerRaceView({
     setLevelBanner(message)
     window.setTimeout(() => {
       setLevelBanner((curr) => (curr === message ? null : curr))
-    }, 1400)
+    }, 1500)
   }, [])
+
+  const showTauntBubble = useCallback(
+    (fromName: string, fromAvatar: ShinobiAvatarId, tauntId: TauntId) => {
+      const meta = TAUNT_OPTIONS.find((t) => t.id === tauntId) ?? TAUNT_OPTIONS[0]
+      if (tauntId === 'yoow') {
+        onJiraiyaYoow(`${fromName} SHOUTED YYOOWWWW!!`)
+      } else {
+        playTauntPopSound(mutedRef.current)
+      }
+
+      setActiveTaunt({
+        id: `${Date.now()}-${Math.random()}`,
+        fromName,
+        fromAvatar,
+        text: meta.bubble,
+      })
+
+      if (tauntTimerRef.current !== null) window.clearTimeout(tauntTimerRef.current)
+      tauntTimerRef.current = window.setTimeout(() => {
+        setActiveTaunt(null)
+        tauntTimerRef.current = null
+      }, 2600)
+    },
+    [onJiraiyaYoow],
+  )
 
   const triggerMatchBurst = useCallback(
     (streak: number, gained: number, playerLabel?: string, customWord?: string) => {
@@ -161,14 +221,31 @@ export function MultiplayerRaceView({
     [],
   )
 
-  // 10-second Sharingan Memorize Preview before Duel Start & on new stages
+  const triggerSmokeOnP1 = useCallback((attacker: string) => {
+    playSmokeBombSound(mutedRef.current)
+    setP1SmokedBy(attacker)
+    if (smokeP1TimerRef.current !== null) window.clearTimeout(smokeP1TimerRef.current)
+    smokeP1TimerRef.current = window.setTimeout(() => {
+      setP1SmokedBy(null)
+      smokeP1TimerRef.current = null
+    }, 3200)
+  }, [])
+
+  const triggerSmokeOnP2 = useCallback((attacker: string) => {
+    playSmokeBombSound(mutedRef.current)
+    setP2SmokedBy(attacker)
+    if (smokeP2TimerRef.current !== null) window.clearTimeout(smokeP2TimerRef.current)
+    smokeP2TimerRef.current = window.setTimeout(() => {
+      setP2SmokedBy(null)
+      smokeP2TimerRef.current = null
+    }, 3200)
+  }, [])
+
   const p1Peek = useMemorizeCountdown({
     durationSeconds: 10,
     paused: isPaused || winnerName !== null,
     onTick: (sec) => {
-      if (sec <= 3) {
-        playCountdownTickSound(mutedRef.current)
-      }
+      if (sec <= 3) playCountdownTickSound(mutedRef.current)
     },
     onFinish: () => {
       playDuelGoSound(mutedRef.current)
@@ -181,7 +258,6 @@ export function MultiplayerRaceView({
     paused: isPaused || winnerName !== null,
   })
 
-  // Auto-trigger 10-second preview immediately in offline modes (Split-Screen & AI Rival)
   useEffect(() => {
     if (setup.subMode !== 'online') {
       p1Peek.startPeek(10)
@@ -219,6 +295,12 @@ export function MultiplayerRaceView({
     setP2Score(0)
     setP2Finished(false)
 
+    setChakraProgress(0)
+    setJutsuCharges(0)
+    setP1SmokedBy(null)
+    setP2SmokedBy(null)
+    setAiStunned(false)
+
     p1ScoreRef.current = 0
     p2ScoreRef.current = 0
     p1MovesRef.current = 0
@@ -232,11 +314,12 @@ export function MultiplayerRaceView({
     setBurst(null)
   }, [])
 
-  // Serverless Vercel Runtime Cache Online Sync
+  // Online Race Sync with Avatars, Jutsu Sabotage & Quick-Taunts
   const online = useOnlineRace({
     enabled: setup.subMode === 'online',
     roomCode: setup.roomCode,
     playerName: playerOneName,
+    avatar: setup.playerOneAvatar,
     onRaceStart: () => {
       playLevelUpSound(mutedRef.current)
       onJiraiyaYoow('MEMORIZE STAGE 1 — 10 SECONDS!', true)
@@ -261,11 +344,30 @@ export function MultiplayerRaceView({
       p1Peek.startPeek(10)
       showFlashBanner('REMATCH — MEMORIZE (10s)!')
     },
+    onReceiveJutsu: (jutsu, fromName) => {
+      if (jutsu === 'smoke') {
+        triggerSmokeOnP1(fromName)
+        showFlashBanner(`${fromName} CAST SMOKE BOMB!!`)
+      } else if (jutsu === 'genjutsu') {
+        playGenjutsuSound(mutedRef.current)
+        p1ShuffleRef.current()
+        showFlashBanner(`${fromName} CAST GENJUTSU SHUFFLE!!`)
+      }
+    },
+    onReceiveTaunt: (taunt, fromName, fromAvatar) => {
+      showTauntBubble(fromName, fromAvatar, taunt)
+    },
   })
 
   const p1Board = useMemoryBoard({
     pairs: p1LevelConfig.pairs,
-    disabled: !raceStarted || p1Peek.isPeeking || isPaused || winnerName !== null || p1Finished,
+    disabled:
+      !raceStarted ||
+      p1Peek.isPeeking ||
+      p1SmokedBy !== null ||
+      isPaused ||
+      winnerName !== null ||
+      p1Finished,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
@@ -278,6 +380,15 @@ export function MultiplayerRaceView({
       setP1TotalMoves(p1MovesRef.current)
       setP1TotalMatches(p1MatchesRef.current)
 
+      // Every 3 consecutive matches charges 1 Jutsu (max 2)
+      if (streak > 0 && streak % 3 === 0) {
+        setJutsuCharges((prev) => Math.min(2, prev + 1))
+        setChakraProgress(0)
+        showFlashBanner('⚡ JUTSU CHARGED! UNLEASH POWER!')
+      } else {
+        setChakraProgress(streak % 3)
+      }
+
       const label = setup.subMode === 'local-split' ? playerOneName : undefined
       if (matchedPairs < totalPairs) {
         if (pairId === 'neko' || pairId === 'dragon') {
@@ -288,7 +399,12 @@ export function MultiplayerRaceView({
           triggerMatchBurst(streak, gained, label)
         }
       } else {
-        triggerMatchBurst(Math.max(streak, 3), gained, label, p1Level >= 4 ? 'HOKAGE KO!!' : 'STAGE CLEAR!!')
+        triggerMatchBurst(
+          Math.max(streak, 3),
+          gained,
+          label,
+          p1Level >= 4 ? 'HOKAGE KO!!' : 'STAGE CLEAR!!',
+        )
       }
 
       if (setup.subMode === 'online' && matchedPairs < totalPairs) {
@@ -304,6 +420,7 @@ export function MultiplayerRaceView({
     },
     onMismatch: () => {
       playMismatchSound(mutedRef.current)
+      setChakraProgress(0)
       p1MovesRef.current += 1
       setP1TotalMoves(p1MovesRef.current)
     },
@@ -358,12 +475,17 @@ export function MultiplayerRaceView({
     },
   })
 
+  useEffect(() => {
+    p1ShuffleRef.current = () => p1Board.shuffleRemaining(true)
+  }, [p1Board])
+
   const p2Board = useMemoryBoard({
     pairs: p2LevelConfig.pairs,
     disabled:
       setup.subMode !== 'local-split' ||
       !raceStarted ||
       p2Peek.isPeeking ||
+      p2SmokedBy !== null ||
       isPaused ||
       winnerName !== null ||
       p2Finished,
@@ -417,6 +539,68 @@ export function MultiplayerRaceView({
     },
   })
 
+  const handleCastJutsu = (jutsu: JutsuType) => {
+    if (jutsuCharges <= 0 || !raceStarted || p1Peek.isPeeking || winnerName !== null) return
+    setJutsuCharges((prev) => Math.max(0, prev - 1))
+
+    if (jutsu === 'sharingan') {
+      playSharinganSound(mutedRef.current)
+      p1Board.peekRandomCards(2, 2200)
+      showFlashBanner('写輪眼 SHARINGAN PEEK — 2 CARDS REVEALED!')
+      return
+    }
+
+    if (jutsu === 'smoke') {
+      playSmokeBombSound(mutedRef.current)
+      if (setup.subMode === 'online') {
+        void online.sendJutsu('smoke')
+        showFlashBanner(`煙玉 SMOKE BOMB SENT TO ${online.opponent.name}!`)
+      } else if (setup.subMode === 'local-split') {
+        triggerSmokeOnP2(playerOneName)
+        showFlashBanner(`煙玉 SMOKE BOMB HIT ${localPlayerTwoName}!`)
+      } else {
+        setAiStunned(true)
+        if (aiStunTimerRef.current !== null) window.clearTimeout(aiStunTimerRef.current)
+        aiStunTimerRef.current = window.setTimeout(() => {
+          setAiStunned(false)
+          aiStunTimerRef.current = null
+        }, 4200)
+        showFlashBanner(`煙玉 ${aiName} BLINDED FOR 4s!`)
+      }
+      return
+    }
+
+    if (jutsu === 'genjutsu') {
+      playGenjutsuSound(mutedRef.current)
+      if (setup.subMode === 'online') {
+        void online.sendJutsu('genjutsu')
+        showFlashBanner(`幻術 GENJUTSU SCRAMBLED ${online.opponent.name}'S CARDS!`)
+      } else if (setup.subMode === 'local-split') {
+        p2Board.shuffleRemaining(true)
+        showFlashBanner(`幻術 GENJUTSU SCRAMBLED ${localPlayerTwoName}'S BOARD!`)
+      } else {
+        setAiStunned(true)
+        if (aiStunTimerRef.current !== null) window.clearTimeout(aiStunTimerRef.current)
+        aiStunTimerRef.current = window.setTimeout(() => {
+          setAiStunned(false)
+          aiStunTimerRef.current = null
+        }, 4200)
+        showFlashBanner(`幻術 ${aiName} TRAPPED IN GENJUTSU (4s)!`)
+      }
+    }
+  }
+
+  const handleSendTaunt = (taunt: TauntId) => {
+    if (tauntCooldown) return
+    setTauntCooldown(true)
+    window.setTimeout(() => setTauntCooldown(false), 2000)
+
+    showTauntBubble(playerOneName, setup.playerOneAvatar, taunt)
+    if (setup.subMode === 'online') {
+      void online.sendTaunt(taunt)
+    }
+  }
+
   const isInitialStageOnePeek = p1Level === 1 && p1Peek.isPeeking
 
   const isTimerRunning =
@@ -443,7 +627,6 @@ export function MultiplayerRaceView({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [canPause, winnerName])
 
-  // AI Rival waits until the 10-second Stage 1 memorize preview finishes!
   const aiRival = useAiRival({
     enabled: setup.subMode === 'ai-rival',
     active:
@@ -452,8 +635,10 @@ export function MultiplayerRaceView({
       raceStarted &&
       p1Board.hasStarted &&
       winnerName === null,
+    stunned: aiStunned,
     aiSpeed: setup.aiSpeed,
     name: aiName,
+    avatar: aiAvatar,
     onWin: () => {
       playDefeatSound(mutedRef.current)
       setWinnerName((prev) => prev ?? aiName)
@@ -497,6 +682,7 @@ export function MultiplayerRaceView({
   const playerOneState: PlayerRaceState = {
     id: 'p1',
     name: playerOneName,
+    avatar: setup.playerOneAvatar,
     currentLevel: p1Level,
     matchedPairs: p1Finished ? p1LevelConfig.pairs : p1Board.matchedPairs,
     totalPairs: p1LevelConfig.pairs,
@@ -513,6 +699,7 @@ export function MultiplayerRaceView({
         : {
             id: 'p2',
             name: localPlayerTwoName,
+            avatar: setup.playerTwoAvatar,
             currentLevel: p2Level,
             matchedPairs: p2Finished ? p2LevelConfig.pairs : p2Board.matchedPairs,
             totalPairs: p2LevelConfig.pairs,
@@ -559,9 +746,17 @@ export function MultiplayerRaceView({
         ? `Local Split-Screen · First to clear Stage 4 becomes Hokage`
         : `vs ${aiName} · ${p1LevelConfig.jpLabel} Stage ${p1Level}/4`
 
+  const winnerAvatar: ShinobiAvatarId =
+    didPlayerOneWin ? playerOneState.avatar : playerTwoState.avatar
+
+  const raceShareText = winnerName
+    ? `🍥 ShinobiMatch 4-Level Exam\n🏆 Winner: ${winnerName} · ⏱️ ${formatTime(timer.elapsedSeconds)}\n⚔️ ${playerOneState.name} (${playerOneState.score} pts) vs ${playerTwoState.name} (${playerTwoState.score} pts)\nPlay now: https://shinobimatch.vercel.app`
+    : null
+
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-6 space-y-5">
       <MatchBurstOverlay burst={burst} />
+      <TauntBubble taunt={activeTaunt} />
 
       <GameHeader
         title="SHINOBIMATCH · 4-LEVEL EXAM"
@@ -596,6 +791,19 @@ export function MultiplayerRaceView({
         playerTwo={playerTwoState}
         isPlayerTwoAi={setup.subMode === 'ai-rival'}
       />
+
+      {/* Jutsu Power-Up Bar + Online Quick-Taunts */}
+      {raceStarted && winnerName === null && (
+        <JutsuBar
+          chakraProgress={chakraProgress}
+          jutsuCharges={jutsuCharges}
+          disabled={p1Peek.isPeeking || isPaused || p1SmokedBy !== null}
+          showTaunts={setup.subMode === 'online' && online.status === 'racing'}
+          tauntCooldown={tauntCooldown}
+          onCastJutsu={handleCastJutsu}
+          onSendTaunt={handleSendTaunt}
+        />
+      )}
 
       {/* Online Room Connection Bar */}
       {setup.subMode === 'online' && online.status !== 'racing' && (
@@ -691,7 +899,7 @@ export function MultiplayerRaceView({
         }}
       />
 
-      {/* Level-Up Flash Banner */}
+      {/* Level-Up & Jutsu Flash Banner */}
       <div className="min-h-8 flex items-center justify-center">
         <AnimatePresence mode="wait">
           {levelBanner && (
@@ -717,10 +925,11 @@ export function MultiplayerRaceView({
       >
         {setup.subMode === 'local-split' ? (
           <div className="grid lg:grid-cols-2 gap-5">
-            <div className="anime-panel p-4 space-y-3 border-orange-500/80 dark:border-orange-400/60">
+            <div className="relative anime-panel p-4 space-y-3 border-orange-500/80 dark:border-orange-400/60">
+              <SmokeOverlay visible={p1SmokedBy !== null} attackerName={p1SmokedBy ?? 'Rival'} />
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-orange-700 dark:text-orange-300">
-                  <User className="h-4 w-4" />
+                <span className="inline-flex items-center gap-2 text-sm font-black text-orange-700 dark:text-orange-300">
+                  <ShinobiAvatar avatar={playerOneState.avatar} size="xs" />
                   {playerOneState.name} · {p1LevelConfig.jpLabel} Lv {p1Level}
                   {p1Peek.isPeeking && (
                     <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-900">
@@ -738,14 +947,22 @@ export function MultiplayerRaceView({
                 onSelectCard={p1Board.selectCard}
                 compact
                 forceReveal={p1Peek.isPeeking}
-                disabled={p1Peek.isPeeking || isPaused || p1Board.isChecking || winnerName !== null}
+                peekedIds={p1Board.peekedIds}
+                disabled={
+                  p1Peek.isPeeking ||
+                  p1SmokedBy !== null ||
+                  isPaused ||
+                  p1Board.isChecking ||
+                  winnerName !== null
+                }
               />
             </div>
 
-            <div className="anime-panel p-4 space-y-3 border-red-600/80 dark:border-red-500/60">
+            <div className="relative anime-panel p-4 space-y-3 border-red-600/80 dark:border-red-500/60">
+              <SmokeOverlay visible={p2SmokedBy !== null} attackerName={p2SmokedBy ?? 'Rival'} />
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-red-600 dark:text-red-300">
-                  <User className="h-4 w-4" />
+                <span className="inline-flex items-center gap-2 text-sm font-black text-red-600 dark:text-red-300">
+                  <ShinobiAvatar avatar={playerTwoState.avatar} size="xs" />
                   {playerTwoState.name} · {p2LevelConfig.jpLabel} Lv {p2Level}
                   {p2Peek.isPeeking && (
                     <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-900">
@@ -763,16 +980,24 @@ export function MultiplayerRaceView({
                 onSelectCard={p2Board.selectCard}
                 compact
                 forceReveal={p2Peek.isPeeking}
-                disabled={p2Peek.isPeeking || isPaused || p2Board.isChecking || winnerName !== null}
+                peekedIds={p2Board.peekedIds}
+                disabled={
+                  p2Peek.isPeeking ||
+                  p2SmokedBy !== null ||
+                  isPaused ||
+                  p2Board.isChecking ||
+                  winnerName !== null
+                }
               />
             </div>
           </div>
         ) : (
           <div className="grid lg:grid-cols-12 gap-5 items-start">
-            <section className="anime-panel lg:col-span-8 p-4 sm:p-6 space-y-3">
+            <section className="relative anime-panel lg:col-span-8 p-4 sm:p-6 space-y-3">
+              <SmokeOverlay visible={p1SmokedBy !== null} attackerName={p1SmokedBy ?? 'Rival'} />
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-black text-orange-700 dark:text-orange-300">
-                  <User className="h-4 w-4" />
+                <span className="inline-flex items-center gap-2 text-sm font-black text-orange-700 dark:text-orange-300">
+                  <ShinobiAvatar avatar={playerOneState.avatar} size="xs" />
                   {playerOneName} · {p1LevelConfig.jpLabel} ({p1LevelConfig.label})
                 </span>
                 <span className="text-xs font-black text-red-600 dark:text-red-400">
@@ -786,9 +1011,11 @@ export function MultiplayerRaceView({
                   cols={p1LevelConfig.cols}
                   onSelectCard={p1Board.selectCard}
                   forceReveal={p1Peek.isPeeking}
+                  peekedIds={p1Board.peekedIds}
                   disabled={
                     !raceStarted ||
                     p1Peek.isPeeking ||
+                    p1SmokedBy !== null ||
                     isPaused ||
                     p1Board.isChecking ||
                     winnerName !== null
@@ -809,28 +1036,30 @@ export function MultiplayerRaceView({
             <aside className="anime-panel lg:col-span-4 p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 font-black text-slate-900 dark:text-white">
-                  {setup.subMode === 'ai-rival' ? (
-                    <Bot className="h-5 w-5 text-red-600" />
-                  ) : (
-                    <Globe className="h-5 w-5 text-orange-500" />
-                  )}
+                  <ShinobiAvatar avatar={playerTwoState.avatar} size="sm" />
                   {playerTwoState.name}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      aiStunned ? 'bg-purple-500' : 'bg-emerald-500 animate-pulse'
+                    }`}
+                  />
                   {winnerName
                     ? 'Finished'
                     : isPaused
                       ? 'Paused'
-                      : isInitialStageOnePeek
-                        ? `Peek ${p1Peek.secondsLeft}s`
-                        : setup.subMode === 'ai-rival'
-                          ? p1Board.hasStarted
-                            ? 'Racing!'
-                            : 'Ready'
-                          : online.status === 'racing'
-                            ? 'Live!'
-                            : online.status}
+                      : aiStunned
+                        ? 'Stunned!'
+                        : isInitialStageOnePeek
+                          ? `Peek ${p1Peek.secondsLeft}s`
+                          : setup.subMode === 'ai-rival'
+                            ? p1Board.hasStarted
+                              ? 'Racing!'
+                              : 'Ready'
+                            : online.status === 'racing'
+                              ? 'Live!'
+                              : online.status}
                 </span>
               </div>
 
@@ -878,6 +1107,8 @@ export function MultiplayerRaceView({
 
       <VictoryModal
         open={winnerName !== null}
+        avatar={winnerAvatar}
+        shareText={raceShareText}
         jpTag={
           setup.subMode === 'local-split'
             ? '決着 · DUEL FINISHED!'

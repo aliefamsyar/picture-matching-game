@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import type {
+  JutsuType,
   MultiplayerLevel,
   OnlineConnectionStatus,
   OnlineRoomSnapshot,
   PlayerRaceState,
+  ShinobiAvatarId,
+  TauntId,
 } from '../types/game'
 
 interface UseOnlineRaceOptions {
   enabled: boolean
   roomCode: string
   playerName: string
+  avatar: ShinobiAvatarId
   onRaceStart: () => void
   onOpponentWin: (winnerName: string) => void
   onRematch: () => void
+  onReceiveJutsu?: (jutsu: JutsuType, fromName: string) => void
+  onReceiveTaunt?: (taunt: TauntId, fromName: string, fromAvatar: ShinobiAvatarId) => void
 }
 
 function generateClientId(): string {
@@ -28,6 +34,7 @@ function createInitialOpponent(name: string): PlayerRaceState {
   return {
     id: 'online-rival',
     name,
+    avatar: 'sasuke',
     currentLevel: 1,
     matchedPairs: 0,
     totalPairs: lv1.pairs,
@@ -41,9 +48,12 @@ export function useOnlineRace({
   enabled,
   roomCode,
   playerName,
+  avatar,
   onRaceStart,
   onOpponentWin,
   onRematch,
+  onReceiveJutsu,
+  onReceiveTaunt,
 }: UseOnlineRaceOptions) {
   const [status, setStatus] = useState<OnlineConnectionStatus>('idle')
   const [role, setRole] = useState<'host' | 'guest' | null>(null)
@@ -55,11 +65,24 @@ export function useOnlineRace({
   const playerIdRef = useRef<string>(generateClientId())
   const lastRoundRef = useRef<number>(0)
   const reportedWinnerRoundRef = useRef<number>(0)
-  const callbacksRef = useRef({ onRaceStart, onOpponentWin, onRematch })
+  const lastEventIdRef = useRef<string | null>(null)
+  const callbacksRef = useRef({
+    onRaceStart,
+    onOpponentWin,
+    onRematch,
+    onReceiveJutsu,
+    onReceiveTaunt,
+  })
 
   useEffect(() => {
-    callbacksRef.current = { onRaceStart, onOpponentWin, onRematch }
-  }, [onRaceStart, onOpponentWin, onRematch])
+    callbacksRef.current = {
+      onRaceStart,
+      onOpponentWin,
+      onRematch,
+      onReceiveJutsu,
+      onReceiveTaunt,
+    }
+  }, [onRaceStart, onOpponentWin, onRematch, onReceiveJutsu, onReceiveTaunt])
 
   const applySnapshot = useCallback((room: OnlineRoomSnapshot) => {
     const myId = playerIdRef.current
@@ -80,8 +103,10 @@ export function useOnlineRace({
       setStatus('racing')
     }
 
-    // Detect synchronized race start or rematch when server round advances
-    if (room.round > lastRoundRef.current && (room.status === 'racing' || room.status === 'finished')) {
+    if (
+      room.round > lastRoundRef.current &&
+      (room.status === 'racing' || room.status === 'finished')
+    ) {
       const wasFirstRound = lastRoundRef.current === 0
       lastRoundRef.current = room.round
       if (wasFirstRound) {
@@ -91,7 +116,6 @@ export function useOnlineRace({
       }
     }
 
-    // Detect opponent victory once per round
     if (
       room.status === 'finished' &&
       room.winnerName &&
@@ -101,6 +125,28 @@ export function useOnlineRace({
       if (!mySlot?.finishedAllLevels) {
         reportedWinnerRoundRef.current = room.round
         callbacksRef.current.onOpponentWin(room.winnerName)
+      }
+    }
+
+    // Handle incoming Jutsu or Taunt event from rival exactly once
+    if (
+      room.lastEvent &&
+      room.lastEvent.id !== lastEventIdRef.current &&
+      room.lastEvent.fromId !== myId
+    ) {
+      lastEventIdRef.current = room.lastEvent.id
+      if (room.lastEvent.kind === 'jutsu') {
+        const jutsu = room.lastEvent.value as JutsuType
+        if (jutsu === 'smoke' || jutsu === 'genjutsu' || jutsu === 'sharingan') {
+          callbacksRef.current.onReceiveJutsu?.(jutsu, room.lastEvent.fromName)
+        }
+      } else if (room.lastEvent.kind === 'taunt') {
+        const taunt = room.lastEvent.value as TauntId
+        callbacksRef.current.onReceiveTaunt?.(
+          taunt,
+          room.lastEvent.fromName,
+          room.lastEvent.fromAvatar,
+        )
       }
     }
   }, [])
@@ -114,6 +160,7 @@ export function useOnlineRace({
 
     lastRoundRef.current = 0
     reportedWinnerRoundRef.current = 0
+    lastEventIdRef.current = null
     setStatus('connecting')
     setErrorMessage(null)
 
@@ -129,7 +176,7 @@ export function useOnlineRace({
           applySnapshot(data.room)
         }
       } catch {
-        // Ignore transient network hiccups; next poll will recover.
+        // Ignore transient network hiccups.
       }
     }
 
@@ -143,6 +190,7 @@ export function useOnlineRace({
             code: cleanCode,
             playerId: playerIdRef.current,
             playerName,
+            avatar,
           }),
         })
 
@@ -164,6 +212,10 @@ export function useOnlineRace({
 
         setRole(data.role ?? 'host')
         setErrorMessage(null)
+        // Mark any stale pre-join event as already seen
+        if (data.room.lastEvent) {
+          lastEventIdRef.current = data.room.lastEvent.id
+        }
         applySnapshot(data.room)
 
         pollTimer = window.setInterval(() => {
@@ -173,7 +225,7 @@ export function useOnlineRace({
         if (!isCancelled) {
           setStatus('error')
           setErrorMessage(
-            'Online server unreachable (on local Vite dev use `vercel dev` or open the live Vercel URL).',
+            'Online server unreachable (on local Vite dev use `vercel dev` or open shinobimatch.vercel.app).',
           )
         }
       }
@@ -187,7 +239,7 @@ export function useOnlineRace({
         window.clearInterval(pollTimer)
       }
     }
-  }, [applySnapshot, enabled, playerName, roomCode])
+  }, [applySnapshot, avatar, enabled, playerName, roomCode])
 
   const startOnlineRace = useCallback(async () => {
     const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -238,10 +290,54 @@ export function useOnlineRace({
           applySnapshot(data.room)
         }
       } catch {
-        // Next progress update or poll will sync.
+        // Next poll will sync.
       }
     },
     [applySnapshot, roomCode],
+  )
+
+  const sendJutsu = useCallback(
+    async (jutsu: JutsuType) => {
+      const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+      try {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'event',
+            code: cleanCode,
+            playerId: playerIdRef.current,
+            kind: 'jutsu',
+            value: jutsu,
+          }),
+        })
+      } catch {
+        // Ignore transient failure.
+      }
+    },
+    [roomCode],
+  )
+
+  const sendTaunt = useCallback(
+    async (taunt: TauntId) => {
+      const cleanCode = roomCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+      try {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'event',
+            code: cleanCode,
+            playerId: playerIdRef.current,
+            kind: 'taunt',
+            value: taunt,
+          }),
+        })
+      } catch {
+        // Ignore transient failure.
+      }
+    },
+    [roomCode],
   )
 
   const sendRematch = useCallback(async () => {
@@ -272,6 +368,8 @@ export function useOnlineRace({
     opponent,
     startOnlineRace,
     sendProgress,
+    sendJutsu,
+    sendTaunt,
     sendRematch,
   }
 }

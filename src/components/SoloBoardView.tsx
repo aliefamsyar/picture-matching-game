@@ -1,11 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Clock, Flame, Trophy } from 'lucide-react'
+import { Calendar, Clock, Flame, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_CONFIGS } from '../data/gameConfig'
 import { useGameTimer } from '../hooks/useGameTimer'
 import { useMemorizeCountdown } from '../hooks/useMemorizeCountdown'
 import { useMemoryBoard } from '../hooks/useMemoryBoard'
-import type { BestRecord, Difficulty, GameStats, PlayerRecords } from '../types/game'
+import type {
+  BestRecord,
+  Difficulty,
+  GameStats,
+  PlayerRecords,
+  ShinobiAvatarId,
+} from '../types/game'
+import { getTodayDateKey } from '../utils/deck'
 import {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -21,7 +28,7 @@ import {
   playShuffleSound,
   playVictorySound,
 } from '../utils/sound'
-import { recordSoloWin } from '../utils/storage'
+import { recordDailyWin, recordSoloWin } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
 import {
@@ -31,10 +38,13 @@ import {
 } from './MatchBurstOverlay'
 import { MemorizeBanner } from './MemorizeBanner'
 import { PauseModal } from './PauseModal'
+import { getAvatarMeta } from './ShinobiAvatar'
 import { VictoryModal } from './VictoryModal'
 
 interface SoloBoardViewProps {
   difficulty: Difficulty
+  isDaily?: boolean
+  avatar: ShinobiAvatarId
   bestRecord: BestRecord
   isDark: boolean
   isMuted: boolean
@@ -50,6 +60,8 @@ interface SoloBoardViewProps {
 
 export function SoloBoardView({
   difficulty,
+  isDaily = false,
+  avatar,
   bestRecord,
   isDark,
   isMuted,
@@ -62,7 +74,11 @@ export function SoloBoardView({
   onToggleBgm,
   onJiraiyaYoow,
 }: SoloBoardViewProps) {
-  const config = DIFFICULTY_CONFIGS[difficulty]
+  const effectiveDifficulty: Difficulty = isDaily ? 'medium' : difficulty
+  const config = DIFFICULTY_CONFIGS[effectiveDifficulty]
+  const todayKey = getTodayDateKey()
+  const seedKey = isDaily ? todayKey : undefined
+
   const [score, setScore] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [bannerText, setBannerText] = useState<string | null>(null)
@@ -128,21 +144,21 @@ export function SoloBoardView({
     },
   })
 
-  // Start 10-second Sharingan preview on first enter
   useEffect(() => {
     peek.startPeek(10)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isDaily])
 
   const board = useMemoryBoard({
     pairs: config.pairs,
+    seedKey,
     disabled: peek.isPeeking || isPaused || showVictory,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
     onMatch: ({ pairId, streak, matchedPairs, totalPairs }) => {
       const isToadSageMatch = pairId === 'neko' || pairId === 'dragon'
-      const gained = calculateSoloMatchPoints(streak, difficulty)
+      const gained = calculateSoloMatchPoints(streak, effectiveDifficulty)
       const nextScore = scoreRef.current + gained
       scoreRef.current = nextScore
       setScore(nextScore)
@@ -170,28 +186,41 @@ export function SoloBoardView({
     },
     onBoardComplete: ({ moves, totalPairs }) => {
       playVictorySound(mutedRef.current)
-      onJiraiyaYoow('MISSION COMPLETE! HOKAGE STYLE!', true)
+      onJiraiyaYoow(
+        isDaily ? 'DAILY SHINOBI MISSION CLEARED!' : 'MISSION COMPLETE! HOKAGE STYLE!',
+        true,
+      )
       const finalAccuracy = calculateAccuracy(totalPairs, moves)
       const bonus = calculateCompletionBonus(elapsedRef.current, totalPairs, finalAccuracy)
       const finalScore = scoreRef.current + bonus
       scoreRef.current = finalScore
       setScore(finalScore)
 
-      const saved = recordSoloWin(difficulty, {
-        score: finalScore,
-        elapsedSeconds: elapsedRef.current,
-        accuracy: finalAccuracy,
-      })
-      onRecordsUpdate(saved.records)
-
-      if (saved.isNewBestScore && saved.isNewBestTime) {
-        setNewRecordBadge('NEW SCORE & TIME!')
-      } else if (saved.isNewBestScore) {
-        setNewRecordBadge('NEW HIGH SCORE!')
-      } else if (saved.isNewBestTime) {
-        setNewRecordBadge('NEW BEST TIME!')
+      if (isDaily) {
+        const saved = recordDailyWin(todayKey, {
+          score: finalScore,
+          elapsedSeconds: elapsedRef.current,
+          accuracy: finalAccuracy,
+        })
+        onRecordsUpdate(saved.records)
+        setNewRecordBadge(saved.isFirstClearToday ? 'DAILY STAMP EARNED!' : 'DAILY COMPLETED!')
       } else {
-        setNewRecordBadge(null)
+        const saved = recordSoloWin(effectiveDifficulty, {
+          score: finalScore,
+          elapsedSeconds: elapsedRef.current,
+          accuracy: finalAccuracy,
+        })
+        onRecordsUpdate(saved.records)
+
+        if (saved.isNewBestScore && saved.isNewBestTime) {
+          setNewRecordBadge('NEW SCORE & TIME!')
+        } else if (saved.isNewBestScore) {
+          setNewRecordBadge('NEW HIGH SCORE!')
+        } else if (saved.isNewBestTime) {
+          setNewRecordBadge('NEW BEST TIME!')
+        } else {
+          setNewRecordBadge(null)
+        }
       }
 
       setShowVictory(true)
@@ -214,7 +243,7 @@ export function SoloBoardView({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [showVictory])
 
-  const resetAll = (nextPairs: number) => {
+  const resetAll = (nextPairs: number, nextSeedKey?: string) => {
     setIsPaused(false)
     setShowVictory(false)
     setNewRecordBadge(null)
@@ -223,19 +252,19 @@ export function SoloBoardView({
     elapsedRef.current = 0
     setScore(0)
     timer.resetTimer()
-    board.resetBoard(nextPairs)
+    board.resetBoard(nextPairs, nextSeedKey)
     peek.startPeek(10)
   }
 
   const handleDifficultyChange = (nextDiff: Difficulty) => {
     const nextConfig = DIFFICULTY_CONFIGS[nextDiff]
     onSelectDifficulty(nextDiff)
-    resetAll(nextConfig.pairs)
+    resetAll(nextConfig.pairs, undefined)
   }
 
   const handleRestart = () => {
     playShuffleSound(mutedRef.current)
-    resetAll(config.pairs)
+    resetAll(config.pairs, seedKey)
   }
 
   const handleShuffle = () => {
@@ -254,13 +283,22 @@ export function SoloBoardView({
     accuracy,
   }
 
+  const avatarName = getAvatarMeta(avatar).label
+  const shareText = isDaily
+    ? `🍥 ShinobiMatch Daily (${todayKey})\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nBeat my score: https://shinobimatch.vercel.app`
+    : `🍥 ShinobiMatch ${config.label}\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nPlay now: https://shinobimatch.vercel.app`
+
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 space-y-5">
       <MatchBurstOverlay burst={burst} />
 
       <GameHeader
-        title="SHINOBIMATCH · SOLO"
-        subtitle={`${config.jpLabel} ${config.label} · ${config.description}`}
+        title={isDaily ? 'SHINOBIMATCH · DAILY' : 'SHINOBIMATCH · SOLO'}
+        subtitle={
+          isDaily
+            ? `日替わり任務 ${todayKey} · Shared 4×6 Seed`
+            : `${config.jpLabel} ${config.label} · ${config.description}`
+        }
         stats={stats}
         isDark={isDark}
         isMuted={isMuted}
@@ -272,7 +310,7 @@ export function SoloBoardView({
         onToggleBgm={onToggleBgm}
         onTogglePause={() => setIsPaused((prev) => !prev)}
         onRestart={handleRestart}
-        onShuffle={peek.isPeeking ? undefined : handleShuffle}
+        onShuffle={isDaily || peek.isPeeking ? undefined : handleShuffle}
         onJiraiyaYoow={() => onJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
         pauseDisabled={showVictory}
       />
@@ -280,38 +318,51 @@ export function SoloBoardView({
       <MemorizeBanner
         secondsLeft={peek.secondsLeft}
         totalSeconds={10}
-        label="Sharingan Peek — Memorize All Pictures!"
+        label={
+          isDaily
+            ? `Daily Seed (${todayKey}) — Memorize All Cards!`
+            : 'Sharingan Peek — Memorize All Pictures!'
+        }
         allowSkip
         onSkip={peek.skipPeek}
       />
 
-      {/* Rank Switcher + Personal Best + Live Combo Pill */}
+      {/* Rank Switcher (Solo) or Daily Seed Tag + Personal Best */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/20 dark:border-red-500/35 shadow-sm">
-          {Object.values(DIFFICULTY_CONFIGS).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleDifficultyChange(item.id)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
-                difficulty === item.id
-                  ? 'bg-orange-500 text-white border border-slate-900 shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              {item.jpLabel} {item.label} ({item.rows}×{item.cols})
-            </button>
-          ))}
-        </div>
+        {isDaily ? (
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-amber-300 border-2 border-slate-900 px-3.5 py-1.5 text-xs font-black text-slate-950 shadow-[2px_2px_0px_#0f172a]">
+            <Calendar className="h-4 w-4" />
+            <span>Global Daily Seed · {todayKey} (Same Board Worldwide)</span>
+          </div>
+        ) : (
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/20 dark:border-red-500/35 shadow-sm">
+            {Object.values(DIFFICULTY_CONFIGS).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleDifficultyChange(item.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                  effectiveDifficulty === item.id
+                    ? 'bg-orange-500 text-white border border-slate-900 shadow-sm'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {item.jpLabel} {item.label} ({item.rows}×{item.cols})
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/15 dark:border-red-500/30 px-3 py-1 text-xs font-black text-slate-700 dark:text-slate-200">
-            <Trophy className="h-3.5 w-3.5 text-amber-500" />
-            Best: {bestRecord.bestScore}
-            <span className="text-slate-300 dark:text-slate-600">|</span>
-            <Clock className="h-3.5 w-3.5 text-sky-500" />
-            {formatTime(bestRecord.bestTimeSeconds)}
-          </span>
+          {!isDaily && (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 dark:bg-[#191122] border-2 border-slate-900/15 dark:border-red-500/30 px-3 py-1 text-xs font-black text-slate-700 dark:text-slate-200">
+              <Trophy className="h-3.5 w-3.5 text-amber-500" />
+              Best: {bestRecord.bestScore}
+              <span className="text-slate-300 dark:text-slate-600">|</span>
+              <Clock className="h-3.5 w-3.5 text-sky-500" />
+              {formatTime(bestRecord.bestTimeSeconds)}
+            </span>
+          )}
 
           <AnimatePresence mode="wait">
             {bannerText ? (
@@ -363,9 +414,15 @@ export function SoloBoardView({
 
       <VictoryModal
         open={showVictory}
-        jpTag="任務完了 · MISSION COMPLETE!"
-        title="Dattebayo! Stage Clear!"
-        subtitle={`Cleared ${config.label} (${config.rows}×${config.cols}) mission!`}
+        avatar={avatar}
+        shareText={shareText}
+        jpTag={isDaily ? `日替わり完了 · ${todayKey}` : '任務完了 · MISSION COMPLETE!'}
+        title={isDaily ? 'Daily Challenge Clear!' : 'Dattebayo! Stage Clear!'}
+        subtitle={
+          isDaily
+            ? 'Share your score card and challenge friends on today’s board!'
+            : `Cleared ${config.label} (${config.rows}×${config.cols}) mission!`
+        }
         newRecordBadge={newRecordBadge}
         stats={[
           { label: 'Chakra Score', value: String(score) },
@@ -373,7 +430,7 @@ export function SoloBoardView({
           { label: 'Moves', value: String(board.moves) },
           { label: 'Accuracy', value: `${accuracy}%` },
         ]}
-        primaryLabel="Play Again"
+        primaryLabel={isDaily ? 'Replay Daily' : 'Play Again'}
         onPrimaryAction={handleRestart}
         onBackToMenu={onBackToMenu}
       />

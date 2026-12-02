@@ -1,6 +1,16 @@
 import { getCache } from '@vercel/functions'
 
 type MultiplayerLevel = 1 | 2 | 3 | 4
+type ShinobiAvatarId = 'naruto' | 'sasuke' | 'jiraiya' | 'kakashi' | 'itachi' | 'sakura'
+
+const VALID_AVATARS = new Set<ShinobiAvatarId>([
+  'naruto',
+  'sasuke',
+  'jiraiya',
+  'kakashi',
+  'itachi',
+  'sakura',
+])
 
 interface PlayerSlotProgress {
   currentLevel: MultiplayerLevel
@@ -12,12 +22,24 @@ interface PlayerSlotProgress {
   round: number
 }
 
+interface RoomEvent {
+  id: string
+  fromId: string
+  fromName: string
+  fromAvatar: ShinobiAvatarId
+  kind: 'jutsu' | 'taunt'
+  value: string
+  createdAt: number
+}
+
 interface RoomMeta {
   code: string
   hostId: string
   hostName: string
+  hostAvatar: ShinobiAvatarId
   guestId: string | null
   guestName: string | null
+  guestAvatar: ShinobiAvatarId
   status: 'waiting' | 'connected' | 'racing' | 'finished'
   round: number
   winnerName: string | null
@@ -32,6 +54,7 @@ interface RoomSnapshot {
   host: {
     id: string
     name: string
+    avatar: ShinobiAvatarId
     currentLevel: MultiplayerLevel
     matchedPairs: number
     totalPairs: number
@@ -42,6 +65,7 @@ interface RoomSnapshot {
   guest: {
     id: string
     name: string
+    avatar: ShinobiAvatarId
     currentLevel: MultiplayerLevel
     matchedPairs: number
     totalPairs: number
@@ -49,9 +73,11 @@ interface RoomSnapshot {
     moves: number
     finishedAllLevels: boolean
   } | null
+  lastEvent: RoomEvent | null
 }
 
 const ROOM_TTL_SECONDS = 1800
+const EVENT_TTL_SECONDS = 30
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate',
 }
@@ -68,10 +94,10 @@ async function cacheGet<T>(key: string): Promise<T | null> {
   }
 }
 
-async function cacheSet(key: string, value: unknown): Promise<void> {
+async function cacheSet(key: string, value: unknown, ttl: number = ROOM_TTL_SECONDS): Promise<void> {
   try {
     const cache = getCache({ namespace: 'shinobimatch-rooms' })
-    await cache.set(key, value, { ttl: ROOM_TTL_SECONDS })
+    await cache.set(key, value, { ttl })
   } catch {
     memoryFallback.set(key, value)
   }
@@ -91,6 +117,13 @@ function sanitizePlayerName(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback
   const cleaned = raw.trim().slice(0, 20)
   return cleaned || fallback
+}
+
+function sanitizeAvatar(raw: unknown, fallback: ShinobiAvatarId): ShinobiAvatarId {
+  if (typeof raw === 'string' && VALID_AVATARS.has(raw as ShinobiAvatarId)) {
+    return raw as ShinobiAvatarId
+  }
+  return fallback
 }
 
 function defaultProgress(round: number): PlayerSlotProgress {
@@ -113,12 +146,17 @@ function progressKey(code: string, playerId: string): string {
   return `room:${code}:p:${playerId}`
 }
 
+function eventKey(code: string): string {
+  return `room:${code}:evt`
+}
+
 async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
-  const [hostRaw, guestRaw] = await Promise.all([
+  const [hostRaw, guestRaw, lastEvent] = await Promise.all([
     cacheGet<PlayerSlotProgress>(progressKey(meta.code, meta.hostId)),
     meta.guestId
       ? cacheGet<PlayerSlotProgress>(progressKey(meta.code, meta.guestId))
       : Promise.resolve(null),
+    cacheGet<RoomEvent>(eventKey(meta.code)),
   ])
 
   const hostProg =
@@ -134,6 +172,7 @@ async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
     host: {
       id: meta.hostId,
       name: meta.hostName,
+      avatar: meta.hostAvatar ?? 'naruto',
       currentLevel: hostProg.currentLevel,
       matchedPairs: hostProg.matchedPairs,
       totalPairs: hostProg.totalPairs,
@@ -145,6 +184,7 @@ async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
       ? {
           id: meta.guestId,
           name: meta.guestName ?? 'Rival',
+          avatar: meta.guestAvatar ?? 'sasuke',
           currentLevel: guestProg.currentLevel,
           matchedPairs: guestProg.matchedPairs,
           totalPairs: guestProg.totalPairs,
@@ -153,6 +193,7 @@ async function buildSnapshot(meta: RoomMeta): Promise<RoomSnapshot> {
           finishedAllLevels: guestProg.finishedAllLevels,
         }
       : null,
+    lastEvent: lastEvent ?? null,
   }
 }
 
@@ -205,16 +246,18 @@ export async function POST(request: Request): Promise<Response> {
 
     if (action === 'join') {
       const playerName = sanitizePlayerName(body.playerName, 'Shinobi')
+      const playerAvatar = sanitizeAvatar(body.avatar, 'naruto')
       const existing = await cacheGet<RoomMeta>(metaKey(code))
 
-      // Create fresh room if none exists or previous room expired (>25 min idle)
       if (!existing || now - existing.updatedAt > 25 * 60 * 1000) {
         const fresh: RoomMeta = {
           code,
           hostId: playerId,
           hostName: playerName,
+          hostAvatar: playerAvatar,
           guestId: null,
           guestName: null,
+          guestAvatar: 'sasuke',
           status: 'waiting',
           round: 0,
           winnerName: null,
@@ -228,28 +271,36 @@ export async function POST(request: Request): Promise<Response> {
         return Response.json({ role: 'host', room }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
-      // Host re-joining their own room
       if (existing.hostId === playerId) {
-        const updated: RoomMeta = { ...existing, hostName: playerName, updatedAt: now }
+        const updated: RoomMeta = {
+          ...existing,
+          hostName: playerName,
+          hostAvatar: playerAvatar,
+          updatedAt: now,
+        }
         await cacheSet(metaKey(code), updated)
         const room = await buildSnapshot(updated)
         return Response.json({ role: 'host', room }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
-      // Guest re-joining their own seat
       if (existing.guestId === playerId) {
-        const updated: RoomMeta = { ...existing, guestName: playerName, updatedAt: now }
+        const updated: RoomMeta = {
+          ...existing,
+          guestName: playerName,
+          guestAvatar: playerAvatar,
+          updatedAt: now,
+        }
         await cacheSet(metaKey(code), updated)
         const room = await buildSnapshot(updated)
         return Response.json({ role: 'guest', room }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
-      // Second player joins open guest slot
       if (!existing.guestId) {
         const updated: RoomMeta = {
           ...existing,
           guestId: playerId,
           guestName: playerName,
+          guestAvatar: sanitizeAvatar(body.avatar, 'sasuke'),
           status: 'connected',
           updatedAt: now,
         }
@@ -275,8 +326,9 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
-    const isMember = meta.hostId === playerId || meta.guestId === playerId
-    if (!isMember) {
+    const isHost = meta.hostId === playerId
+    const isGuest = meta.guestId === playerId
+    if (!isHost && !isGuest) {
       return Response.json(
         { error: 'You are not a member of this room.' },
         { status: 403, headers: NO_STORE_HEADERS },
@@ -334,7 +386,7 @@ export async function POST(request: Request): Promise<Response> {
 
       let latestMeta = meta
       if (finishedAllLevels && !meta.winnerName) {
-        const winnerName = meta.hostId === playerId ? meta.hostName : meta.guestName ?? 'Rival'
+        const winnerName = isHost ? meta.hostName : meta.guestName ?? 'Rival'
         latestMeta = {
           ...meta,
           status: 'finished',
@@ -345,6 +397,31 @@ export async function POST(request: Request): Promise<Response> {
       }
 
       const room = await buildSnapshot(latestMeta)
+      return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
+    }
+
+    if (action === 'event') {
+      const kind = body.kind === 'jutsu' || body.kind === 'taunt' ? body.kind : null
+      const value = typeof body.value === 'string' ? body.value.trim().slice(0, 24) : ''
+      if (!kind || !value) {
+        return Response.json(
+          { error: 'Invalid event payload.' },
+          { status: 400, headers: NO_STORE_HEADERS },
+        )
+      }
+
+      const evt: RoomEvent = {
+        id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
+        fromId: playerId,
+        fromName: isHost ? meta.hostName : meta.guestName ?? 'Rival',
+        fromAvatar: isHost ? meta.hostAvatar ?? 'naruto' : meta.guestAvatar ?? 'sasuke',
+        kind,
+        value,
+        createdAt: now,
+      }
+
+      await cacheSet(eventKey(code), evt, EVENT_TTL_SECONDS)
+      const room = await buildSnapshot(meta)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 

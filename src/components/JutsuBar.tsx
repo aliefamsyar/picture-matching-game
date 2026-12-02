@@ -1,0 +1,118 @@
+import { CloudFog, Eye, MessageCircle, Shuffle, Zap } from 'lucide-react'
+import type { JutsuType, TauntId } from '../types/game'
+
+export const TAUNT_OPTIONS: { id: TauntId; label: string; bubble: string }[] = [
+  { id: 'yoow', label: 'YYOOWWWW!', bubble: '油 YYOOWWWW!!' },
+  { id: 'dattebayo', label: 'Dattebayo!', bubble: 'DATTEBAYO!!' },
+  { id: 'nani', label: 'Nani?!', bubble: 'NANI?!' },
+  { id: 'tooslow', label: 'Too Slow!', bubble: 'TOO SLOW!!' },
+]
+
+interface JutsuBarProps {
+  chakraProgress: number // 0..2 towards next charge
+  jutsuCharges: number // 0..2 ready charges
+  disabled?: boolean
+  showTaunts?: boolean
+  tauntCooldown?: boolean
+  onCastJutsu: (jutsu: JutsuType) => void
+  onSendTaunt?: (taunt: TauntId) => void
+}
+
+export function JutsuBar({
+  chakraProgress,
+  jutsuCharges,
+  disabled = false,
+  showTaunts = false,
+  tauntCooldown = false,
+  onCastJutsu,
+  onSendTaunt,
+}: JutsuBarProps) {
+  const canCast = !disabled && jutsuCharges > 0
+
+  return (
+    <section className="anime-panel p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Chakra Charge Meter + Jutsu Buttons */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2 rounded-xl bg-amber-100/90 dark:bg-slate-900 border-2 border-slate-900/20 dark:border-orange-400/30 px-3 py-1.5">
+          <Zap
+            className={`h-4 w-4 ${
+              jutsuCharges > 0 ? 'text-orange-500 animate-pulse fill-current' : 'text-slate-400'
+            }`}
+          />
+          <div className="space-y-0.5">
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 leading-none">
+              Jutsu Charges: <span className="text-orange-600 dark:text-orange-400">{jutsuCharges}/2</span>
+            </p>
+            <div className="flex items-center gap-1">
+              {[0, 1, 2].map((slot) => {
+                const filled = jutsuCharges > 0 || chakraProgress > slot
+                return (
+                  <span
+                    key={slot}
+                    className={`h-1.5 w-6 rounded-full transition-colors ${
+                      filled ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                  />
+                )
+              })}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onCastJutsu('sharingan')}
+          disabled={!canCast}
+          title="Reveal 2 unmatched cards on your board for 2.2s"
+          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-red-600 text-white px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <Eye className="h-3.5 w-3.5" />
+          <span>写輪眼 Peek</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCastJutsu('smoke')}
+          disabled={!canCast}
+          title="Blast a 3s smoke bomb onto your rival's board (or stun AI)"
+          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-amber-200 px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <CloudFog className="h-3.5 w-3.5" />
+          <span>煙玉 Smoke</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onCastJutsu('genjutsu')}
+          disabled={!canCast}
+          title="Scramble your rival's unmatched cards (or disrupt AI)"
+          className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-purple-600 text-white px-3 py-2 text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <Shuffle className="h-3.5 w-3.5" />
+          <span>幻術 Shuffle</span>
+        </button>
+      </div>
+
+      {/* Online Quick-Taunt Emotes */}
+      {showTaunts && onSendTaunt && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 mr-1">
+            <MessageCircle className="h-3.5 w-3.5" />
+            Taunt:
+          </span>
+          {TAUNT_OPTIONS.map((taunt) => (
+            <button
+              key={taunt.id}
+              type="button"
+              onClick={() => onSendTaunt(taunt.id)}
+              disabled={tauntCooldown}
+              className="anime-btn rounded-xl bg-amber-300 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-black text-slate-900 dark:text-amber-200 disabled:opacity-50"
+            >
+              {taunt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

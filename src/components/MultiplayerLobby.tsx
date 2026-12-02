@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
 import type { AiSpeed, MultiplayerSetup } from '../types/game'
+import { AvatarPicker } from './ShinobiAvatar'
 
 interface MultiplayerLobbyProps {
   setup: MultiplayerSetup
@@ -164,6 +165,21 @@ export function MultiplayerLobby({
             </label>
           )}
         </div>
+
+        {/* Shinobi Avatar Pickers */}
+        <AvatarPicker
+          selected={setup.playerOneAvatar}
+          onSelect={(avatar) => onChangeSetup({ ...setup, playerOneAvatar: avatar })}
+          label={setup.subMode === 'local-split' ? 'Shinobi 1 Avatar' : 'Your Shinobi Avatar'}
+        />
+
+        {setup.subMode === 'local-split' && (
+          <AvatarPicker
+            selected={setup.playerTwoAvatar}
+            onSelect={(avatar) => onChangeSetup({ ...setup, playerTwoAvatar: avatar })}
+            label="Shinobi 2 Avatar"
+          />
+        )}
 
         {/* Online Room Controls (Auto-pairs any 2 players entering the same code!) */}
         {setup.subMode === 'online' && (

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CardItem } from '../types/game'
-import { createShuffledDeck, shuffleUnmatchedCards } from '../utils/deck'
+import {
+  createSeededDeck,
+  createShuffledDeck,
+  shuffleArray,
+  shuffleUnmatchedCards,
+} from '../utils/deck'
 
 interface UseMemoryBoardOptions {
   pairs: number
+  seedKey?: string
   disabled?: boolean
   mismatchDelayMs?: number
   onFlip?: () => void
@@ -18,8 +24,13 @@ interface UseMemoryBoardOptions {
   onBoardComplete?: (info: { moves: number; totalPairs: number }) => void
 }
 
+function buildDeck(pairs: number, seedKey?: string): CardItem[] {
+  return seedKey ? createSeededDeck(pairs, seedKey) : createShuffledDeck(pairs)
+}
+
 export function useMemoryBoard({
   pairs,
+  seedKey,
   disabled = false,
   mismatchDelayMs = 720,
   onFlip,
@@ -27,8 +38,9 @@ export function useMemoryBoard({
   onMismatch,
   onBoardComplete,
 }: UseMemoryBoardOptions) {
-  const [cards, setCards] = useState<CardItem[]>(() => createShuffledDeck(pairs))
+  const [cards, setCards] = useState<CardItem[]>(() => buildDeck(pairs, seedKey))
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [peekedIds, setPeekedIds] = useState<string[]>([])
   const [isChecking, setIsChecking] = useState(false)
   const [moves, setMoves] = useState(0)
   const [matchedPairs, setMatchedPairs] = useState(0)
@@ -36,6 +48,7 @@ export function useMemoryBoard({
   const [hasStarted, setHasStarted] = useState(false)
 
   const timerRef = useRef<number | null>(null)
+  const peekTimerRef = useRef<number | null>(null)
   const callbacksRef = useRef({ onFlip, onMatch, onMismatch, onBoardComplete })
 
   useEffect(() => {
@@ -47,36 +60,67 @@ export function useMemoryBoard({
       window.clearTimeout(timerRef.current)
       timerRef.current = null
     }
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current)
+      peekTimerRef.current = null
+    }
   }, [])
 
   const resetBoard = useCallback(
-    (nextPairs: number = pairs) => {
+    (nextPairs: number = pairs, nextSeedKey: string | undefined = seedKey) => {
       clearPendingFlip()
-      setCards(createShuffledDeck(nextPairs))
+      setCards(buildDeck(nextPairs, nextSeedKey))
       setSelectedIds([])
+      setPeekedIds([])
       setIsChecking(false)
       setMoves(0)
       setMatchedPairs(0)
       setStreak(0)
       setHasStarted(false)
     },
-    [clearPendingFlip, pairs],
+    [clearPendingFlip, pairs, seedKey],
   )
 
   useEffect(() => {
-    resetBoard(pairs)
-  }, [pairs, resetBoard])
+    resetBoard(pairs, seedKey)
+  }, [pairs, seedKey, resetBoard])
 
   useEffect(() => {
     return () => clearPendingFlip()
   }, [clearPendingFlip])
 
-  const shuffleRemaining = useCallback(() => {
-    if (isChecking || disabled) return
-    clearPendingFlip()
-    setSelectedIds([])
-    setCards((prev) => shuffleUnmatchedCards(prev))
-  }, [clearPendingFlip, disabled, isChecking])
+  const shuffleRemaining = useCallback(
+    (force: boolean = false) => {
+      if (!force && (isChecking || disabled)) return
+      clearPendingFlip()
+      setSelectedIds([])
+      setPeekedIds([])
+      setIsChecking(false)
+      setCards((prev) => shuffleUnmatchedCards(prev))
+    },
+    [clearPendingFlip, disabled, isChecking],
+  )
+
+  const peekRandomCards = useCallback((count: number = 2, durationMs: number = 2200) => {
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current)
+      peekTimerRef.current = null
+    }
+
+    setCards((currentCards) => {
+      const hidden = currentCards.filter((c) => !c.isMatched && !c.isFlipped)
+      const picked = shuffleArray(hidden)
+        .slice(0, count)
+        .map((c) => c.id)
+      setPeekedIds(picked)
+      return currentCards
+    })
+
+    peekTimerRef.current = window.setTimeout(() => {
+      setPeekedIds([])
+      peekTimerRef.current = null
+    }, durationMs)
+  }, [])
 
   const selectCard = useCallback(
     (cardId: string) => {
@@ -175,6 +219,7 @@ export function useMemoryBoard({
 
   return {
     cards,
+    peekedIds,
     moves,
     matchedPairs,
     totalPairs: pairs,
@@ -185,5 +230,6 @@ export function useMemoryBoard({
     selectCard,
     resetBoard,
     shuffleRemaining,
+    peekRandomCards,
   }
 }

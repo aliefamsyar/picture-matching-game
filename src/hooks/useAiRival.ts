@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
-import type { AiSpeed, MultiplayerLevel, PlayerRaceState } from '../types/game'
+import type {
+  AiSpeed,
+  MultiplayerLevel,
+  PlayerRaceState,
+  ShinobiAvatarId,
+} from '../types/game'
 import { calculateRaceMatchPoints } from '../utils/scoring'
 
 interface UseAiRivalOptions {
   enabled: boolean
   active: boolean
+  stunned?: boolean
   aiSpeed: AiSpeed
   name: string
+  avatar: ShinobiAvatarId
   onWin: () => void
 }
 
@@ -20,11 +27,12 @@ const SPEED_PROFILE: Record<
   master: { minDelayMs: 900, maxDelayMs: 1450, baseHitChance: 0.78 },
 }
 
-function createInitialAiState(name: string): PlayerRaceState {
+function createInitialAiState(name: string, avatar: ShinobiAvatarId): PlayerRaceState {
   const lv1 = getRaceLevelConfig(1)
   return {
     id: 'ai',
     name,
+    avatar,
     currentLevel: 1,
     matchedPairs: 0,
     totalPairs: lv1.pairs,
@@ -34,8 +42,18 @@ function createInitialAiState(name: string): PlayerRaceState {
   }
 }
 
-export function useAiRival({ enabled, active, aiSpeed, name, onWin }: UseAiRivalOptions) {
-  const [aiState, setAiState] = useState<PlayerRaceState>(() => createInitialAiState(name))
+export function useAiRival({
+  enabled,
+  active,
+  stunned = false,
+  aiSpeed,
+  name,
+  avatar,
+  onWin,
+}: UseAiRivalOptions) {
+  const [aiState, setAiState] = useState<PlayerRaceState>(() =>
+    createInitialAiState(name, avatar),
+  )
   const streakRef = useRef(0)
   const onWinRef = useRef(onWin)
 
@@ -45,11 +63,11 @@ export function useAiRival({ enabled, active, aiSpeed, name, onWin }: UseAiRival
 
   const resetAi = useCallback(() => {
     streakRef.current = 0
-    setAiState(createInitialAiState(name))
-  }, [name])
+    setAiState(createInitialAiState(name, avatar))
+  }, [avatar, name])
 
   useEffect(() => {
-    if (!enabled || !active || aiState.finishedAllLevels) return
+    if (!enabled || !active || stunned || aiState.finishedAllLevels) return
 
     const profile = SPEED_PROFILE[aiSpeed]
     const delay =
@@ -109,7 +127,7 @@ export function useAiRival({ enabled, active, aiSpeed, name, onWin }: UseAiRival
     }, delay)
 
     return () => window.clearTimeout(timer)
-  }, [active, aiSpeed, aiState, enabled])
+  }, [active, aiSpeed, aiState, enabled, stunned])
 
   return { aiState, resetAi }
 }

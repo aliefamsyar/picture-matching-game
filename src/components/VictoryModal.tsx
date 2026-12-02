@@ -1,5 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Crown, Home, RotateCcw, Sparkles, Star } from 'lucide-react'
+import { Check, Crown, Home, RotateCcw, Share2, Sparkles, Star } from 'lucide-react'
+import { useState } from 'react'
+import type { ShinobiAvatarId } from '../types/game'
+import { ShinobiAvatar } from './ShinobiAvatar'
 
 interface VictoryModalProps {
   open: boolean
@@ -12,6 +15,8 @@ interface VictoryModalProps {
   onBackToMenu: () => void
   isDefeat?: boolean
   newRecordBadge?: string | null
+  avatar?: ShinobiAvatarId
+  shareText?: string | null
 }
 
 const CELEBRATION_LEAVES = [
@@ -36,7 +41,22 @@ export function VictoryModal({
   onBackToMenu,
   isDefeat = false,
   newRecordBadge = null,
+  avatar,
+  shareText = null,
 }: VictoryModalProps) {
+  const [copiedShare, setCopiedShare] = useState(false)
+
+  const handleCopyShare = async () => {
+    if (!shareText) return
+    try {
+      await navigator.clipboard.writeText(shareText)
+      setCopiedShare(true)
+      window.setTimeout(() => setCopiedShare(false), 2000)
+    } catch {
+      setCopiedShare(false)
+    }
+  }
+
   return (
     <AnimatePresence>
       {open && (
@@ -49,7 +69,6 @@ export function VictoryModal({
           aria-modal="true"
           aria-labelledby="victory-modal-title"
         >
-          {/* Animated Hidden Leaf & Chakra Sparks Confetti */}
           {!isDefeat && (
             <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
               {CELEBRATION_LEAVES.map((leaf) => (
@@ -82,17 +101,20 @@ export function VictoryModal({
             transition={{ type: 'spring', stiffness: 280, damping: 22 }}
             className="anime-panel w-full max-w-md p-6 sm:p-8 text-center space-y-5 relative z-10 overflow-hidden"
           >
-            <motion.div
-              animate={isDefeat ? undefined : { rotate: [-4, 4, -4], scale: [1, 1.06, 1] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className={`mx-auto h-16 w-16 rounded-2xl border-2 border-slate-900 flex items-center justify-center shadow-[3px_3px_0px_#0f172a] ${
-                isDefeat
-                  ? 'bg-gradient-to-br from-slate-600 to-red-700 text-white'
-                  : 'bg-gradient-to-br from-orange-400 via-amber-400 to-red-500 text-slate-900'
-              }`}
-            >
-              {isDefeat ? <Sparkles className="h-8 w-8" /> : <Crown className="h-8 w-8" />}
-            </motion.div>
+            <div className="flex items-center justify-center gap-3">
+              {avatar && <ShinobiAvatar avatar={avatar} size="lg" />}
+              <motion.div
+                animate={isDefeat ? undefined : { rotate: [-4, 4, -4], scale: [1, 1.06, 1] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                className={`h-14 w-14 rounded-2xl border-2 border-slate-900 flex items-center justify-center shadow-[3px_3px_0px_#0f172a] ${
+                  isDefeat
+                    ? 'bg-gradient-to-br from-slate-600 to-red-700 text-white'
+                    : 'bg-gradient-to-br from-orange-400 via-amber-400 to-red-500 text-slate-900'
+                }`}
+              >
+                {isDefeat ? <Sparkles className="h-7 w-7" /> : <Crown className="h-7 w-7" />}
+              </motion.div>
+            </div>
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -108,7 +130,7 @@ export function VictoryModal({
               </div>
               <h2
                 id="victory-modal-title"
-                className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white"
+                className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white"
               >
                 {title}
               </h2>
@@ -130,6 +152,17 @@ export function VictoryModal({
                 </div>
               ))}
             </div>
+
+            {shareText && (
+              <button
+                type="button"
+                onClick={handleCopyShare}
+                className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 text-slate-950 font-black py-2.5 px-4 text-sm"
+              >
+                {copiedShare ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                <span>{copiedShare ? 'Result Card Copied!' : 'Copy Share Card (WhatsApp / Discord)'}</span>
+              </button>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <button

@@ -1,6 +1,7 @@
-import { Bot, Crown, Flag, User } from 'lucide-react'
+import { Crown, Flag } from 'lucide-react'
 import { MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
 import type { PlayerRaceState } from '../types/game'
+import { ShinobiAvatar } from './ShinobiAvatar'
 
 interface RaceProgressTrackProps {
   playerOne: PlayerRaceState
@@ -24,33 +25,23 @@ export function RaceProgressTrack({
           </span>
         </div>
         <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-          First shinobi to clear Stage 4 becomes Hokage!
+          Chain 3x combo to unleash Jutsu! First to Stage 4 wins!
         </span>
       </div>
 
       <div className="grid md:grid-cols-11 gap-3 items-center">
         <div className="md:col-span-5">
-          <PlayerLane
-            player={playerOne}
-            accent="orange"
-            icon={<User className="h-3.5 w-3.5" />}
-            badge="P1"
-          />
+          <PlayerLane player={playerOne} accent="orange" badge="P1" />
         </div>
 
         <div className="md:col-span-1 flex items-center justify-center">
-          <span className="inline-flex h-10 w-10 -skew-x-6 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-red-600 border-2 border-slate-900 font-black text-sm text-white shadow-[2px_2px_0px_#0f172a]">
+          <span className="font-naruto inline-flex h-11 w-11 -skew-x-6 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-red-600 border-2 border-slate-900 text-xl text-white shadow-[2px_2px_0px_#0f172a]">
             VS
           </span>
         </div>
 
         <div className="md:col-span-5">
-          <PlayerLane
-            player={playerTwo}
-            accent="crimson"
-            icon={isPlayerTwoAi ? <Bot className="h-3.5 w-3.5" /> : <User className="h-3.5 w-3.5" />}
-            badge={isPlayerTwoAi ? 'AI' : 'P2'}
-          />
+          <PlayerLane player={playerTwo} accent="crimson" badge={isPlayerTwoAi ? 'AI' : 'P2'} />
         </div>
       </div>
     </section>
@@ -60,11 +51,10 @@ export function RaceProgressTrack({
 interface PlayerLaneProps {
   player: PlayerRaceState
   accent: 'orange' | 'crimson'
-  icon: React.ReactNode
   badge: string
 }
 
-function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
+function PlayerLane({ player, accent, badge }: PlayerLaneProps) {
   const pairPercent =
     player.totalPairs > 0 ? Math.round((player.matchedPairs / player.totalPairs) * 100) : 0
 
@@ -82,10 +72,8 @@ function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
     <div className="rounded-2xl border-2 border-slate-900/20 dark:border-red-500/25 bg-amber-50/70 dark:bg-slate-900/70 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-black ${badgeStyles}`}
-          >
-            {icon}
+          <ShinobiAvatar avatar={player.avatar} size="sm" />
+          <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-black ${badgeStyles}`}>
             {badge}
           </span>
           <span className="font-black text-sm text-slate-900 dark:text-white truncate">
@@ -104,7 +92,6 @@ function PlayerLane({ player, accent, icon, badge }: PlayerLaneProps) {
         </div>
       </div>
 
-      {/* 4-Level Chakra Gauge */}
       <div className="grid grid-cols-4 gap-1.5">
         {MULTIPLAYER_RACE_LEVELS.map((lvl) => {
           const isCleared = player.finishedAllLevels || player.currentLevel > lvl.level

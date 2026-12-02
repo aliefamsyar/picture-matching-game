@@ -1,5 +1,11 @@
 export { isThemeSongPlaying, startThemeSong, stopThemeSong } from './bgm'
-export { createShuffledDeck, shuffleArray, shuffleUnmatchedCards } from './deck'
+export {
+  createSeededDeck,
+  createShuffledDeck,
+  getTodayDateKey,
+  shuffleArray,
+  shuffleUnmatchedCards,
+} from './deck'
 export {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -12,17 +18,22 @@ export {
   playDefeatSound,
   playDuelGoSound,
   playFlipSound,
+  playGenjutsuSound,
   playJiraiyaYoowSound,
   playLevelUpSound,
   playMatchSound,
   playMismatchSound,
+  playSharinganSound,
   playShuffleSound,
+  playSmokeBombSound,
+  playTauntPopSound,
   playVictorySound,
 } from './sound'
 export {
   createDefaultRecords,
   loadPlayerRecords,
   loadUserPreferences,
+  recordDailyWin,
   recordRaceResult,
   recordSoloWin,
   saveUserPreferences,

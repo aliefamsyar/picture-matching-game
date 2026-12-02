@@ -8,7 +8,13 @@ export type Difficulty = 'easy' | 'medium' | 'hard'
 
 export type MultiplayerLevel = 1 | 2 | 3 | 4
 
-export type ScreenView = 'menu' | 'solo' | 'multiplayer-lobby' | 'multiplayer-race'
+export type ScreenView = 'menu' | 'solo' | 'daily' | 'multiplayer-lobby' | 'multiplayer-race'
+
+export type ShinobiAvatarId = 'naruto' | 'sasuke' | 'jiraiya' | 'kakashi' | 'itachi' | 'sakura'
+
+export type JutsuType = 'sharingan' | 'smoke' | 'genjutsu'
+
+export type TauntId = 'yoow' | 'dattebayo' | 'nani' | 'tooslow'
 
 export type AnimeArtId =
   | 'sakura'
@@ -94,14 +100,24 @@ export interface RaceRecord {
   bestRaceScore: number
 }
 
+export interface DailyRecord {
+  lastCompletedDate: string | null
+  todayScore: number
+  todayTimeSeconds: number | null
+  todayAccuracy: number
+  totalDailyClears: number
+}
+
 export interface PlayerRecords {
   solo: Record<Difficulty, BestRecord>
   race: RaceRecord
+  daily: DailyRecord
 }
 
 export interface PlayerRaceState {
   id: string
   name: string
+  avatar: ShinobiAvatarId
   currentLevel: MultiplayerLevel
   matchedPairs: number
   totalPairs: number
@@ -114,6 +130,8 @@ export interface MultiplayerSetup {
   subMode: MultiplayerSubMode
   playerOneName: string
   playerTwoName: string
+  playerOneAvatar: ShinobiAvatarId
+  playerTwoAvatar: ShinobiAvatarId
   roomCode: string
   isHost: boolean
   aiSpeed: AiSpeed
@@ -128,6 +146,16 @@ export type OnlineConnectionStatus =
   | 'error'
   | 'disconnected'
 
+export interface OnlineRoomEvent {
+  id: string
+  fromId: string
+  fromName: string
+  fromAvatar: ShinobiAvatarId
+  kind: 'jutsu' | 'taunt'
+  value: string
+  createdAt: number
+}
+
 export interface OnlineRoomSnapshot {
   code: string
   status: 'waiting' | 'connected' | 'racing' | 'finished'
@@ -135,4 +163,5 @@ export interface OnlineRoomSnapshot {
   winnerName: string | null
   host: PlayerRaceState
   guest: PlayerRaceState | null
+  lastEvent: OnlineRoomEvent | null
 }

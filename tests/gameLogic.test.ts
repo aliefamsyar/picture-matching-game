@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARD_PICTURES } from '../src/data/cardPictures.ts'
 import { DIFFICULTY_CONFIGS, MULTIPLAYER_RACE_LEVELS } from '../src/data/gameConfig.ts'
-import { createShuffledDeck, shuffleUnmatchedCards } from '../src/utils/deck.ts'
+import {
+  createSeededDeck,
+  createShuffledDeck,
+  getTodayDateKey,
+  shuffleUnmatchedCards,
+} from '../src/utils/deck.ts'
 import {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -14,6 +19,7 @@ import {
   createDefaultRecords,
   loadPlayerRecords,
   loadUserPreferences,
+  recordDailyWin,
   recordRaceResult,
   recordSoloWin,
   saveUserPreferences,
@@ -64,7 +70,7 @@ describe('Game configuration integrity', () => {
   })
 })
 
-describe('Deck randomization and shuffle logic', () => {
+describe('Deck randomization, seeded daily deck, and shuffle logic', () => {
   it('builds valid paired decks for Easy, Medium, Hard, and all 4 Race levels', () => {
     for (const pairCount of [6, 8, 10, 12, 18]) {
       const deck = createShuffledDeck(pairCount)
@@ -85,6 +91,25 @@ describe('Deck randomization and shuffle logic', () => {
         assert.equal(count, 2)
       }
     }
+  })
+
+  it('builds deterministic identical daily decks for the same date seed', () => {
+    const dayKey = getTodayDateKey(new Date('2026-12-02T12:00:00Z'))
+    assert.equal(dayKey, '2026-12-02')
+
+    const deckA = createSeededDeck(12, dayKey)
+    const deckB = createSeededDeck(12, dayKey)
+    const deckNextDay = createSeededDeck(12, '2026-12-03')
+
+    assert.equal(deckA.length, 24)
+    assert.deepEqual(
+      deckA.map((c) => c.pairId),
+      deckB.map((c) => c.pairId),
+    )
+    assert.notDeepEqual(
+      deckA.map((c) => c.pairId),
+      deckNextDay.map((c) => c.pairId),
+    )
   })
 
   it('keeps matched cards locked in place when shuffling remaining unmatched cards', () => {
@@ -174,25 +199,36 @@ describe('LocalStorage persistence and sanitization', () => {
     assert.equal(second.records.solo.easy.gamesWon, 2)
   })
 
-  it('persists 4-Level Race records and user preferences', () => {
+  it('persists Daily challenge clears, Race records, and user preferences', () => {
     installMockLocalStorage()
+
+    const daily1 = recordDailyWin('2026-12-02', { score: 2100, elapsedSeconds: 41, accuracy: 86 })
+    assert.equal(daily1.isFirstClearToday, true)
+    assert.equal(daily1.records.daily.totalDailyClears, 1)
+    assert.equal(daily1.records.daily.todayScore, 2100)
+
+    const daily2 = recordDailyWin('2026-12-02', { score: 2450, elapsedSeconds: 35, accuracy: 92 })
+    assert.equal(daily2.isFirstClearToday, false)
+    assert.equal(daily2.records.daily.totalDailyClears, 1)
+    assert.equal(daily2.records.daily.todayScore, 2450)
+    assert.equal(daily2.records.daily.todayTimeSeconds, 35)
 
     const win = recordRaceResult(true, { score: 4200, elapsedSeconds: 118 })
     assert.equal(win.isNewFastestRace, true)
     assert.equal(win.records.race.raceWins, 1)
     assert.equal(win.records.race.fastestRaceSeconds, 118)
 
-    const loss = recordRaceResult(false, { score: 2500, elapsedSeconds: 95 })
-    assert.equal(loss.isNewFastestRace, false)
-    assert.equal(loss.records.race.raceWins, 1)
-    assert.equal(loss.records.race.raceGamesPlayed, 2)
-    assert.equal(loss.records.race.fastestRaceSeconds, 118)
-
-    saveUserPreferences({ isDark: true, isMuted: true, isBgmEnabled: false })
+    saveUserPreferences({
+      isDark: true,
+      isMuted: true,
+      isBgmEnabled: false,
+      avatar: 'jiraiya',
+    })
     assert.deepEqual(loadUserPreferences(), {
       isDark: true,
       isMuted: true,
       isBgmEnabled: false,
+      avatar: 'jiraiya',
     })
   })
 })

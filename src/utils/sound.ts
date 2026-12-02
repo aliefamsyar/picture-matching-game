@@ -249,3 +249,28 @@ export function playDefeatSound(muted: boolean) {
     playTone(freq, 0.18, { type: 'sine', volume: 0.1, delaySec: idx * 0.11 })
   })
 }
+
+export function playSharinganSound(muted: boolean) {
+  if (muted) return
+  playTone(880, 0.14, { type: 'sine', volume: 0.11, endFrequency: 1320 })
+  playTone(1320, 0.22, { type: 'triangle', volume: 0.1, delaySec: 0.1, endFrequency: 660 })
+}
+
+export function playSmokeBombSound(muted: boolean) {
+  if (muted) return
+  playTaikoHit(0)
+  playTone(220, 0.34, { type: 'sawtooth', volume: 0.09, delaySec: 0.04, endFrequency: 75 })
+}
+
+export function playGenjutsuSound(muted: boolean) {
+  if (muted) return
+  ;[587, 466, 622, 392, 523].forEach((freq, idx) => {
+    playTone(freq, 0.09, { type: 'triangle', volume: 0.09, delaySec: idx * 0.055 })
+  })
+}
+
+export function playTauntPopSound(muted: boolean) {
+  if (muted) return
+  playKabukiClap(0, 1620)
+  playTone(620, 0.09, { type: 'triangle', volume: 0.09, delaySec: 0.04, endFrequency: 880 })
+}

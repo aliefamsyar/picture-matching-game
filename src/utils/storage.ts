@@ -1,12 +1,29 @@
-import type { BestRecord, Difficulty, PlayerRecords, RaceRecord } from '../types/game'
+import type {
+  BestRecord,
+  DailyRecord,
+  Difficulty,
+  PlayerRecords,
+  RaceRecord,
+  ShinobiAvatarId,
+} from '../types/game'
 
 const STORAGE_KEY = 'memorymatch-anime-records-v1'
 const PREFS_KEY = 'memorymatch-anime-prefs-v1'
+
+const VALID_AVATARS = new Set<ShinobiAvatarId>([
+  'naruto',
+  'sasuke',
+  'jiraiya',
+  'kakashi',
+  'itachi',
+  'sakura',
+])
 
 export interface UserPreferences {
   isDark: boolean
   isMuted: boolean
   isBgmEnabled: boolean
+  avatar: ShinobiAvatarId
 }
 
 export function loadUserPreferences(): UserPreferences {
@@ -14,11 +31,17 @@ export function loadUserPreferences(): UserPreferences {
     const raw = window.localStorage.getItem(PREFS_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Record<string, unknown>
+      const avatar =
+        typeof parsed.avatar === 'string' && VALID_AVATARS.has(parsed.avatar as ShinobiAvatarId)
+          ? (parsed.avatar as ShinobiAvatarId)
+          : 'naruto'
+
       return {
         isDark: Boolean(parsed.isDark),
         isMuted: Boolean(parsed.isMuted),
         isBgmEnabled:
           typeof parsed.isBgmEnabled === 'boolean' ? parsed.isBgmEnabled : true,
+        avatar,
       }
     }
   } catch {
@@ -29,7 +52,7 @@ export function loadUserPreferences(): UserPreferences {
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches
 
-  return { isDark: Boolean(prefersDark), isMuted: false, isBgmEnabled: true }
+  return { isDark: Boolean(prefersDark), isMuted: false, isBgmEnabled: true, avatar: 'naruto' }
 }
 
 export function saveUserPreferences(prefs: UserPreferences): void {
@@ -49,6 +72,16 @@ function createEmptyBest(): BestRecord {
   }
 }
 
+function createEmptyDaily(): DailyRecord {
+  return {
+    lastCompletedDate: null,
+    todayScore: 0,
+    todayTimeSeconds: null,
+    todayAccuracy: 0,
+    totalDailyClears: 0,
+  }
+}
+
 export function createDefaultRecords(): PlayerRecords {
   return {
     solo: {
@@ -62,6 +95,7 @@ export function createDefaultRecords(): PlayerRecords {
       fastestRaceSeconds: null,
       bestRaceScore: 0,
     },
+    daily: createEmptyDaily(),
   }
 }
 
@@ -102,6 +136,31 @@ function sanitizeRaceRecord(raw: unknown): RaceRecord {
   }
 }
 
+function sanitizeDailyRecord(raw: unknown): DailyRecord {
+  if (!raw || typeof raw !== 'object') return createEmptyDaily()
+  const rec = raw as Record<string, unknown>
+  return {
+    lastCompletedDate:
+      typeof rec.lastCompletedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rec.lastCompletedDate)
+        ? rec.lastCompletedDate
+        : null,
+    todayScore:
+      typeof rec.todayScore === 'number' && rec.todayScore >= 0 ? Math.floor(rec.todayScore) : 0,
+    todayTimeSeconds:
+      typeof rec.todayTimeSeconds === 'number' && rec.todayTimeSeconds >= 0
+        ? Math.floor(rec.todayTimeSeconds)
+        : null,
+    todayAccuracy:
+      typeof rec.todayAccuracy === 'number' && rec.todayAccuracy >= 0 && rec.todayAccuracy <= 100
+        ? Math.round(rec.todayAccuracy)
+        : 0,
+    totalDailyClears:
+      typeof rec.totalDailyClears === 'number' && rec.totalDailyClears >= 0
+        ? Math.floor(rec.totalDailyClears)
+        : 0,
+  }
+}
+
 export function loadPlayerRecords(): PlayerRecords {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -116,6 +175,7 @@ export function loadPlayerRecords(): PlayerRecords {
         hard: sanitizeBestRecord(soloRaw.hard),
       },
       race: sanitizeRaceRecord(parsed?.race),
+      daily: sanitizeDailyRecord(parsed?.daily),
     }
   } catch {
     return createDefaultRecords()
@@ -126,7 +186,7 @@ function savePlayerRecords(records: PlayerRecords): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
   } catch {
-    // Storage might be disabled in private browsing; ignore gracefully.
+    // Ignore storage errors.
   }
 }
 
@@ -156,6 +216,40 @@ export function recordSoloWin(
 
   savePlayerRecords(updated)
   return { records: updated, isNewBestScore, isNewBestTime }
+}
+
+export function recordDailyWin(
+  dateKey: string,
+  result: { score: number; elapsedSeconds: number; accuracy: number },
+): { records: PlayerRecords; isFirstClearToday: boolean } {
+  const current = loadPlayerRecords()
+  const prev = current.daily
+  const alreadyClearedToday = prev.lastCompletedDate === dateKey
+
+  const bestTodayScore = alreadyClearedToday
+    ? Math.max(prev.todayScore, result.score)
+    : result.score
+  const bestTodayTime =
+    alreadyClearedToday && prev.todayTimeSeconds !== null
+      ? Math.min(prev.todayTimeSeconds, result.elapsedSeconds)
+      : result.elapsedSeconds
+  const bestTodayAcc = alreadyClearedToday
+    ? Math.max(prev.todayAccuracy, result.accuracy)
+    : result.accuracy
+
+  const updated: PlayerRecords = {
+    ...current,
+    daily: {
+      lastCompletedDate: dateKey,
+      todayScore: bestTodayScore,
+      todayTimeSeconds: bestTodayTime,
+      todayAccuracy: bestTodayAcc,
+      totalDailyClears: prev.totalDailyClears + (alreadyClearedToday ? 0 : 1),
+    },
+  }
+
+  savePlayerRecords(updated)
+  return { records: updated, isFirstClearToday: !alreadyClearedToday }
 }
 
 export function recordRaceResult(
