@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'M PLUS Rounded 1c', system-ui, -apple-system, sans-serif;
+    @apply bg-rose-50 text-slate-900 dark:bg-[#0d0a1f] dark:text-slate-100 min-h-screen transition-colors duration-200;
+  }
+}
+
+/* Anime halftone & speed-glow canvas */
+.anime-bg {
+  background-color: #fff5f8;
+  background-image:
+    radial-gradient(rgba(236, 72, 153, 0.14) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 12% 10%, rgba(251, 113, 133, 0.25), transparent 42%),
+    radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.24), transparent 45%),
+    radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.2), transparent 50%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.dark .anime-bg {
+  background-color: #0d0a1f;
+  background-image:
+    radial-gradient(rgba(232, 121, 249, 0.14) 1.2px, transparent 1.2px),
+    radial-gradient(circle at 12% 10%, rgba(236, 72, 153, 0.24), transparent 40%),
+    radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.28), transparent 45%),
+    radial-gradient(circle at 50% 95%, rgba(34, 211, 238, 0.18), transparent 50%);
+  background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* Manga cel-shaded panel */
+.anime-panel {
+  @apply rounded-3xl bg-white/95 dark:bg-[#171233]/95 backdrop-blur-md border-2 border-slate-900 dark:border-fuchsia-400/40;
+  box-shadow: 5px 5px 0px rgba(15, 23, 42, 0.9);
+}
+
+.dark .anime-panel {
+  box-shadow: 0 0 0 1px rgba(232, 121, 249, 0.18), 0 10px 30px -8px rgba(168, 85, 247, 0.35);
+}
+
+/* Punchy cel-shaded action button */
+.anime-btn {
+  @apply border-2 border-slate-900 dark:border-white/25 transition-all duration-150 cursor-pointer;
+  box-shadow: 3px 3px 0px rgba(15, 23, 42, 0.92);
+}
+
+.anime-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px rgba(15, 23, 42, 0.95);
+}
+
+.anime-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px rgba(15, 23, 42, 0.95);
+}
+
+.dark .anime-btn {
+  box-shadow: 0 4px 16px -4px rgba(236, 72, 153, 0.45);
+}
+
+.dark .anime-btn:hover:not(:disabled) {
+  box-shadow: 0 6px 22px -4px rgba(236, 72, 153, 0.65);
+}
+
+/* Card 3D Flip helpers */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
