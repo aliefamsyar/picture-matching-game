@@ -8,6 +8,7 @@ import {
   getTodayDateKey,
   shuffleUnmatchedCards,
 } from '../src/utils/deck.ts'
+import { buildInviteUrl, generateRoomCode } from '../src/utils/room.ts'
 import {
   calculateAccuracy,
   calculateCompletionBonus,
@@ -240,5 +241,29 @@ describe('LocalStorage persistence and sanitization', () => {
     const cleared = resetPlayerRecords()
     assert.deepEqual(cleared, createDefaultRecords())
     assert.deepEqual(loadPlayerRecords(), createDefaultRecords())
+  })
+})
+
+describe('Room codes and multi-route invite URLs', () => {
+  it('generates valid 6-char room codes and builds route-aware invite URLs', () => {
+    const code = generateRoomCode()
+    assert.match(code, /^[A-Z2-9]{6}$/)
+
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        location: { href: 'https://shinobibrain.vercel.app/shinobimatch?foo=1#top' },
+      },
+      configurable: true,
+      writable: true,
+    })
+
+    assert.equal(
+      buildInviteUrl('ab12cd'),
+      'https://shinobibrain.vercel.app/shinobimatch?room=AB12CD',
+    )
+    assert.equal(
+      buildInviteUrl('xyz789', '/shinobi-typo'),
+      'https://shinobibrain.vercel.app/shinobi-typo?room=XYZ789',
+    )
   })
 })

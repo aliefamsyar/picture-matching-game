@@ -91,6 +91,31 @@ export function ShinobiMatchPage() {
     }
   }, [avatar, initialInviteCode])
 
+  // Handle incoming `?room=CODE` query changes even if ShinobiMatch is already mounted
+  useEffect(() => {
+    const incoming = sanitizeInviteCode(searchParams.get('room'))
+    if (!incoming) return
+    setSelectedMode('multiplayer')
+    setMultiplayerSetup((prev) =>
+      prev.roomCode === incoming && prev.subMode === 'online'
+        ? prev
+        : {
+            ...prev,
+            subMode: 'online',
+            roomCode: incoming,
+            isHost: false,
+          },
+    )
+    setView('multiplayer-lobby')
+  }, [searchParams])
+
+  // Start Solo/Daily/Lobby/Race views cleanly at top of screen
+  useEffect(() => {
+    if (view !== 'menu') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    }
+  }, [view])
+
   const handleBackToMenu = () => {
     if (searchParams.has('room')) {
       setSearchParams({}, { replace: true })

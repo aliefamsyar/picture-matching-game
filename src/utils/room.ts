@@ -7,9 +7,12 @@ export function generateRoomCode(): string {
   return code
 }
 
-export function buildInviteUrl(roomCode: string): string {
+export function buildInviteUrl(roomCode: string, pathname?: string): string {
   if (typeof window === 'undefined') return ''
   const url = new URL(window.location.href)
+  if (pathname) {
+    url.pathname = pathname
+  }
   url.search = ''
   url.hash = ''
   url.searchParams.set('room', roomCode.trim().toUpperCase())

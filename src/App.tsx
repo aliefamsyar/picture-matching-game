@@ -1,6 +1,13 @@
 import { MotionConfig } from 'framer-motion'
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useSearchParams,
+} from 'react-router-dom'
 import { JiraiyaBanner, KonohaLiveWallpaper } from './components'
 import { PlatformProvider, usePlatform } from './context/PlatformContext'
 import { HomePage } from './pages/Home'
@@ -36,11 +43,20 @@ function HomeOrLegacyInvite() {
   return <HomePage />
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [pathname])
+  return null
+}
+
 function PlatformShell() {
   const { jiraiyaState } = usePlatform()
 
   return (
     <main className="relative min-h-screen anime-bg transition-colors duration-300 overflow-x-clip">
+      <ScrollToTop />
       <KonohaLiveWallpaper />
       <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
 
