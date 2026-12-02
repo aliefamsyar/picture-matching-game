@@ -1,0 +1,26 @@
+export { createShuffledDeck, shuffleArray, shuffleUnmatchedCards } from './deck'
+export {
+  calculateAccuracy,
+  calculateCompletionBonus,
+  calculateRaceMatchPoints,
+  calculateSoloMatchPoints,
+  formatTime,
+} from './scoring'
+export {
+  playDefeatSound,
+  playFlipSound,
+  playLevelUpSound,
+  playMatchSound,
+  playMismatchSound,
+  playShuffleSound,
+  playVictorySound,
+} from './sound'
+export {
+  createDefaultRecords,
+  loadPlayerRecords,
+  loadUserPreferences,
+  recordRaceResult,
+  recordSoloWin,
+  saveUserPreferences,
+  type UserPreferences,
+} from './storage'
