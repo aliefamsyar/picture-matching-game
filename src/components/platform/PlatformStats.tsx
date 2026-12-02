@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
-import { Keyboard, Layers } from 'lucide-react'
+import { Crosshair, Keyboard, Layers } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import type { ReflexRecords } from '../../games/shinobi-reflex/types/reflex'
+import { formatReactionMs } from '../../games/shinobi-reflex/utils/reflexLogic'
 import type { TypoRecords } from '../../games/shinobi-typo/types/typo'
 import type { PlayerRecords } from '../../types/game'
 import { formatTime } from '../../utils/scoring'
@@ -8,9 +10,14 @@ import { formatTime } from '../../utils/scoring'
 interface PlatformStatsProps {
   matchRecords: PlayerRecords
   typoRecords: TypoRecords
+  reflexRecords: ReflexRecords
 }
 
-function computeShinobiRank(matchRecords: PlayerRecords, typoRecords: TypoRecords): {
+function computeShinobiRank(
+  matchRecords: PlayerRecords,
+  typoRecords: TypoRecords,
+  reflexRecords: ReflexRecords,
+): {
   title: string
   jp: string
 } {
@@ -20,19 +27,29 @@ function computeShinobiRank(matchRecords: PlayerRecords, typoRecords: TypoRecord
     matchRecords.solo.hard.gamesWon +
     matchRecords.daily.totalDailyClears +
     matchRecords.race.raceWins
-  const totalSessions = matchWins + typoRecords.racesCompleted
+  const totalSessions = matchWins + typoRecords.racesCompleted + reflexRecords.roundsCompleted
   const highSkill =
-    typoRecords.bestWpm >= 85 || matchRecords.race.raceWins >= 5 || matchRecords.bestComboStreak >= 8
+    typoRecords.bestWpm >= 85 ||
+    matchRecords.race.raceWins >= 5 ||
+    matchRecords.bestComboStreak >= 8 ||
+    reflexRecords.bestScore >= 5000
 
   if (totalSessions >= 15 && highSkill) return { title: 'HOKAGE', jp: '火影' }
-  if (totalSessions >= 10 || typoRecords.bestWpm >= 70) return { title: 'ANBU', jp: '暗部' }
-  if (totalSessions >= 6 || typoRecords.bestWpm >= 55) return { title: 'JONIN', jp: '上忍' }
-  if (totalSessions >= 3 || typoRecords.bestWpm >= 35) return { title: 'CHUNIN', jp: '中忍' }
+  if (totalSessions >= 10 || typoRecords.bestWpm >= 70 || reflexRecords.bestScore >= 3500)
+    return { title: 'ANBU', jp: '暗部' }
+  if (totalSessions >= 6 || typoRecords.bestWpm >= 55 || reflexRecords.bestScore >= 2200)
+    return { title: 'JONIN', jp: '上忍' }
+  if (totalSessions >= 3 || typoRecords.bestWpm >= 35 || reflexRecords.bestScore >= 1200)
+    return { title: 'CHUNIN', jp: '中忍' }
   if (totalSessions >= 1) return { title: 'GENIN', jp: '下忍' }
   return { title: 'ACADEMY', jp: '見習' }
 }
 
-export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps) {
+export function PlatformStats({
+  matchRecords,
+  typoRecords,
+  reflexRecords,
+}: PlatformStatsProps) {
   const bestSoloScore = Math.max(
     matchRecords.solo.easy.bestScore,
     matchRecords.solo.medium.bestScore,
@@ -47,7 +64,7 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
     return best === null ? curr : Math.min(best, curr)
   }, null)
 
-  const rank = computeShinobiRank(matchRecords, typoRecords)
+  const rank = computeShinobiRank(matchRecords, typoRecords, reflexRecords)
 
   return (
     <motion.section
@@ -103,7 +120,7 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
           </span>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-4">
+        <div className="grid lg:grid-cols-3 gap-4">
           <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400">
@@ -118,7 +135,7 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
               </Link>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1.5">
               <StatCell label="CHAKRA" value={String(bestSoloScore)} accent="text-orange-600 dark:text-orange-400" />
               <StatCell label="TIME" value={formatTime(fastestSoloTime)} accent="text-slate-950 dark:text-white" />
               <StatCell label="COMBO" value={`x${matchRecords.bestComboStreak}`} accent="text-red-600 dark:text-red-400" />
@@ -140,11 +157,33 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
               </Link>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1.5">
               <StatCell label="WPM" value={typoRecords.bestWpm > 0 ? String(typoRecords.bestWpm) : '—'} accent="text-amber-600 dark:text-amber-300" />
               <StatCell label="ACC" value={typoRecords.bestAccuracy > 0 ? `${typoRecords.bestAccuracy}%` : '—'} accent="text-emerald-600 dark:text-emerald-400" />
               <StatCell label="RACES" value={String(typoRecords.racesCompleted)} accent="text-slate-950 dark:text-white" />
-              <StatCell label="MP WINS" value={String(typoRecords.multiplayerWins)} accent="text-red-600 dark:text-red-400" />
+              <StatCell label="WINS" value={String(typoRecords.multiplayerWins)} accent="text-red-600 dark:text-red-400" />
+            </div>
+          </div>
+
+          <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600 dark:text-cyan-300">
+                <Crosshair className="h-3.5 w-3.5" />
+                SHINOBI REFLEX
+              </span>
+              <Link
+                to="/shinobi-reflex"
+                className="rounded-full bg-cyan-400/15 hover:bg-cyan-400 hover:text-slate-950 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-600 dark:text-cyan-300 transition-colors"
+              >
+                PLAY →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              <StatCell label="SCORE" value={reflexRecords.bestScore > 0 ? String(reflexRecords.bestScore) : '—'} accent="text-cyan-600 dark:text-cyan-300" />
+              <StatCell label="FAST" value={formatReactionMs(reflexRecords.fastestReactionMs)} accent="text-slate-950 dark:text-white" />
+              <StatCell label="ACC" value={reflexRecords.bestAccuracy > 0 ? `${reflexRecords.bestAccuracy}%` : '—'} accent="text-emerald-600 dark:text-emerald-400" />
+              <StatCell label="RUNS" value={String(reflexRecords.roundsCompleted)} accent="text-amber-600 dark:text-amber-300" />
             </div>
           </div>
         </div>
@@ -155,11 +194,11 @@ export function PlatformStats({ matchRecords, typoRecords }: PlatformStatsProps)
 
 function StatCell({ label, value, accent }: { label: string; value: string; accent: string }) {
   return (
-    <div className="rounded-2xl bg-white/60 dark:bg-black/25 px-2 py-2 text-center">
-      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+    <div className="rounded-2xl bg-white/60 dark:bg-black/25 px-1.5 py-2 text-center min-w-0">
+      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400 truncate">
         {label}
       </p>
-      <p className={`font-naruto text-2xl sm:text-3xl tabular-nums leading-none mt-1 ${accent}`}>
+      <p className={`font-naruto text-xl sm:text-2xl tabular-nums whitespace-nowrap leading-none mt-1 ${accent}`}>
         {value}
       </p>
     </div>

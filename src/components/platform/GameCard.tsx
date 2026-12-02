@@ -11,7 +11,7 @@ interface GameCardProps {
   tags: string[]
   ctaLabel: string
   to: string
-  accent: 'crimson' | 'gold'
+  accent: 'crimson' | 'gold' | 'cyan'
   artwork: ReactNode
   statLabel: string
   statValue: string
@@ -31,6 +31,7 @@ export function GameCard({
   statValue,
 }: GameCardProps) {
   const isCrimson = accent === 'crimson'
+  const isCyan = accent === 'cyan'
 
   // Pure CSS-variable cursor spotlight — ZERO React re-renders on mousemove
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
@@ -56,15 +57,15 @@ export function GameCard({
       >
         <defs>
           <linearGradient id={`cloudRim-${indexLabel}`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor={isCrimson ? '#f97316' : '#fbbf24'} />
-            <stop offset="50%" stopColor={isCrimson ? '#ef4444' : '#f97316'} />
-            <stop offset="100%" stopColor={isCrimson ? '#e11d48' : '#ef4444'} />
+            <stop offset="0%" stopColor={isCyan ? '#22d3ee' : isCrimson ? '#f97316' : '#fbbf24'} />
+            <stop offset="50%" stopColor={isCyan ? '#38bdf8' : isCrimson ? '#ef4444' : '#f97316'} />
+            <stop offset="100%" stopColor={isCyan ? '#818cf8' : isCrimson ? '#e11d48' : '#ef4444'} />
           </linearGradient>
         </defs>
         {/* Solid fill merging down into artwork header */}
         <path
           d="M12 52 C12 28 44 16 78 26 C98 4 154 2 186 20 C214 2 272 2 298 22 C328 6 378 14 392 34 C406 30 412 40 412 52 Z"
-          fill={isCrimson ? '#210b15' : '#1e1409'}
+          fill={isCyan ? '#0b1826' : isCrimson ? '#210b15' : '#1e1409'}
         />
         {/* Open upper curved rim stroke ONLY (no flat bottom seam!) */}
         <path
@@ -97,9 +98,11 @@ export function GameCard({
       {/* Main Sculpted Billowing Cloud Body */}
       <div
         className={`relative z-10 flex flex-col justify-between rounded-[3.2rem] border-2 border-slate-950/25 dark:border-amber-200/25 ${
-          isCrimson
-            ? 'group-hover:border-orange-500 dark:group-hover:border-red-400/70 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_22px_50px_-14px_rgba(220,38,38,0.45)]'
-            : 'group-hover:border-amber-500 dark:group-hover:border-amber-300/75 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_22px_50px_-14px_rgba(245,158,11,0.38)]'
+          isCyan
+            ? 'group-hover:border-cyan-400 dark:group-hover:border-cyan-300/75 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_22px_50px_-14px_rgba(34,211,238,0.36)]'
+            : isCrimson
+              ? 'group-hover:border-orange-500 dark:group-hover:border-red-400/70 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_22px_50px_-14px_rgba(220,38,38,0.45)]'
+              : 'group-hover:border-amber-500 dark:group-hover:border-amber-300/75 shadow-[0_22px_48px_-14px_rgba(15,23,42,0.52)] dark:shadow-[0_22px_50px_-14px_rgba(245,158,11,0.38)]'
         } bg-white/88 dark:bg-[#160e24]/86 backdrop-blur-lg overflow-hidden transition-colors duration-200`}
       >
         {/* Zero-Rerender GPU Spotlight */}
@@ -107,9 +110,11 @@ export function GameCard({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
           style={{
-            background: isCrimson
-              ? 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(239,68,68,0.16), transparent 62%)'
-              : 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(251,191,36,0.18), transparent 62%)',
+            background: isCyan
+              ? 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(34,211,238,0.18), transparent 62%)'
+              : isCrimson
+                ? 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(239,68,68,0.16), transparent 62%)'
+                : 'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(251,191,36,0.18), transparent 62%)',
           }}
         />
 
@@ -119,9 +124,11 @@ export function GameCard({
           tabIndex={-1}
           aria-hidden="true"
           className={`relative block h-42 sm:h-46 overflow-hidden ${
-            isCrimson
-              ? 'bg-gradient-to-br from-[#230b14] via-[#170a1c] to-[#0d0814]'
-              : 'bg-gradient-to-br from-[#1f1608] via-[#1a0c12] to-[#0b0a14]'
+            isCyan
+              ? 'bg-gradient-to-br from-[#081b2a] via-[#0c1426] to-[#0b0a18]'
+              : isCrimson
+                ? 'bg-gradient-to-br from-[#230b14] via-[#170a1c] to-[#0d0814]'
+                : 'bg-gradient-to-br from-[#1f1608] via-[#1a0c12] to-[#0b0a14]'
           }`}
         >
           {artwork}
@@ -148,7 +155,7 @@ export function GameCard({
             </span>
             <span
               className={`font-naruto text-xl leading-none tabular-nums ${
-                isCrimson ? 'text-orange-400' : 'text-amber-300'
+                isCyan ? 'text-cyan-300' : isCrimson ? 'text-orange-400' : 'text-amber-300'
               }`}
             >
               {statValue}
@@ -196,12 +203,14 @@ export function GameCard({
           <Link
             to={to}
             className={`w-full rounded-full border-2 border-slate-950/85 dark:border-amber-300/60 p-1.5 pl-6 flex items-center justify-between transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-orange-500 ${
-              isCrimson
-                ? 'bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 hover:brightness-110 text-white shadow-[0_10px_24px_-8px_rgba(220,38,38,0.7)]'
-                : 'bg-gradient-to-r from-amber-400 via-orange-400 to-amber-300 hover:brightness-105 text-slate-950 shadow-[0_10px_24px_-8px_rgba(245,158,11,0.65)]'
+              isCyan
+                ? 'bg-gradient-to-r from-cyan-400 via-sky-400 to-teal-300 hover:brightness-105 text-slate-950 shadow-[0_10px_24px_-8px_rgba(34,211,238,0.65)]'
+                : isCrimson
+                  ? 'bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 hover:brightness-110 text-white shadow-[0_10px_24px_-8px_rgba(220,38,38,0.7)]'
+                  : 'bg-gradient-to-r from-amber-400 via-orange-400 to-amber-300 hover:brightness-105 text-slate-950 shadow-[0_10px_24px_-8px_rgba(245,158,11,0.65)]'
             }`}
           >
-            <span className="font-naruto text-2xl tracking-widest leading-none">
+            <span className="font-naruto text-xl sm:text-2xl tracking-widest leading-none">
               {ctaLabel}
             </span>
             <span className="h-10 w-10 rounded-full bg-slate-950 text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">

@@ -1,4 +1,4 @@
-import { ArrowLeft, Keyboard, Layers, Moon, Music, Sun, VolumeX } from 'lucide-react'
+import { ArrowLeft, Crosshair, Keyboard, Layers, Moon, Music, Sun, VolumeX } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { usePlatform } from '../../context/PlatformContext'
 import { ShinobiAvatar } from '../ShinobiAvatar'
@@ -39,6 +39,11 @@ export function Navbar() {
             to="/shinobi-typo"
             label="Shinobi Typo"
             icon={<Keyboard className="h-3.5 w-3.5" />}
+          />
+          <NavItem
+            to="/shinobi-reflex"
+            label="Shinobi Reflex"
+            icon={<Crosshair className="h-3.5 w-3.5" />}
           />
         </nav>
 
@@ -85,11 +90,12 @@ export function Navbar() {
       {/* Mobile Floating Cloud Nav Strip */}
       <nav
         aria-label="Mobile platform navigation"
-        className="pointer-events-auto flex md:hidden items-center justify-center gap-1.5 max-w-xs mx-auto mt-2 rounded-full border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-[#140c20]/82 backdrop-blur-md p-1 shadow-md"
+        className="pointer-events-auto flex md:hidden items-center justify-center gap-1 max-w-sm mx-auto mt-2 rounded-full border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-[#140c20]/82 backdrop-blur-md p-1 shadow-md"
       >
         <NavItem to="/" end label="Home" compact />
-        <NavItem to="/shinobimatch" label="ShinobiMatch" compact />
-        <NavItem to="/shinobi-typo" label="Shinobi Typo" compact />
+        <NavItem to="/shinobimatch" label="Match" compact />
+        <NavItem to="/shinobi-typo" label="Typo" compact />
+        <NavItem to="/shinobi-reflex" label="Reflex" compact />
       </nav>
     </header>
   )

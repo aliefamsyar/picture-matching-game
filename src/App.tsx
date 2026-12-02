@@ -21,6 +21,10 @@ const ShinobiTypoPage = lazy(() =>
   import('./pages/ShinobiTypoPage').then((mod) => ({ default: mod.ShinobiTypoPage })),
 )
 
+const ShinobiReflexPage = lazy(() =>
+  import('./pages/ShinobiReflexPage').then((mod) => ({ default: mod.ShinobiReflexPage })),
+)
+
 function RouteLoader({ label }: { label: string }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
@@ -83,6 +87,14 @@ function PlatformShell() {
             element={
               <Suspense fallback={<RouteLoader label="Entering Shinobi Typo..." />}>
                 <ShinobiTypoPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/shinobi-reflex"
+            element={
+              <Suspense fallback={<RouteLoader label="Entering Shinobi Reflex..." />}>
+                <ShinobiReflexPage />
               </Suspense>
             }
           />

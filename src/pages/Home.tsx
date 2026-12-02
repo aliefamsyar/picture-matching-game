@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Cloud } from 'lucide-react'
+import { Cloud, Skull, Sparkles } from 'lucide-react'
 import { AnimeCardArt } from '../components/AnimeCardArt'
 import { GameCard } from '../components/platform/GameCard'
 import { Navbar } from '../components/platform/Navbar'
@@ -8,7 +8,7 @@ import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from '../components/Shi
 import { usePlatform } from '../context/PlatformContext'
 
 export function HomePage() {
-  const { avatar, records, typoRecords, selectAvatar } = usePlatform()
+  const { avatar, records, typoRecords, reflexRecords, selectAvatar } = usePlatform()
   const activeFighter = getAvatarMeta(avatar)
 
   const bestSoloScore = Math.max(
@@ -17,12 +17,13 @@ export function HomePage() {
     records.solo.hard.bestScore,
   )
   const typoBestWpm = typoRecords.bestWpm
+  const reflexBestScore = reflexRecords.bestScore
 
   return (
     <div className="min-h-screen flex flex-col relative">
       <Navbar />
 
-      <div className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-16 space-y-10 sm:space-y-12">
+      <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-16 space-y-10 sm:space-y-12">
         {/* Centered Title-Screen Hero Floating Among Konoha Clouds */}
         <section className="relative flex flex-col items-center text-center pt-1 sm:pt-3 pb-1 space-y-4">
           <motion.div
@@ -107,15 +108,15 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Two Billowing Cloud Game Cards */}
-        <section aria-label="Choose a game" className="grid md:grid-cols-2 gap-8 sm:gap-9 pt-2">
+        {/* Three Billowing Cloud Game Cards */}
+        <section aria-label="Choose a game" className="grid md:grid-cols-2 lg:grid-cols-3 gap-7 pt-2">
           <GameCard
             indexLabel="01"
             jpStamp="記憶戦"
             title="SHINOBIMATCH"
             description="Flip cards, chain combos, and beat up to 6 shinobi."
-            tags={['4×4 → 6×6', '10s Peek', '2–6P Race', 'Daily']}
-            ctaLabel="PLAY SHINOBIMATCH"
+            tags={['4×4 → 6×6', '2–6P Race', 'Leaderboard', 'Daily']}
+            ctaLabel="PLAY MATCH"
             to="/shinobimatch"
             accent="crimson"
             statLabel="BEST"
@@ -129,17 +130,35 @@ export function HomePage() {
             title="SHINOBI TYPO"
             description="Sprint at top WPM and sabotage rivals with 4 Jutsu skills."
             tags={['50 Scrolls', '2–6P Live', '4 Skills', 'Live WPM']}
-            ctaLabel="PLAY SHINOBI TYPO"
+            ctaLabel="PLAY TYPO"
             to="/shinobi-typo"
             accent="gold"
             statLabel="BEST WPM"
             statValue={typoBestWpm > 0 ? `${typoBestWpm}` : 'NEW'}
             artwork={<ShinobiTypoArtwork />}
           />
+
+          <GameCard
+            indexLabel="03"
+            jpStamp="反応戦"
+            title="SHINOBI REFLEX"
+            description="Strike targets in milliseconds, grab chakra orbs, dodge decoys."
+            tags={['30s Blitz', '2–6P Duel', '2 Skills', 'Leaderboard']}
+            ctaLabel="PLAY REFLEX"
+            to="/shinobi-reflex"
+            accent="cyan"
+            statLabel="BEST"
+            statValue={reflexBestScore > 0 ? String(reflexBestScore) : 'NEW'}
+            artwork={<ShinobiReflexArtwork />}
+          />
         </section>
 
         {/* Billowing Cloud Combined Stats */}
-        <PlatformStats matchRecords={records} typoRecords={typoRecords} />
+        <PlatformStats
+          matchRecords={records}
+          typoRecords={typoRecords}
+          reflexRecords={reflexRecords}
+        />
       </div>
     </div>
   )
@@ -197,6 +216,31 @@ function ShinobiTypoArtwork() {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function ShinobiReflexArtwork() {
+  return (
+    <div className="relative h-full w-full flex items-center justify-center overflow-hidden select-none pb-4">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(circle_at_55%_45%,rgba(34,211,238,0.34),transparent_62%)]"
+      />
+      <div className="relative flex items-center gap-5 translate-y-2">
+        {/* Kunai Bullseye Target */}
+        <div className="relative h-16 w-16 rounded-full border-4 border-orange-400/90 bg-gradient-to-br from-orange-500 to-red-600 shadow-[0_0_22px_rgba(249,115,22,0.75)] flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <span className="h-4 w-4 rounded-full bg-amber-200 border-2 border-slate-950" />
+        </div>
+        {/* Golden Chakra Orb */}
+        <div className="relative -translate-y-4 h-13 w-13 rounded-full border-2 border-cyan-100 bg-gradient-to-br from-cyan-300 via-sky-500 to-amber-300 shadow-[0_0_26px_rgba(56,189,248,0.9)] flex items-center justify-center group-hover:-translate-y-6 transition-transform duration-300">
+          <Sparkles className="h-5 w-5 text-slate-950" />
+        </div>
+        {/* Shadow Decoy Bomb */}
+        <div className="relative translate-y-2 h-13 w-13 rounded-full border-2 border-purple-300 bg-gradient-to-br from-purple-900 to-slate-950 shadow-[0_0_16px_rgba(168,85,247,0.65)] flex items-center justify-center opacity-85">
+          <Skull className="h-5 w-5 text-purple-200" />
+        </div>
       </div>
     </div>
   )
