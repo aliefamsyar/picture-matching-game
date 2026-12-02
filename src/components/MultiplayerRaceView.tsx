@@ -39,6 +39,7 @@ import {
   playTauntPopSound,
   playVictorySound,
 } from '../utils/sound'
+import type { MatchLeaderboardCategory } from '../utils/matchLeaderboard'
 import { recordBestCombo, recordRaceResult } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
@@ -64,6 +65,7 @@ interface MultiplayerRaceViewProps {
   onRecordsUpdate: (records: PlayerRecords) => void
   onSwitchToAi: () => void
   onBackToMenu: () => void
+  onOpenLeaderboard: (category: MatchLeaderboardCategory) => void
   onToggleTheme: () => void
   onToggleMute: () => void
   onToggleBgm: () => void
@@ -78,6 +80,7 @@ export function MultiplayerRaceView({
   onRecordsUpdate,
   onSwitchToAi,
   onBackToMenu,
+  onOpenLeaderboard,
   onToggleTheme,
   onToggleMute,
   onToggleBgm,
@@ -1246,6 +1249,20 @@ export function MultiplayerRaceView({
         primaryLabel="Rematch (Stage 1)"
         onPrimaryAction={handleRestartRace}
         onBackToMenu={onBackToMenu}
+        leaderboardPayload={
+          didPlayerOneWin || setup.subMode === 'local-split'
+            ? {
+                category: 'race',
+                defaultName: winnerName ?? playerOneState.name,
+                avatar: winnerAvatar,
+                score: Math.max(playerOneState.score, 100),
+                elapsedSeconds: Math.max(3, timer.elapsedSeconds),
+                accuracy: Math.max(1, p1Accuracy),
+                moves: Math.max(44, playerOneState.moves),
+              }
+            : null
+        }
+        onOpenLeaderboard={onOpenLeaderboard}
       />
     </div>
   )

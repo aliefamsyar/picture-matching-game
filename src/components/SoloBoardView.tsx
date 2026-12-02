@@ -28,6 +28,7 @@ import {
   playShuffleSound,
   playVictorySound,
 } from '../utils/sound'
+import type { MatchLeaderboardCategory } from '../utils/matchLeaderboard'
 import { recordBestCombo, recordDailyWin, recordSoloWin } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
@@ -52,6 +53,7 @@ interface SoloBoardViewProps {
   onSelectDifficulty: (difficulty: Difficulty) => void
   onRecordsUpdate: (records: PlayerRecords) => void
   onBackToMenu: () => void
+  onOpenLeaderboard: (category: MatchLeaderboardCategory) => void
   onToggleTheme: () => void
   onToggleMute: () => void
   onToggleBgm: () => void
@@ -69,6 +71,7 @@ export function SoloBoardView({
   onSelectDifficulty,
   onRecordsUpdate,
   onBackToMenu,
+  onOpenLeaderboard,
   onToggleTheme,
   onToggleMute,
   onToggleBgm,
@@ -438,6 +441,17 @@ export function SoloBoardView({
         primaryLabel={isDaily ? 'Replay Daily' : 'Play Again'}
         onPrimaryAction={handleRestart}
         onBackToMenu={onBackToMenu}
+        leaderboardPayload={{
+          category: isDaily ? 'daily' : effectiveDifficulty,
+          dateKey: isDaily ? todayKey : null,
+          defaultName: avatarName,
+          avatar,
+          score,
+          elapsedSeconds: Math.max(3, timer.elapsedSeconds),
+          accuracy,
+          moves: Math.max(config.pairs, board.moves),
+        }}
+        onOpenLeaderboard={onOpenLeaderboard}
       />
     </div>
   )

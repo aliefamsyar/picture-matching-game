@@ -1,7 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Crown, Home, RotateCcw, Share2, Sparkles, Star } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Crown, Home, RotateCcw, Send, Share2, Sparkles, Star, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { ShinobiAvatarId } from '../types/game'
+import {
+  loadShinobiCallsign,
+  submitMatchLeaderboardScore,
+  type MatchLeaderboardCategory,
+  type SubmitMatchScorePayload,
+} from '../utils/matchLeaderboard'
 import { ShinobiAvatar } from './ShinobiAvatar'
 
 interface VictoryModalProps {
@@ -17,6 +23,8 @@ interface VictoryModalProps {
   newRecordBadge?: string | null
   avatar?: ShinobiAvatarId
   shareText?: string | null
+  leaderboardPayload?: Omit<SubmitMatchScorePayload, 'playerName'> & { defaultName: string } | null
+  onOpenLeaderboard?: (category: MatchLeaderboardCategory) => void
 }
 
 const CELEBRATION_LEAVES = [
@@ -43,8 +51,41 @@ export function VictoryModal({
   newRecordBadge = null,
   avatar,
   shareText = null,
+  leaderboardPayload = null,
+  onOpenLeaderboard,
 }: VictoryModalProps) {
   const [copiedShare, setCopiedShare] = useState(false)
+  const [callsign, setCallsign] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [postedRank, setPostedRank] = useState<number | null>(null)
+  const [didPost, setDidPost] = useState(false)
+
+  useEffect(() => {
+    if (open && leaderboardPayload) {
+      setCallsign(loadShinobiCallsign(leaderboardPayload.defaultName))
+      setSubmitting(false)
+      setPostedRank(null)
+      setDidPost(false)
+    }
+  }, [open, leaderboardPayload])
+
+  const handleSubmitLeaderboard = async () => {
+    if (!leaderboardPayload || submitting || didPost) return
+    setSubmitting(true)
+    const res = await submitMatchLeaderboardScore({
+      category: leaderboardPayload.category,
+      dateKey: leaderboardPayload.dateKey,
+      playerName: callsign.trim() || leaderboardPayload.defaultName,
+      avatar: leaderboardPayload.avatar,
+      score: leaderboardPayload.score,
+      elapsedSeconds: leaderboardPayload.elapsedSeconds,
+      accuracy: leaderboardPayload.accuracy,
+      moves: leaderboardPayload.moves,
+    })
+    setSubmitting(false)
+    setDidPost(res.ok)
+    setPostedRank(res.rank)
+  }
 
   const handleCopyShare = async () => {
     if (!shareText) return
@@ -152,6 +193,54 @@ export function VictoryModal({
                 </div>
               ))}
             </div>
+
+            {leaderboardPayload && !isDefeat && (
+              <div className="rounded-2xl border-2 border-amber-400/70 dark:border-amber-400/45 bg-amber-100/75 dark:bg-amber-500/10 p-3 space-y-2 text-left">
+                {didPost ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-black uppercase text-amber-800 dark:text-amber-300">
+                      <Trophy className="h-4 w-4 text-amber-500" />
+                      {postedRank ? `RANK #${postedRank} POSTED!` : 'SCORE POSTED!'}
+                    </span>
+                    {onOpenLeaderboard && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenLeaderboard(leaderboardPayload.category)}
+                        className="rounded-xl border-2 border-slate-950 bg-amber-400 hover:bg-orange-400 text-slate-950 px-3 py-1 font-mono text-[11px] font-black uppercase cursor-pointer"
+                      >
+                        LEADERBOARD →
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void handleSubmitLeaderboard()
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={callsign}
+                      onChange={(e) => setCallsign(e.target.value)}
+                      maxLength={16}
+                      placeholder="Shinobi name"
+                      aria-label="Leaderboard nickname"
+                      className="min-w-0 flex-1 rounded-xl border-2 border-slate-900/25 dark:border-white/20 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-orange-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="anime-btn shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-amber-400 text-slate-950 font-black px-3.5 py-1.5 text-xs uppercase disabled:opacity-60"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{submitting ? '...' : 'POST'}</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
 
             {shareText && (
               <button

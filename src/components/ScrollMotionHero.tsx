@@ -1,5 +1,5 @@
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { ChevronDown, Flame, Music, Moon, Play, Sun, Swords, Volume2 } from 'lucide-react'
+import { ChevronDown, Flame, Music, Moon, Play, Sun, Swords, Trophy, Volume2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { AnimeCardArt } from './AnimeCardArt'
 
@@ -11,6 +11,7 @@ interface ScrollMotionHeroProps {
   onJiraiyaYoow: () => void
   onQuickPlaySolo: () => void
   onQuickPlayOnline: () => void
+  onOpenLeaderboard: () => void
   onScrollToArena: () => void
 }
 
@@ -22,6 +23,7 @@ export function ScrollMotionHero({
   onJiraiyaYoow,
   onQuickPlaySolo,
   onQuickPlayOnline,
+  onOpenLeaderboard,
   onScrollToArena,
 }: ScrollMotionHeroProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -374,6 +376,15 @@ export function ScrollMotionHero({
             >
               <Swords className="h-5 w-5" />
               <span>4-Level Online Duel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenLeaderboard}
+              className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-white/90 dark:bg-[#191122]/90 px-5 py-3.5 text-sm sm:text-base font-black text-slate-950 dark:text-amber-300 uppercase tracking-wider"
+            >
+              <Trophy className="h-5 w-5 text-amber-500" />
+              <span>Leaderboard</span>
             </button>
           </div>
         </motion.div>

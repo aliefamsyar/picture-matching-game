@@ -8,7 +8,7 @@ import {
   SplitSquareHorizontal,
   Trash2,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_CONFIGS, MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
 import type {
   Difficulty,
@@ -18,8 +18,10 @@ import type {
   ShinobiAvatarId,
 } from '../types/game'
 import { getTodayDateKey } from '../utils/deck'
+import type { MatchLeaderboardCategory } from '../utils/matchLeaderboard'
 import { formatTime } from '../utils/scoring'
 import { KineticMarquee } from './KineticMarquee'
+import { MatchLeaderboard } from './MatchLeaderboard'
 import { ScrollMotionHero } from './ScrollMotionHero'
 import { ScrollShowcaseSection } from './ScrollShowcaseSection'
 import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from './ShinobiAvatar'
@@ -32,6 +34,9 @@ interface MainMenuProps {
   records: PlayerRecords
   isDark: boolean
   isBgmOn: boolean
+  showLeaderboard: boolean
+  leaderboardCategory: MatchLeaderboardCategory
+  leaderboardJumpNonce: number
   onSelectMode: (mode: GameMode) => void
   onSelectDifficulty: (difficulty: Difficulty) => void
   onSelectSubMode: (subMode: MultiplayerSubMode) => void
@@ -42,6 +47,8 @@ interface MainMenuProps {
   onStartSolo: () => void
   onStartDaily: () => void
   onOpenMultiplayerLobby: () => void
+  onToggleLeaderboardTab: (open: boolean) => void
+  onLaunchLeaderboardCategory: (category: MatchLeaderboardCategory) => void
   onResetRecords: () => void
 }
 
@@ -98,6 +105,9 @@ export function MainMenu({
   records,
   isDark,
   isBgmOn,
+  showLeaderboard,
+  leaderboardCategory,
+  leaderboardJumpNonce,
   onSelectMode,
   onSelectDifficulty,
   onSelectSubMode,
@@ -108,10 +118,20 @@ export function MainMenu({
   onStartSolo,
   onStartDaily,
   onOpenMultiplayerLobby,
+  onToggleLeaderboardTab,
+  onLaunchLeaderboardCategory,
   onResetRecords,
 }: MainMenuProps) {
   const arenaRef = useRef<HTMLDivElement | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+
+  useEffect(() => {
+    if (leaderboardJumpNonce > 0) {
+      window.setTimeout(() => {
+        arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 60)
+    }
+  }, [leaderboardJumpNonce])
   const { scrollYProgress } = useScroll()
   const topProgressScale = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -151,6 +171,10 @@ export function MainMenu({
           onSelectSubMode('online')
           onOpenMultiplayerLobby()
         }}
+        onOpenLeaderboard={() => {
+          onToggleLeaderboardTab(true)
+          scrollToArena()
+        }}
         onScrollToArena={scrollToArena}
       />
 
@@ -180,15 +204,18 @@ export function MainMenu({
           <div
             role="tablist"
             aria-label="Game Mode"
-            className="flex items-center gap-7 sm:gap-9 border-t md:border-t-0 border-slate-900/15 dark:border-white/10 pt-3 md:pt-0"
+            className="flex flex-wrap items-center gap-6 sm:gap-8 border-t md:border-t-0 border-slate-900/15 dark:border-white/10 pt-3 md:pt-0"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={selectedMode === 'solo'}
-              onClick={() => onSelectMode('solo')}
+              aria-selected={!showLeaderboard && selectedMode === 'solo'}
+              onClick={() => {
+                onToggleLeaderboardTab(false)
+                onSelectMode('solo')
+              }}
               className={`relative pb-2.5 text-left transition-colors cursor-pointer ${
-                selectedMode === 'solo'
+                !showLeaderboard && selectedMode === 'solo'
                   ? 'text-slate-950 dark:text-white'
                   : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
@@ -199,7 +226,7 @@ export function MainMenu({
               <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
                 SOLO MISSION
               </span>
-              {selectedMode === 'solo' && (
+              {!showLeaderboard && selectedMode === 'solo' && (
                 <motion.span
                   layoutId="mission-mode-underline"
                   className="absolute left-0 right-0 -bottom-[2px] h-1 bg-orange-500"
@@ -210,10 +237,13 @@ export function MainMenu({
             <button
               type="button"
               role="tab"
-              aria-selected={selectedMode === 'multiplayer'}
-              onClick={() => onSelectMode('multiplayer')}
+              aria-selected={!showLeaderboard && selectedMode === 'multiplayer'}
+              onClick={() => {
+                onToggleLeaderboardTab(false)
+                onSelectMode('multiplayer')
+              }}
               className={`relative pb-2.5 text-left transition-colors cursor-pointer ${
-                selectedMode === 'multiplayer'
+                !showLeaderboard && selectedMode === 'multiplayer'
                   ? 'text-slate-950 dark:text-white'
                   : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
@@ -224,17 +254,48 @@ export function MainMenu({
               <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
                 4-LEVEL RACE
               </span>
-              {selectedMode === 'multiplayer' && (
+              {!showLeaderboard && selectedMode === 'multiplayer' && (
                 <motion.span
                   layoutId="mission-mode-underline"
                   className="absolute left-0 right-0 -bottom-[2px] h-1 bg-red-600"
                 />
               )}
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={showLeaderboard}
+              onClick={() => onToggleLeaderboardTab(true)}
+              className={`relative pb-2.5 text-left transition-colors cursor-pointer ${
+                showLeaderboard
+                  ? 'text-slate-950 dark:text-white'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-amber-500">
+                03
+              </span>
+              <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
+                LEADERBOARD
+              </span>
+              {showLeaderboard && (
+                <motion.span
+                  layoutId="mission-mode-underline"
+                  className="absolute left-0 right-0 -bottom-[2px] h-1 bg-amber-400"
+                />
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Asymmetric Split Stage: Fighter Dossier (5) | Mission Rows & Launch (7) */}
+        {showLeaderboard ? (
+          <MatchLeaderboard
+            initialCategory={leaderboardCategory}
+            onLaunchCategory={onLaunchLeaderboardCategory}
+          />
+        ) : (
+        /* Asymmetric Split Stage: Fighter Dossier (5) | Mission Rows & Launch (7) */
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-0 pt-8">
           {/* LEFT: Fighter Dossier + Roster Strip + Inline Telemetry Ledger */}
           <div className="lg:col-span-5 lg:pr-10 lg:border-r border-slate-900/15 dark:border-white/12 flex flex-col justify-between gap-8">
@@ -650,6 +711,7 @@ export function MainMenu({
             </button>
           </div>
         </div>
+        )}
 
         {/* Bottom Full-Width Daily Contract Strip (Newspaper Bounty Ribbon) */}
         <div className="mt-12 border-t-2 border-b-2 border-slate-900 dark:border-white/15 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

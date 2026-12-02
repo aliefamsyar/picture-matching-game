@@ -10,6 +10,7 @@ import type {
   ScreenView,
   ShinobiAvatarId,
 } from '../types/game'
+import type { MatchLeaderboardCategory } from '../utils/matchLeaderboard'
 import { generateRoomCode } from '../utils/room'
 
 const SoloBoardView = lazy(() =>
@@ -70,6 +71,10 @@ export function ShinobiMatchPage() {
     initialInviteCode ? 'multiplayer' : 'solo',
   )
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy')
+  const [showLeaderboard, setShowLeaderboard] = useState(false)
+  const [leaderboardCategory, setLeaderboardCategory] =
+    useState<MatchLeaderboardCategory>('easy')
+  const [leaderboardJumpNonce, setLeaderboardJumpNonce] = useState(0)
 
   const [multiplayerSetup, setMultiplayerSetup] = useState<MultiplayerSetup>(() => ({
     subMode: 'online',
@@ -132,6 +137,32 @@ export function ShinobiMatchPage() {
     setMultiplayerSetup((prev) => ({ ...prev, subMode: 'ai-rival' }))
   }
 
+  const handleOpenLeaderboard = (category: MatchLeaderboardCategory) => {
+    if (searchParams.has('room')) {
+      setSearchParams({}, { replace: true })
+    }
+    setLeaderboardCategory(category)
+    setShowLeaderboard(true)
+    setLeaderboardJumpNonce((n) => n + 1)
+    setView('menu')
+  }
+
+  const handleLaunchLeaderboardCategory = (category: MatchLeaderboardCategory) => {
+    setShowLeaderboard(false)
+    if (category === 'daily') {
+      setView('daily')
+      return
+    }
+    if (category === 'race') {
+      setSelectedMode('multiplayer')
+      setView('multiplayer-lobby')
+      return
+    }
+    setSelectedMode('solo')
+    setSelectedDifficulty(category)
+    setView('solo')
+  }
+
   return (
     <>
       {/* Non-intrusive Floating Return Pill — keeps ShinobiMatch 100% pixel-identical */}
@@ -153,6 +184,9 @@ export function ShinobiMatchPage() {
           records={records}
           isDark={isDark}
           isBgmOn={isBgmOn}
+          showLeaderboard={showLeaderboard}
+          leaderboardCategory={leaderboardCategory}
+          leaderboardJumpNonce={leaderboardJumpNonce}
           onSelectMode={setSelectedMode}
           onSelectDifficulty={setSelectedDifficulty}
           onSelectSubMode={(subMode) =>
@@ -165,6 +199,8 @@ export function ShinobiMatchPage() {
           onStartSolo={() => setView('solo')}
           onStartDaily={() => setView('daily')}
           onOpenMultiplayerLobby={() => setView('multiplayer-lobby')}
+          onToggleLeaderboardTab={setShowLeaderboard}
+          onLaunchLeaderboardCategory={handleLaunchLeaderboardCategory}
           onResetRecords={resetRecords}
         />
       )}
@@ -182,6 +218,7 @@ export function ShinobiMatchPage() {
             onSelectDifficulty={setSelectedDifficulty}
             onRecordsUpdate={setRecords}
             onBackToMenu={handleBackToMenu}
+            onOpenLeaderboard={handleOpenLeaderboard}
             onToggleTheme={toggleTheme}
             onToggleMute={toggleMute}
             onToggleBgm={toggleBgm}
@@ -211,6 +248,7 @@ export function ShinobiMatchPage() {
             onRecordsUpdate={setRecords}
             onSwitchToAi={handleSwitchToAi}
             onBackToMenu={handleBackToMenu}
+            onOpenLeaderboard={handleOpenLeaderboard}
             onToggleTheme={toggleTheme}
             onToggleMute={toggleMute}
             onToggleBgm={toggleBgm}
