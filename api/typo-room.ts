@@ -59,15 +59,21 @@ interface PlayerProgress extends VersionedRecord {
   finishedAt: number | null
 }
 
+type TypoSkillId = 'blind' | 'tsukuyomi' | 'freeze' | 'clone'
+
 interface PlayerSkillState extends VersionedRecord {
   uses: number
   cooldownUntil: number
 }
 
-interface PlayerBlindEffect extends VersionedRecord {
-  byId: string
-  byName: string
-  until: number
+interface PlayerEffects extends VersionedRecord {
+  blindUntil: number
+  blindBy: string | null
+  tsukuyomiUntil: number
+  tsukuyomiBy: string | null
+  freezeUntil: number
+  freezeBy: string | null
+  shieldUntil: number
 }
 
 interface HeartbeatRecord extends VersionedRecord {
@@ -90,6 +96,11 @@ export interface TypoRoomPlayerSnapshot {
   finishTimeSeconds: number | null
   blindedUntil: number | null
   blindedBy: string | null
+  tsukuyomiUntil: number | null
+  tsukuyomiBy: string | null
+  frozenUntil: number | null
+  frozenBy: string | null
+  shieldUntil: number | null
   skillCharges: number
   skillCooldownUntil: number | null
 }
@@ -122,11 +133,16 @@ const SLOT_INDICES = [0, 1, 2, 3, 4, 5] as const
 const MIN_PLAYERS_TO_START = 2
 const COUNTDOWN_MS = 3500
 const BLIND_DURATION_MS = 2000
+const TSUKUYOMI_DURATION_MS = 2500
+const FREEZE_DURATION_MS = 1500
+const SHIELD_DURATION_MS = 3000
+const CLONE_BONUS_CHARS = 10
 const SKILL_COOLDOWN_MS = 5000
-const MAX_SKILL_USES = 2
+const MAX_SKILL_USES = 3
 const ROOM_TTL_SECONDS = 1800
 const HEARTBEAT_TTL_SECONDS = 12
-const BLIND_TTL_SECONDS = 15
+const EFFECT_TTL_SECONDS = 20
+const VALID_SKILLS = new Set<TypoSkillId>(['blind', 'tsukuyomi', 'freeze', 'clone'])
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate',
 }
@@ -334,8 +350,21 @@ function skillKey(code: string, round: number, playerId: string): string {
   return `typo:${code}:skill:${round}:${playerId}`
 }
 
-function blindKey(code: string, round: number, playerId: string): string {
-  return `typo:${code}:blind:${round}:${playerId}`
+function effectKey(code: string, round: number, playerId: string): string {
+  return `typo:${code}:fx:${round}:${playerId}`
+}
+
+function emptyEffects(ts: number): PlayerEffects {
+  return {
+    _ts: ts,
+    blindUntil: 0,
+    blindBy: null,
+    tsukuyomiUntil: 0,
+    tsukuyomiBy: null,
+    freezeUntil: 0,
+    freezeBy: null,
+    shieldUntil: 0,
+  }
 }
 
 function heartbeatKey(code: string, playerId: string): string {
@@ -357,7 +386,7 @@ function emptyProgress(ts: number): PlayerProgress {
 }
 
 function computeAvailableCharges(progress: number, uses: number): number {
-  const earned = progress >= 50 ? 2 : 1
+  const earned = progress >= 75 ? 3 : progress >= 40 ? 2 : 1
   return Math.max(0, Math.min(MAX_SKILL_USES, earned - uses))
 }
 
@@ -451,7 +480,7 @@ async function buildSnapshot(
   const activeSlots = getActiveSlots(slots)
   const hostId = deriveHostId(activeSlots)
 
-  const [progresses, heartbeats, skills, blinds] = await Promise.all([
+  const [progresses, heartbeats, skills, effects] = await Promise.all([
     Promise.all(
       activeSlots.map(({ slot }) =>
         cacheGet<PlayerProgress>(progressKey(meta.code, meta.round, slot.id)),
@@ -467,7 +496,7 @@ async function buildSnapshot(
     ),
     Promise.all(
       activeSlots.map(({ slot }) =>
-        cacheGet<PlayerBlindEffect>(blindKey(meta.code, meta.round, slot.id)),
+        cacheGet<PlayerEffects>(effectKey(meta.code, meta.round, slot.id)),
       ),
     ),
   ])
@@ -500,7 +529,7 @@ async function buildSnapshot(
     const prog = progresses[i] ?? emptyProgress(now)
     const hb = heartbeats[i]
     const sk = skills[i]
-    const bl = blinds[i]
+    const fx = effects[i]
     const online = Boolean(hb && now - hb.at < HEARTBEAT_TTL_SECONDS * 1000)
     const rank = rankById.get(slot.id) ?? null
 
@@ -511,7 +540,10 @@ async function buildSnapshot(
       }
     }
 
-    const activeBlind = bl && bl.until > now && !prog.finished ? bl : null
+    const blindActive = fx && fx.blindUntil > now && !prog.finished
+    const tsukuyomiActive = fx && fx.tsukuyomiUntil > now && !prog.finished
+    const freezeActive = fx && fx.freezeUntil > now && !prog.finished
+    const shieldActive = fx && fx.shieldUntil > now && !prog.finished
     const activeCooldown = sk && sk.cooldownUntil > now ? sk.cooldownUntil : null
     const charges = computeAvailableCharges(prog.progress, sk?.uses ?? 0)
 
@@ -529,8 +561,13 @@ async function buildSnapshot(
       finished: prog.finished,
       rank,
       finishTimeSeconds: prog.finishTimeSeconds,
-      blindedUntil: activeBlind ? activeBlind.until : null,
-      blindedBy: activeBlind ? activeBlind.byName : null,
+      blindedUntil: blindActive ? fx.blindUntil : null,
+      blindedBy: blindActive ? fx.blindBy : null,
+      tsukuyomiUntil: tsukuyomiActive ? fx.tsukuyomiUntil : null,
+      tsukuyomiBy: tsukuyomiActive ? fx.tsukuyomiBy : null,
+      frozenUntil: freezeActive ? fx.freezeUntil : null,
+      frozenBy: freezeActive ? fx.freezeBy : null,
+      shieldUntil: shieldActive ? fx.shieldUntil : null,
       skillCharges: charges,
       skillCooldownUntil: activeCooldown,
     })
@@ -927,7 +964,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
-    // ==================== CAST SKILL: 2-SECOND SMOKE BLIND JUTSU ====================
+    // ==================== CAST SKILL: BLIND / TSUKUYOMI / FREEZE / CLONE ====================
     if (action === 'skill') {
       if (meta.status !== 'active' || meta.raceStartAt === null || now + 150 < meta.raceStartAt) {
         return Response.json(
@@ -935,6 +972,15 @@ export async function POST(request: Request): Promise<Response> {
           { status: 409, headers: NO_STORE_HEADERS },
         )
       }
+
+      const rawSkill = typeof body.skill === 'string' ? body.skill.trim().toLowerCase() : 'blind'
+      if (!VALID_SKILLS.has(rawSkill as TypoSkillId)) {
+        return Response.json(
+          { error: 'Unknown shinobi skill.' },
+          { status: 400, headers: NO_STORE_HEADERS },
+        )
+      }
+      const skill = rawSkill as TypoSkillId
 
       const [myProg, mySkill] = await Promise.all([
         cacheGet<PlayerProgress>(progressKey(code, meta.round, playerId)),
@@ -952,18 +998,60 @@ export async function POST(request: Request): Promise<Response> {
       const charges = computeAvailableCharges(myProg?.progress ?? 0, currentUses)
       if (charges <= 0) {
         return Response.json(
-          { error: 'No Smoke Blind charges left! Reach 50% progress for a bonus charge.' },
+          { error: 'No Jutsu charges left! Reach 40% or 75% progress for bonus charges.' },
           { status: 409, headers: NO_STORE_HEADERS },
         )
       }
 
       if (mySkill && mySkill.cooldownUntil > now) {
         return Response.json(
-          { error: 'Smoke Blind Jutsu is cooling down.' },
+          { error: 'Jutsu is cooling down.' },
           { status: 429, headers: NO_STORE_HEADERS },
         )
       }
 
+      const nextSkill: PlayerSkillState = {
+        _ts: now,
+        uses: currentUses + 1,
+        cooldownUntil: now + SKILL_COOLDOWN_MS,
+      }
+
+      // Self-buff: Shadow Clone Boost (+10 chars helper + 3s Chakra Shield that blocks enemy skills!)
+      if (skill === 'clone') {
+        const prevSelfFx =
+          (await cacheGet<PlayerEffects>(effectKey(code, meta.round, playerId))) ??
+          emptyEffects(now)
+        const nextSelfFx: PlayerEffects = {
+          ...prevSelfFx,
+          _ts: now,
+          shieldUntil: now + SHIELD_DURATION_MS,
+          // Casting Shadow Clone also cleanses active smoke/tsukuyomi/freeze on self!
+          blindUntil: 0,
+          blindBy: null,
+          tsukuyomiUntil: 0,
+          tsukuyomiBy: null,
+          freezeUntil: 0,
+          freezeBy: null,
+        }
+
+        await Promise.all([
+          cacheSet(skillKey(code, meta.round, playerId), nextSkill),
+          cacheSet(effectKey(code, meta.round, playerId), nextSelfFx, EFFECT_TTL_SECONDS),
+        ])
+
+        const room = await buildSnapshot(meta, slots)
+        return Response.json(
+          {
+            room,
+            skill: 'clone',
+            cloneBonusChars: CLONE_BONUS_CHARS,
+            shieldDurationMs: SHIELD_DURATION_MS,
+          },
+          { status: 200, headers: NO_STORE_HEADERS },
+        )
+      }
+
+      // Offensive Jutsu (blind 2.0s | tsukuyomi 2.5s | freeze 1.5s) — blocked by rival Chakra Shield!
       const targetId = typeof body.targetId === 'string' ? sanitizePlayerId(body.targetId) : ''
       const rivals = activeSlots.filter(({ slot }) => {
         if (slot.id === playerId) return false
@@ -971,32 +1059,54 @@ export async function POST(request: Request): Promise<Response> {
         return true
       })
 
-      const blindUntil = now + BLIND_DURATION_MS
-      const nextSkill: PlayerSkillState = {
-        _ts: now,
-        uses: currentUses + 1,
-        cooldownUntil: now + SKILL_COOLDOWN_MS,
-      }
+      const rivalFxList = await Promise.all(
+        rivals.map(({ slot }) => cacheGet<PlayerEffects>(effectKey(code, meta.round, slot.id))),
+      )
 
-      await Promise.all([
+      let hitCount = 0
+      let blockedCount = 0
+      const durationMs =
+        skill === 'blind'
+          ? BLIND_DURATION_MS
+          : skill === 'tsukuyomi'
+            ? TSUKUYOMI_DURATION_MS
+            : FREEZE_DURATION_MS
+
+      const writes: Promise<void>[] = [
         cacheSet(skillKey(code, meta.round, playerId), nextSkill),
-        ...rivals.map(({ slot }) =>
-          cacheSet<PlayerBlindEffect>(
-            blindKey(code, meta.round, slot.id),
-            {
-              _ts: now,
-              byId: playerId,
-              byName: myEntry.slot.name,
-              until: blindUntil,
-            },
-            BLIND_TTL_SECONDS,
-          ),
-        ),
-      ])
+      ]
+
+      rivals.forEach(({ slot }, idx) => {
+        const cur = rivalFxList[idx] ?? emptyEffects(now)
+        if (cur.shieldUntil > now) {
+          blockedCount += 1
+          return
+        }
+        hitCount += 1
+        const nextFx: PlayerEffects = {
+          ...cur,
+          _ts: now,
+          ...(skill === 'blind'
+            ? { blindUntil: now + BLIND_DURATION_MS, blindBy: myEntry.slot.name }
+            : skill === 'tsukuyomi'
+              ? { tsukuyomiUntil: now + TSUKUYOMI_DURATION_MS, tsukuyomiBy: myEntry.slot.name }
+              : { freezeUntil: now + FREEZE_DURATION_MS, freezeBy: myEntry.slot.name }),
+        }
+        writes.push(cacheSet(effectKey(code, meta.round, slot.id), nextFx, EFFECT_TTL_SECONDS))
+      })
+
+      await Promise.all(writes)
 
       const room = await buildSnapshot(meta, slots)
       return Response.json(
-        { room, blindedCount: rivals.length, blindDurationMs: BLIND_DURATION_MS },
+        {
+          room,
+          skill,
+          affectedCount: hitCount,
+          blockedCount,
+          durationMs,
+          blindDurationMs: skill === 'blind' ? BLIND_DURATION_MS : undefined,
+        },
         { status: 200, headers: NO_STORE_HEADERS },
       )
     }

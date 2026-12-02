@@ -68,8 +68,8 @@ const ARENA_ROWS: {
     id: 'online',
     code: '01',
     title: 'ONLINE ROOM',
-    tag: '2 DEVICES',
-    summary: '1-tap invite link · live Jutsus & quick-taunts',
+    tag: '2–6 PLAYERS',
+    summary: '1-tap invite link · up to 6 shinobi · live Jutsus & taunts',
     icon: Globe,
   },
   {

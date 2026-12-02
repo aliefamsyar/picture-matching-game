@@ -157,14 +157,22 @@ export interface OnlineRoomEvent {
   createdAt: number
 }
 
+export interface OnlineRoomPlayerState extends PlayerRaceState {
+  isHost: boolean
+  online: boolean
+  rank: number | null
+}
+
 export interface OnlineRoomSnapshot {
   code: string
   status: 'waiting' | 'connected' | 'racing' | 'finished'
   round: number
+  maxPlayers?: number
   winnerName: string | null
   host: PlayerRaceState
   guest: PlayerRaceState | null
   hostOnline: boolean
   guestOnline: boolean
+  players?: OnlineRoomPlayerState[]
   lastEvent: OnlineRoomEvent | null
 }

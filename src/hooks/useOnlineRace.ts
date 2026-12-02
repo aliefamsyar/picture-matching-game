@@ -4,6 +4,7 @@ import type {
   JutsuType,
   MultiplayerLevel,
   OnlineConnectionStatus,
+  OnlineRoomPlayerState,
   OnlineRoomSnapshot,
   PlayerRaceState,
   ShinobiAvatarId,
@@ -58,6 +59,8 @@ export function useOnlineRace({
   const [status, setStatus] = useState<OnlineConnectionStatus>('idle')
   const [role, setRole] = useState<'host' | 'guest' | null>(null)
   const [isOpponentOnline, setIsOpponentOnline] = useState(true)
+  const [players, setPlayers] = useState<OnlineRoomPlayerState[]>([])
+  const [maxPlayers, setMaxPlayers] = useState<number>(6)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [opponent, setOpponent] = useState<PlayerRaceState>(() =>
     createInitialOpponent('Waiting for rival...'),
@@ -88,14 +91,34 @@ export function useOnlineRace({
   const applySnapshot = useCallback((room: OnlineRoomSnapshot) => {
     const myId = playerIdRef.current
     const amHost = room.host.id === myId
-    const rival = amHost ? room.guest : room.host
+    const roster: OnlineRoomPlayerState[] =
+      room.players && room.players.length > 0
+        ? room.players
+        : [
+            { ...room.host, isHost: true, online: room.hostOnline, rank: null },
+            ...(room.guest
+              ? [{ ...room.guest, isHost: false, online: room.guestOnline, rank: null }]
+              : []),
+          ]
 
-    if (rival) {
-      setOpponent(rival)
-      const rivalAlive = amHost ? room.guestOnline : room.hostOnline
-      setIsOpponentOnline(rivalAlive)
+    setPlayers(roster)
+    if (typeof room.maxPlayers === 'number') {
+      setMaxPlayers(room.maxPlayers)
+    }
+
+    const rivals = roster.filter((p) => p.id !== myId)
+    if (rivals.length > 0) {
+      // Pick the leading rival for compact single-opponent displays
+      const leadRival = [...rivals].sort((a, b) => {
+        if (a.finishedAllLevels !== b.finishedAllLevels) return a.finishedAllLevels ? -1 : 1
+        if (b.currentLevel !== a.currentLevel) return b.currentLevel - a.currentLevel
+        if (b.matchedPairs !== a.matchedPairs) return b.matchedPairs - a.matchedPairs
+        return b.score - a.score
+      })[0]
+      setOpponent(leadRival)
+      setIsOpponentOnline(rivals.some((r) => r.online))
     } else {
-      setOpponent(createInitialOpponent('Waiting for rival...'))
+      setOpponent(createInitialOpponent('Waiting for shinobi...'))
       setIsOpponentOnline(true)
     }
 
@@ -125,7 +148,7 @@ export function useOnlineRace({
       room.winnerName &&
       reportedWinnerRoundRef.current !== room.round
     ) {
-      const mySlot = amHost ? room.host : room.guest
+      const mySlot = roster.find((p) => p.id === myId) ?? (amHost ? room.host : room.guest)
       if (!mySlot?.finishedAllLevels) {
         reportedWinnerRoundRef.current = room.round
         callbacksRef.current.onOpponentWin(room.winnerName)
@@ -370,9 +393,12 @@ export function useOnlineRace({
   }, [applySnapshot, roomCode])
 
   return {
+    myPlayerId: playerIdRef.current,
     status,
     role,
     isOpponentOnline,
+    players,
+    maxPlayers,
     errorMessage,
     opponent,
     startOnlineRace,

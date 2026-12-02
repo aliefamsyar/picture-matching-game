@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion'
-import { Flame } from 'lucide-react'
+import { Flame, Sparkles } from 'lucide-react'
 import { AnimeCardArt } from '../components/AnimeCardArt'
 import { GameCard } from '../components/platform/GameCard'
 import { Navbar } from '../components/platform/Navbar'
 import { PlatformStats } from '../components/platform/PlatformStats'
+import { SakuraAmbientOverlay } from '../components/platform/SakuraAmbientOverlay'
 import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from '../components/ShinobiAvatar'
 import { usePlatform } from '../context/PlatformContext'
 
@@ -19,10 +20,25 @@ export function HomePage() {
   const typoBestWpm = typoRecords.bestWpm
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      <SakuraAmbientOverlay />
       <Navbar />
 
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20 space-y-12 sm:space-y-14">
+      {/* Live Dojo Status Pulse Strip */}
+      <div className="relative z-10 border-b border-slate-900/15 dark:border-red-500/20 bg-slate-950 text-amber-300 py-1.5 px-4">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            SHINOBI BRAIN LIVE DOJO
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-slate-300">
+            <Sparkles className="h-3 w-3 text-amber-400" />
+            UP TO 6 PLAYERS IN BOTH GAMES · 4 TYPO JUTSU SKILLS · 50 SCROLLS
+          </span>
+        </div>
+      </div>
+
+      <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-20 space-y-12 sm:space-y-14">
         {/* Hero Masthead with Japanese Torii Horizon & Fighter Switcher */}
         <section className="relative overflow-hidden border-b-2 border-slate-900 dark:border-white/15 pb-10 sm:pb-12">
           {/* Oversized Japanese Calligraphy Watermark */}
@@ -156,10 +172,10 @@ export function HomePage() {
               subtitle="MEMORY & OBSERVATION DUEL"
               description="Test your memory and sharpen your observation skills. Find matching pictures before your opponent—or before the timer runs out."
               features={[
-                'Picture matching',
-                'Memory challenges',
+                'Picture matching & 10s Peek',
+                'Online 2–6P Chunin Race',
                 'Multiple difficulty levels',
-                'Score tracking',
+                'Jutsus, Daily & score tracking',
               ]}
               ctaLabel="PLAY SHINOBIMATCH"
               to="/shinobimatch"
@@ -177,11 +193,10 @@ export function HomePage() {
               subtitle="COMPETITIVE TYPING SPEED BATTLE"
               description="Test your typing speed, accuracy, and reflexes. Challenge yourself or compete against other shinobi in a typing battle."
               features={[
-                'Single-player mode (50 scrolls)',
+                'Single-player (50 scrolls)',
                 'Multiplayer racing (2–6P)',
-                '2s Smoke Blind Jutsu skill',
-                'Typing speed & accuracy tracking',
-                'Live competition',
+                '4 Jutsu skills (Fog · Tsukuyomi · Freeze · Clone)',
+                'Live WPM & accuracy tracking',
               ]}
               ctaLabel="PLAY SHINOBI TYPO"
               to="/shinobi-typo"

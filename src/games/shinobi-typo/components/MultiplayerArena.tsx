@@ -7,29 +7,86 @@ import {
   CloudFog,
   Copy,
   Crown,
+  Eye,
   Link2,
   LogOut,
   Play,
   RefreshCw,
   RotateCcw,
+  Shield,
   Trophy,
   Users,
   Wifi,
   WifiOff,
+  Zap,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getAvatarMeta, ShinobiAvatar } from '../../../components/ShinobiAvatar'
 import { usePlatform } from '../../../context/PlatformContext'
 import { buildInviteUrl } from '../../../utils/room'
-import { playSmokeBombSound } from '../../../utils/sound'
+import {
+  playGenjutsuSound,
+  playLevelUpSound,
+  playMismatchSound,
+  playSmokeBombSound,
+} from '../../../utils/sound'
 import { TYPO_CATEGORIES, TYPO_DIFFICULTIES } from '../data/passages'
 import { loadActiveSession, useTypoMultiplayer } from '../hooks/useTypoMultiplayer'
 import { useTypingEngine } from '../hooks/useTypingEngine'
+import type { TypoSkillId } from '../types/multiplayer'
 import type { RaceTrackRacer, TypoCategory, TypoDifficulty } from '../types/typo'
 import { formatRaceTime } from '../utils/scoring'
 import { recordTypoRun } from '../utils/storage'
 import { PassageDisplay } from './PassageDisplay'
 import { RaceTrack } from './RaceTrack'
+import { TypoBurstOverlay, type TypoBurstState } from './TypoBurstOverlay'
+
+const SKILL_CARDS: {
+  id: TypoSkillId
+  hotkey: string
+  jp: string
+  label: string
+  effect: string
+  btnClass: string
+  icon: typeof CloudFog
+}[] = [
+  {
+    id: 'blind',
+    hotkey: 'Alt+1',
+    jp: '煙玉',
+    label: 'Smoke Blind',
+    effect: '2.0s Fog',
+    btnClass: 'from-purple-700 via-slate-800 to-purple-900 border-purple-400/70 text-white',
+    icon: CloudFog,
+  },
+  {
+    id: 'tsukuyomi',
+    hotkey: 'Alt+2',
+    jp: '月読',
+    label: 'Tsukuyomi',
+    effect: '2.5s Wave',
+    btnClass: 'from-red-700 via-rose-600 to-red-900 border-red-300/70 text-white',
+    icon: Eye,
+  },
+  {
+    id: 'freeze',
+    hotkey: 'Alt+3',
+    jp: '雷切',
+    label: 'Chidori Freeze',
+    effect: '1.5s Lock',
+    btnClass: 'from-sky-500 via-blue-600 to-indigo-700 border-cyan-300/80 text-white',
+    icon: Zap,
+  },
+  {
+    id: 'clone',
+    hotkey: 'Alt+4',
+    jp: '影分身',
+    label: 'Shadow Clone',
+    effect: '+10 Chars & 3s Shield',
+    btnClass: 'from-amber-400 via-orange-500 to-amber-500 border-slate-950 text-slate-950',
+    icon: Shield,
+  },
+]
 
 interface MultiplayerArenaProps {
   initialRoomCode?: string | null
@@ -63,8 +120,27 @@ export function MultiplayerArena({
   const totalKeysRef = useRef(0)
   const totalErrorsRef = useRef(0)
   const lastBlindedUntilRef = useRef<number>(0)
+  const lastTsukuyomiUntilRef = useRef<number>(0)
+  const lastFrozenUntilRef = useRef<number>(0)
+  const burstTimerRef = useRef<number | null>(null)
   const [castingSkill, setCastingSkill] = useState(false)
   const [skillFeedback, setSkillFeedback] = useState<string | null>(null)
+  const [burst, setBurst] = useState<TypoBurstState | null>(null)
+
+  const triggerBurst = useCallback((text: string, subtext: string, tone: TypoBurstState['tone']) => {
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+    setBurst({ id: Date.now(), text, subtext, tone })
+    burstTimerRef.current = window.setTimeout(() => {
+      setBurst(null)
+      burstTimerRef.current = null
+    }, 1050)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+    }
+  }, [])
 
   // Keep local invite input synced if URL ?room= changes
   useEffect(() => {
@@ -101,12 +177,27 @@ export function MultiplayerArena({
   const blindRemainingMs =
     localBlindUntil !== null ? Math.max(0, localBlindUntil - nowMs) : 0
 
+  const localTsukuyomiUntil =
+    selfPlayer?.tsukuyomiUntil != null ? selfPlayer.tsukuyomiUntil - serverOffsetMs : null
+  const tsukuyomiRemainingMs =
+    localTsukuyomiUntil !== null ? Math.max(0, localTsukuyomiUntil - nowMs) : 0
+
+  const localFrozenUntil =
+    selfPlayer?.frozenUntil != null ? selfPlayer.frozenUntil - serverOffsetMs : null
+  const frozenRemainingMs =
+    localFrozenUntil !== null ? Math.max(0, localFrozenUntil - nowMs) : 0
+
+  const localShieldUntil =
+    selfPlayer?.shieldUntil != null ? selfPlayer.shieldUntil - serverOffsetMs : null
+  const shieldRemainingMs =
+    localShieldUntil !== null ? Math.max(0, localShieldUntil - nowMs) : 0
+
   const localSkillCooldownUntil =
     selfPlayer?.skillCooldownUntil != null ? selfPlayer.skillCooldownUntil - serverOffsetMs : null
   const skillCooldownMs =
     localSkillCooldownUntil !== null ? Math.max(0, localSkillCooldownUntil - nowMs) : 0
   const skillCharges = selfPlayer?.skillCharges ?? 0
-  const canCastBlind =
+  const canCastSkill =
     isRaceLive &&
     room?.status !== 'finished' &&
     !selfPlayer?.finished &&
@@ -114,7 +205,7 @@ export function MultiplayerArena({
     skillCooldownMs <= 0 &&
     !castingSkill
 
-  // Play smoke SFX once whenever a fresh blind hits you
+  // Play distinct SFX + impact bursts when hit by enemy Jutsus
   useEffect(() => {
     if (
       selfPlayer?.blindedUntil &&
@@ -123,43 +214,113 @@ export function MultiplayerArena({
     ) {
       lastBlindedUntilRef.current = selfPlayer.blindedUntil
       playSmokeBombSound(isMuted)
+      triggerBurst('SMOKE BLIND!!', `${selfPlayer.blindedBy ?? 'RIVAL'} FOGGED YOUR SCROLL`, 'crimson')
     }
-  }, [blindRemainingMs, isMuted, selfPlayer?.blindedUntil])
+  }, [blindRemainingMs, isMuted, selfPlayer?.blindedBy, selfPlayer?.blindedUntil, triggerBurst])
 
-  const handleCastBlind = useCallback(async () => {
-    if (!canCastBlind) return
-    setCastingSkill(true)
-    playSmokeBombSound(isMuted)
-    const ok = await mp.castBlindSkill('all')
-    setCastingSkill(false)
-    if (ok) {
-      setSkillFeedback('💨 SMOKE BLIND HIT ALL RIVALS FOR 2.0s!!')
-      window.setTimeout(() => setSkillFeedback(null), 2200)
-    }
-    inputRef.current?.focus()
-  }, [canCastBlind, isMuted, mp])
-
-  // Keyboard shortcut: Alt+B casts Smoke Blind without leaving the typing input
   useEffect(() => {
-    if (!isRaceLive) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && e.key.toLowerCase() === 'b') {
-        e.preventDefault()
-        void handleCastBlind()
-      }
+    if (
+      selfPlayer?.tsukuyomiUntil &&
+      selfPlayer.tsukuyomiUntil > lastTsukuyomiUntilRef.current &&
+      tsukuyomiRemainingMs > 0
+    ) {
+      lastTsukuyomiUntilRef.current = selfPlayer.tsukuyomiUntil
+      playGenjutsuSound(isMuted)
+      triggerBurst('MUGEN TSUKUYOMI!!', `${selfPlayer.tsukuyomiBy ?? 'RIVAL'} WARPED YOUR VISION`, 'crimson')
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleCastBlind, isRaceLive])
+  }, [isMuted, selfPlayer?.tsukuyomiBy, selfPlayer?.tsukuyomiUntil, triggerBurst, tsukuyomiRemainingMs])
+
+  useEffect(() => {
+    if (
+      selfPlayer?.frozenUntil &&
+      selfPlayer.frozenUntil > lastFrozenUntilRef.current &&
+      frozenRemainingMs > 0
+    ) {
+      lastFrozenUntilRef.current = selfPlayer.frozenUntil
+      playMismatchSound(isMuted)
+      triggerBurst('CHIDORI FREEZE!!', `${selfPlayer.frozenBy ?? 'RIVAL'} PARALYZED YOUR KEYS`, 'electric')
+    }
+  }, [frozenRemainingMs, isMuted, selfPlayer?.frozenBy, selfPlayer?.frozenUntil, triggerBurst])
 
   const targetText = room?.passage?.text ?? ''
 
   const engine = useTypingEngine({
     targetText,
-    disabled: !isRaceLive || Boolean(selfPlayer?.finished) || room?.status === 'finished',
+    disabled:
+      !isRaceLive ||
+      frozenRemainingMs > 0 ||
+      Boolean(selfPlayer?.finished) ||
+      room?.status === 'finished',
     isMuted,
     externalStartAtMs: isRaceLive ? localRaceStartAt : null,
   })
+
+  const handleCastSkill = useCallback(
+    async (skill: TypoSkillId) => {
+      if (!canCastSkill) return
+      setCastingSkill(true)
+
+      if (skill === 'blind') playSmokeBombSound(isMuted)
+      else if (skill === 'tsukuyomi') playGenjutsuSound(isMuted)
+      else if (skill === 'freeze') playLevelUpSound(isMuted)
+      else playLevelUpSound(isMuted)
+
+      const res = await mp.castSkill(skill, 'all')
+      setCastingSkill(false)
+
+      if (res.ok) {
+        if (skill === 'clone') {
+          const bonus = res.cloneBonusChars ?? 10
+          const { nextTyped, addedChars, completed } = engine.advanceCorrectCharacters(bonus)
+          totalKeysRef.current += addedChars
+          mp.sendProgress(nextTyped, totalKeysRef.current, totalErrorsRef.current, true)
+          const msg = completed
+            ? `SHADOW CLONE FINISHED THE SCROLL!!`
+            : `SHADOW CLONE +${addedChars} CHARS + 3s SHIELD!!`
+          setSkillFeedback(msg)
+          triggerBurst('SHADOW CLONE!!', `+${addedChars} CHARS · 3s CHAKRA SHIELD`, 'gold')
+        } else if (skill === 'blind') {
+          const msg = `SMOKE BLIND HIT ${res.affectedCount ?? 0} RIVALS (2.0s)${res.blockedCount ? ` · ${res.blockedCount} SHIELDED` : ''}`
+          setSkillFeedback(msg)
+          triggerBurst('SMOKE BLIND!!', msg, 'crimson')
+        } else if (skill === 'tsukuyomi') {
+          const msg = `TSUKUYOMI HIT ${res.affectedCount ?? 0} RIVALS (2.5s)${res.blockedCount ? ` · ${res.blockedCount} SHIELDED` : ''}`
+          setSkillFeedback(msg)
+          triggerBurst('MUGEN TSUKUYOMI!!', msg, 'crimson')
+        } else if (skill === 'freeze') {
+          const msg = `CHIDORI FROZE ${res.affectedCount ?? 0} RIVALS (1.5s)${res.blockedCount ? ` · ${res.blockedCount} SHIELDED` : ''}`
+          setSkillFeedback(msg)
+          triggerBurst('CHIDORI FREEZE!!', msg, 'electric')
+        }
+        window.setTimeout(() => setSkillFeedback(null), 2600)
+      }
+      inputRef.current?.focus()
+    },
+    [canCastSkill, engine, isMuted, mp, triggerBurst],
+  )
+
+  // Keyboard shortcuts: Alt+1 (Smoke), Alt+2 (Tsukuyomi), Alt+3 (Freeze), Alt+4 (Clone)
+  useEffect(() => {
+    if (!isRaceLive) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey) return
+      if (e.key === '1') {
+        e.preventDefault()
+        void handleCastSkill('blind')
+      } else if (e.key === '2') {
+        e.preventDefault()
+        void handleCastSkill('tsukuyomi')
+      } else if (e.key === '3') {
+        e.preventDefault()
+        void handleCastSkill('freeze')
+      } else if (e.key === '4') {
+        e.preventDefault()
+        void handleCastSkill('clone')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleCastSkill, isRaceLive])
 
   // Reset typing engine whenever a new multiplayer round starts
   useEffect(() => {
@@ -203,7 +364,7 @@ export function MultiplayerArena({
   }, [isRaceLive, selfPlayer?.finished])
 
   const handleTypingChange = (nextValue: string) => {
-    if (!isRaceLive || selfPlayer?.finished || !targetText) return
+    if (!isRaceLive || frozenRemainingMs > 0 || selfPlayer?.finished || !targetText) return
 
     const bounded = nextValue.slice(0, targetText.length + 12)
     const prevLen = engine.typed.length
@@ -267,6 +428,15 @@ export function MultiplayerArena({
         isOnline: p.online,
         isBlinded: Boolean(
           p.blindedUntil && p.blindedUntil - serverOffsetMs > nowMs && !p.finished,
+        ),
+        isTsukuyomi: Boolean(
+          p.tsukuyomiUntil && p.tsukuyomiUntil - serverOffsetMs > nowMs && !p.finished,
+        ),
+        isFrozen: Boolean(
+          p.frozenUntil && p.frozenUntil - serverOffsetMs > nowMs && !p.finished,
+        ),
+        isShielded: Boolean(
+          p.shieldUntil && p.shieldUntil - serverOffsetMs > nowMs && !p.finished,
         ),
       }
     })
@@ -743,6 +913,8 @@ export function MultiplayerArena({
 
   return (
     <div className="space-y-6">
+      <TypoBurstOverlay burst={burst} />
+
       {/* Reconnect Alert */}
       {mp.reconnecting && (
         <div
@@ -919,7 +1091,7 @@ export function MultiplayerArena({
         </section>
       ) : (
         <>
-          {/* Shared Passage (Concealed for 2s when hit by Smoke Blind Jutsu!) */}
+          {/* Shared Passage (Reacts to Smoke Blind, Tsukuyomi, Chidori Freeze, Shield & Overdrive!) */}
           {room.passage && (
             <PassageDisplay
               targetText={room.passage.text}
@@ -929,45 +1101,61 @@ export function MultiplayerArena({
               difficultyLabel={room.difficulty.toUpperCase()}
               hasError={engine.evaluation.hasError}
               isFinished={Boolean(selfPlayer?.finished)}
+              streak={engine.streak}
               blindedBy={selfPlayer?.blindedBy ?? null}
               blindRemainingMs={blindRemainingMs}
+              tsukuyomiBy={selfPlayer?.tsukuyomiBy ?? null}
+              tsukuyomiRemainingMs={tsukuyomiRemainingMs}
+              frozenBy={selfPlayer?.frozenBy ?? null}
+              frozenRemainingMs={frozenRemainingMs}
+              shieldRemainingMs={shieldRemainingMs}
               onFocusRequest={focusInput}
             />
           )}
 
-          {/* Smoke Blind Jutsu Skill Bar (2s Rival Text Blind) */}
+          {/* 4-Skill Shinobi Jutsu Arsenal Bar */}
           {!selfPlayer?.finished && (
-            <div className="border-2 border-slate-950 dark:border-amber-400/40 bg-white/90 dark:bg-[#140d1c]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border-2 border-slate-950 dark:border-amber-400 bg-gradient-to-br from-purple-700 to-red-600 text-amber-200">
-                  <CloudFog className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-mono text-xs font-black uppercase tracking-wider text-slate-950 dark:text-white">
-                    SMOKE BLIND JUTSU · 煙玉 (2.0s)
-                  </p>
-                  <p className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-amber-300/80">
-                    {skillFeedback ??
-                      `CHARGES: ${skillCharges}/2 · +1 BONUS CHARGE AT 50% PROGRESS · SHORTCUT [ALT+B]`}
-                  </p>
-                </div>
+            <div className="border-2 border-slate-950 dark:border-amber-400/40 bg-white/90 dark:bg-[#140d1c]/90 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs font-black uppercase tracking-wider text-slate-950 dark:text-white">
+                  SHINOBI JUTSU ARSENAL · CHARGES{' '}
+                  <span className="text-orange-600 dark:text-amber-300">{skillCharges}/3</span>
+                </p>
+                <p className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-amber-300/85">
+                  {skillFeedback ??
+                    (skillCooldownMs > 0
+                      ? `JUTSU COOLDOWN: ${Math.ceil(skillCooldownMs / 1000)}s`
+                      : 'EARN BONUS CHARGES AT 40% & 75% PROGRESS')}
+                </p>
               </div>
 
-              <button
-                type="button"
-                disabled={!canCastBlind}
-                onClick={() => void handleCastBlind()}
-                className="inline-flex items-center gap-2 border-2 border-slate-950 dark:border-amber-300 bg-gradient-to-r from-purple-700 via-red-600 to-orange-500 hover:brightness-110 disabled:opacity-40 text-white px-4 py-2 font-naruto text-xl tracking-wider shadow-[3px_3px_0px_#0f172a] transition-all cursor-pointer"
-              >
-                <CloudFog className="h-4 w-4" />
-                <span>
-                  {skillCooldownMs > 0
-                    ? `COOLDOWN ${Math.ceil(skillCooldownMs / 1000)}s`
-                    : skillCharges <= 0
-                      ? 'NO CHARGES LEFT'
-                      : 'BLIND RIVALS (2s)'}
-                </span>
-              </button>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {SKILL_CARDS.map((sk) => {
+                  const Icon = sk.icon
+                  return (
+                    <button
+                      key={sk.id}
+                      type="button"
+                      disabled={!canCastSkill}
+                      onClick={() => void handleCastSkill(sk.id)}
+                      className={`border-2 bg-gradient-to-r px-3 py-2.5 text-left transition-all cursor-pointer disabled:opacity-40 hover:brightness-110 shadow-[3px_3px_0px_#0f172a] ${sk.btnClass}`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1.5 font-naruto text-xl tracking-wide leading-none">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {sk.label}
+                        </span>
+                        <span className="font-mono text-[9px] font-black bg-black/30 px-1.5 py-0.5 text-white">
+                          {sk.hotkey}
+                        </span>
+                      </div>
+                      <p className="font-mono text-[9px] font-bold uppercase opacity-90 mt-1">
+                        {sk.jp} · {sk.effect}
+                      </p>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           )}
 
@@ -998,7 +1186,7 @@ export function MultiplayerArena({
                 ref={inputRef}
                 type="text"
                 aria-label="Multiplayer typing input"
-                disabled={!isRaceLive}
+                disabled={!isRaceLive || frozenRemainingMs > 0}
                 value={engine.typed}
                 onChange={(e) => handleTypingChange(e.target.value)}
                 onPaste={(e) => e.preventDefault()}
@@ -1009,12 +1197,16 @@ export function MultiplayerArena({
                 placeholder={
                   isCountingDown
                     ? `Get ready... race unlocks in ${countdownNumber}s`
-                    : 'Type the passage as fast & accurately as you can!'
+                    : frozenRemainingMs > 0
+                      ? `⚡ PARALYZED BY CHIDORI FREEZE (${(frozenRemainingMs / 1000).toFixed(1)}s)...`
+                      : 'Type the passage as fast & accurately as you can!'
                 }
                 className={`w-full border-2 px-4 py-4 font-mono text-base sm:text-lg font-bold outline-none transition-colors disabled:opacity-60 ${
-                  engine.evaluation.hasError
-                    ? 'border-red-600 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-200'
-                    : 'border-slate-950 dark:border-amber-400/60 bg-white dark:bg-[#140d1c] text-slate-950 dark:text-white focus:border-orange-500'
+                  frozenRemainingMs > 0
+                    ? 'border-sky-400 bg-sky-950/70 text-cyan-200 chidori-zap'
+                    : engine.evaluation.hasError
+                      ? 'border-red-600 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-200'
+                      : 'border-slate-950 dark:border-amber-400/60 bg-white dark:bg-[#140d1c] text-slate-950 dark:text-white focus:border-orange-500'
                 }`}
               />
 

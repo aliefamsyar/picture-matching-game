@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { CloudFog, Crown, Flag, WifiOff } from 'lucide-react'
+import { CloudFog, Crown, Eye, Flag, Shield, WifiOff, Zap } from 'lucide-react'
 import { ShinobiAvatar } from '../../../components/ShinobiAvatar'
 import type { RaceTrackRacer } from '../types/typo'
 
@@ -86,7 +86,25 @@ export function RaceTrack({ racers, title = 'SHINOBI SPRINT TRACK' }: RaceTrackP
                   {racer.isBlinded && (
                     <span className="inline-flex items-center gap-1 bg-slate-800 dark:bg-purple-900 border border-amber-400/50 text-amber-200 font-mono text-[9px] font-black uppercase px-1.5 py-0.5 animate-pulse">
                       <CloudFog className="h-2.5 w-2.5" />
-                      BLINDED
+                      BLIND
+                    </span>
+                  )}
+                  {racer.isTsukuyomi && (
+                    <span className="inline-flex items-center gap-1 bg-red-700 border border-red-300/60 text-white font-mono text-[9px] font-black uppercase px-1.5 py-0.5 animate-pulse">
+                      <Eye className="h-2.5 w-2.5" />
+                      TSUKUYOMI
+                    </span>
+                  )}
+                  {racer.isFrozen && (
+                    <span className="inline-flex items-center gap-1 bg-sky-600 border border-cyan-200 text-white font-mono text-[9px] font-black uppercase px-1.5 py-0.5 animate-pulse">
+                      <Zap className="h-2.5 w-2.5" />
+                      FROZEN
+                    </span>
+                  )}
+                  {racer.isShielded && (
+                    <span className="inline-flex items-center gap-1 bg-amber-400 text-slate-950 font-mono text-[9px] font-black uppercase px-1.5 py-0.5">
+                      <Shield className="h-2.5 w-2.5" />
+                      SHIELD
                     </span>
                   )}
                   {racer.isOnline === false && (

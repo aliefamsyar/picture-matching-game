@@ -838,6 +838,8 @@ export function MultiplayerRaceView({
         playerOne={playerOneState}
         playerTwo={playerTwoState}
         isPlayerTwoAi={setup.subMode === 'ai-rival'}
+        onlinePlayers={setup.subMode === 'online' ? online.players : undefined}
+        myOnlineId={online.myPlayerId}
       />
 
       {/* Online Rival Disconnect / Offline Warning */}
@@ -900,11 +902,11 @@ export function MultiplayerRaceView({
             <div>
               <p className="text-sm font-black text-slate-900 dark:text-white">
                 {online.status === 'waiting' &&
-                  `Waiting for Rival to join Scroll Room ${setup.roomCode}...`}
+                  `Waiting for Shinobi to join Scroll Room ${setup.roomCode} (${Math.max(1, online.players.length)}/${online.maxPlayers})...`}
                 {online.status === 'connecting' &&
                   `Joining Scroll Room ${setup.roomCode}...`}
                 {online.status === 'connected' &&
-                  `Connected with ${online.opponent.name}! Start Duel reveals all cards for 10s first!`}
+                  `${online.players.length}/${online.maxPlayers} Shinobi Ready (${online.players.map((p) => p.name).join(', ')})! Start Duel reveals all cards for 10s!`}
                 {(online.status === 'error' || online.status === 'disconnected') &&
                   (online.errorMessage ?? 'Connection closed.')}
               </p>
@@ -923,7 +925,7 @@ export function MultiplayerRaceView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {online.status === 'waiting' && (
+            {(online.status === 'waiting' || online.status === 'connected') && (
               <>
                 <button
                   type="button"

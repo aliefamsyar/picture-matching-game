@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { ArrowRight, Check } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 interface GameCardProps {
@@ -33,15 +33,41 @@ export function GameCard({
   statValue,
 }: GameCardProps) {
   const isCrimson = accent === 'crimson'
+  const [spot, setSpot] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 50,
+    active: false,
+  })
+
+  const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width) * 100
+    const y = ((e.clientY - rect.top) / rect.height) * 100
+    setSpot({ x, y, active: true })
+  }
 
   return (
     <motion.article
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      whileHover={{ y: -4 }}
-      className="group relative flex flex-col justify-between border-2 border-slate-950 dark:border-white/20 bg-white/90 dark:bg-[#140d1c]/90 backdrop-blur-md shadow-[6px_6px_0px_#0f172a] dark:shadow-[0_18px_40px_-14px_rgba(220,38,38,0.35)] overflow-hidden transition-colors"
+      whileHover={{ y: -6 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+      className="group relative flex flex-col justify-between border-2 border-slate-950 dark:border-white/20 hover:border-orange-500 dark:hover:border-amber-400 bg-white/92 dark:bg-[#140d1c]/92 backdrop-blur-md shadow-[6px_6px_0px_#0f172a] hover:shadow-[9px_9px_0px_#0f172a] dark:shadow-[0_18px_40px_-14px_rgba(220,38,38,0.35)] dark:hover:shadow-[0_24px_54px_-12px_rgba(249,115,22,0.5)] overflow-hidden transition-all"
     >
+      {/* Interactive Cursor-Tracking Chakra Spotlight Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: isCrimson
+            ? `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, rgba(239,68,68,0.16), transparent 62%)`
+            : `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, rgba(251,191,36,0.18), transparent 62%)`,
+        }}
+      />
+
       {/* Top Sharp Accent Strip */}
       <div
         className={`h-1.5 w-full ${
@@ -64,18 +90,24 @@ export function GameCard({
       >
         {artwork}
 
+        {/* Diagonal Katana Light-Sweep on Hover */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent -skew-x-12 translate-x-0 group-hover:translate-x-[420%] transition-transform duration-700 ease-out"
+        />
+
         {/* Top-left Game Index + Hanko Stamp */}
         <div className="absolute top-3.5 left-4 flex items-center gap-2 z-10">
-          <span className="font-mono text-[11px] font-bold tracking-[0.22em] text-amber-300 bg-black/70 border border-white/15 px-2 py-0.5">
+          <span className="font-mono text-[11px] font-bold tracking-[0.22em] text-amber-300 bg-black/75 border border-white/15 px-2 py-0.5">
             GAME {indexLabel}
           </span>
-          <span className="border border-red-500 bg-red-600/20 text-red-300 font-black text-[11px] px-2 py-0.5 tracking-widest">
+          <span className="border border-red-500 bg-red-600/25 text-red-200 font-black text-[11px] px-2 py-0.5 tracking-widest">
             {jpStamp}
           </span>
         </div>
 
         {/* Bottom-right Live Personal Best Telemetry */}
-        <div className="absolute bottom-3 right-4 z-10 bg-black/75 border border-white/15 px-2.5 py-1 text-right">
+        <div className="absolute bottom-3 right-4 z-10 bg-black/80 border border-white/15 px-2.5 py-1 text-right">
           <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">
             {statLabel}
           </span>
@@ -90,7 +122,7 @@ export function GameCard({
       </Link>
 
       {/* Body Content */}
-      <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
+      <div className="relative z-10 p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
         <div className="space-y-4">
           <div>
             <p

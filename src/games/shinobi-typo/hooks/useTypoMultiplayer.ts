@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ShinobiAvatarId } from '../../../types/game'
-import type { TypoRoomSnapshot } from '../types/multiplayer'
+import type { TypoRoomSnapshot, TypoSkillId } from '../types/multiplayer'
 import type { TypoCategory, TypoDifficulty } from '../types/typo'
 
 const CLIENT_ID_KEY = 'shinobi-typo-client-id-v1'
@@ -84,7 +84,15 @@ export function useTypoMultiplayer() {
   }, [])
 
   const postAction = useCallback(
-    async (payload: Record<string, unknown>): Promise<{ room?: TypoRoomSnapshot; error?: string; ok?: boolean }> => {
+    async (payload: Record<string, unknown>): Promise<{
+      room?: TypoRoomSnapshot
+      error?: string
+      ok?: boolean
+      skill?: TypoSkillId
+      cloneBonusChars?: number
+      affectedCount?: number
+      blockedCount?: number
+    }> => {
       const res = await fetch('/api/typo-room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -97,6 +105,10 @@ export function useTypoMultiplayer() {
         room?: TypoRoomSnapshot
         error?: string
         ok?: boolean
+        skill?: TypoSkillId
+        cloneBonusChars?: number
+        affectedCount?: number
+        blockedCount?: number
       }
       if (!res.ok) {
         return { error: data.error ?? 'Room request failed.' }
@@ -247,26 +259,39 @@ export function useTypoMultiplayer() {
     }
   }, [postAction, room])
 
-  const castBlindSkill = useCallback(
-    async (targetId: string = 'all'): Promise<boolean> => {
+  const castSkill = useCallback(
+    async (
+      skill: TypoSkillId,
+      targetId: string = 'all',
+    ): Promise<{
+      ok: boolean
+      cloneBonusChars?: number
+      affectedCount?: number
+      blockedCount?: number
+    }> => {
       const code = latestRoomCodeRef.current
-      if (!code) return false
+      if (!code) return { ok: false }
       setError(null)
       try {
         const res = await postAction({
           action: 'skill',
           code,
-          skill: 'blind',
+          skill,
           targetId,
         })
         if (res.error) {
           setError(res.error)
-          return false
+          return { ok: false }
         }
-        return true
+        return {
+          ok: true,
+          cloneBonusChars: res.cloneBonusChars,
+          affectedCount: res.affectedCount,
+          blockedCount: res.blockedCount,
+        }
       } catch {
-        setError('Could not cast Smoke Blind Jutsu.')
-        return false
+        setError('Could not cast Shinobi Jutsu.')
+        return { ok: false }
       }
     },
     [postAction],
@@ -419,7 +444,7 @@ export function useTypoMultiplayer() {
     updateSettings,
     startRace,
     returnToLobby,
-    castBlindSkill,
+    castSkill,
     sendProgress,
     leaveRoom,
   }

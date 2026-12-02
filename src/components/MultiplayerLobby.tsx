@@ -108,7 +108,7 @@ export function MultiplayerLobby({
             </span>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5">
               {setup.subMode === 'online'
-                ? 'Online Shinobi Room'
+                ? 'Online Shinobi Room (2–6 Players)'
                 : setup.subMode === 'local-split'
                   ? 'Local 2P Split-Screen'
                   : 'Duel vs Shinobi AI'}

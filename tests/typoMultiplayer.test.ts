@@ -174,6 +174,44 @@ describe('Shinobi Typo Multiplayer API (2–6 Players, Server-Authoritative + 2s
     assert.ok(victim.blindedUntil - castRoom.serverNow <= 2100)
     assert.equal(victim.blindedBy, 'Naruto')
 
+    // Player 2 casts Shadow Clone (+10 chars & 3s Chakra Shield, also cleanses blind on self!)
+    const castClone = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p2',
+      skill: 'clone',
+    })
+    assert.equal(castClone.status, 200)
+    const p2AfterClone = castClone.data.room!.players.find((p) => p.id === 'race_p2')!
+    assert.equal(p2AfterClone.blindedUntil, null, 'Shadow Clone must cleanse active debuffs on self')
+    assert.ok(p2AfterClone.shieldUntil && p2AfterClone.shieldUntil > castClone.data.room!.serverNow)
+
+    // Player 3 casts Tsukuyomi Wave (2.5s): hits unshielded rivals, BLOCKED by Player 2's Chakra Shield!
+    const castTsukuyomi = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p3',
+      skill: 'tsukuyomi',
+    })
+    assert.equal(castTsukuyomi.status, 200)
+    const p2AfterTsu = castTsukuyomi.data.room!.players.find((p) => p.id === 'race_p2')!
+    const p4AfterTsu = castTsukuyomi.data.room!.players.find((p) => p.id === 'race_p4')!
+    assert.equal(p2AfterTsu.tsukuyomiUntil, null, 'Chakra Shield must block Tsukuyomi')
+    assert.ok(p4AfterTsu.tsukuyomiUntil && p4AfterTsu.tsukuyomiUntil > castTsukuyomi.data.room!.serverNow)
+
+    // Player 4 casts Chidori Freeze (1.5s): freezes unshielded rivals, BLOCKED by Player 2's Shield!
+    const castFreeze = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p4',
+      skill: 'freeze',
+    })
+    assert.equal(castFreeze.status, 200)
+    const p2AfterFreeze = castFreeze.data.room!.players.find((p) => p.id === 'race_p2')!
+    const p5AfterFreeze = castFreeze.data.room!.players.find((p) => p.id === 'race_p5')!
+    assert.equal(p2AfterFreeze.frozenUntil, null, 'Chakra Shield must block Chidori Freeze')
+    assert.ok(p5AfterFreeze.frozenUntil && p5AfterFreeze.frozenUntil > castFreeze.data.room!.serverNow)
+
     // Re-casting immediately with 0 charges fails (409)
     const noCharge = await postJson({
       action: 'skill',
@@ -358,44 +396,51 @@ describe('Platform routing config & ShinobiMatch /api/room regression', () => {
     assert.equal(re.test('/api/typo-room'), false)
   })
 
-  it('keeps existing ShinobiMatch 2-player /api/room join, heartbeat, start, and finish working', async () => {
+  it('supports up to 6 players in ShinobiMatch /api/room and rejects a 7th player', async () => {
     const code = 'SM9876'
-    const hostReq = new Request('https://shinobibrain.vercel.app/api/room', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'join',
-        code,
-        playerId: 'sm_host_1',
-        playerName: 'Naruto',
-        avatar: 'naruto',
-      }),
-    })
-    const hostRes = await MATCH_POST(hostReq)
-    assert.equal(hostRes.status, 200)
+    const ids = ['sm_p1', 'sm_p2', 'sm_p3', 'sm_p4', 'sm_p5', 'sm_p6']
+    for (let i = 0; i < ids.length; i++) {
+      const req = new Request('https://shinobibrain.vercel.app/api/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'join',
+          code,
+          playerId: ids[i],
+          playerName: `Shinobi ${i + 1}`,
+          avatar: 'naruto',
+        }),
+      })
+      const res = await MATCH_POST(req)
+      assert.equal(res.status, 200)
+    }
 
-    const guestReq = new Request('https://shinobibrain.vercel.app/api/room', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'join',
-        code,
-        playerId: 'sm_guest_2',
-        playerName: 'Sasuke',
-        avatar: 'sasuke',
+    // 7th player rejected (409)
+    const p7Res = await MATCH_POST(
+      new Request('https://shinobibrain.vercel.app/api/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'join',
+          code,
+          playerId: 'sm_p7_full',
+          playerName: 'Extra',
+          avatar: 'sakura',
+        }),
       }),
-    })
-    const guestRes = await MATCH_POST(guestReq)
-    assert.equal(guestRes.status, 200)
+    )
+    assert.equal(p7Res.status, 409)
 
     const pollRes = await MATCH_GET(
-      new Request(`https://shinobibrain.vercel.app/api/room?code=${code}&playerId=sm_host_1`),
+      new Request(`https://shinobibrain.vercel.app/api/room?code=${code}&playerId=sm_p1`),
     )
     assert.equal(pollRes.status, 200)
     const pollData = (await pollRes.json()) as {
-      room: { status: string; hostOnline: boolean; guestOnline: boolean }
+      room: { status: string; hostOnline: boolean; guestOnline: boolean; players: unknown[]; maxPlayers: number }
     }
     assert.equal(pollData.room.status, 'connected')
+    assert.equal(pollData.room.maxPlayers, 6)
+    assert.equal(pollData.room.players.length, 6)
     assert.equal(pollData.room.hostOnline, true)
     assert.equal(pollData.room.guestOnline, true)
   })

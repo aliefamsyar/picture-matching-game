@@ -17,9 +17,9 @@ const CHAPTERS = [
   },
   {
     num: '03',
-    jp: '煙玉忍術 · 2s BLIND',
-    title: 'Cast Smoke Blind On Rivals',
-    body: 'Unleash Smoke Blind Jutsu mid-race to shroud rival scrolls in thick shinobi fog for 2 full seconds. Earn a bonus charge at 50% progress.',
+    jp: '四大忍術 · 4 JUTSU SKILLS',
+    title: 'Smoke, Tsukuyomi, Freeze & Clone',
+    body: 'Cast Smoke Blind (2s fog), Tsukuyomi Wave (2.5s illusion), Chidori Freeze (1.5s lock), or Shadow Clone (+10 chars & 3s Chakra Shield).',
   },
 ]
 

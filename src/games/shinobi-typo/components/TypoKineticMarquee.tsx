@@ -6,9 +6,9 @@ export function TypoKineticMarquee() {
   const row2X = useTransform(scrollYProgress, [0, 1], ['-24%', '4%'])
 
   const line1 =
-    'SHINOBI TYPO · 2–6P LIVE RACE · 50 SCROLLS · SMOKE BLIND JUTSU (2s) · 速打戦 · '
+    'SHINOBI TYPO · 2–6P LIVE RACE · 50 SCROLLS · SMOKE · TSUKUYOMI · CHIDORI · CLONE · 速打戦 · '
   const line2 =
-    'SERVER-VERIFIED WPM · GREEN RED GREY DIFF · SIX SHINOBI LANES · ZERO LAG · 煙玉 · '
+    'SERVER-VERIFIED WPM · 4 JUTSU SKILLS · CHAKRA OVERDRIVE · SIX SHINOBI LANES · 煙玉 · '
 
   return (
     <div

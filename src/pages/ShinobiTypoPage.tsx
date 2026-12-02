@@ -2,6 +2,7 @@ import { motion, useScroll, useSpring } from 'framer-motion'
 import { ArrowLeft, Keyboard, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SakuraAmbientOverlay } from '../components/platform/SakuraAmbientOverlay'
 import { usePlatform } from '../context/PlatformContext'
 import { MultiplayerArena } from '../games/shinobi-typo/components/MultiplayerArena'
 import { SinglePlayerArena } from '../games/shinobi-typo/components/SinglePlayerArena'
@@ -55,7 +56,8 @@ export function ShinobiTypoPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      <SakuraAmbientOverlay />
       {/* Top Pinned Scroll-Progress Speed Bar */}
       <motion.div
         style={{ scaleX: topProgressScale }}

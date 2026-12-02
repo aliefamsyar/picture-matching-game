@@ -59,4 +59,7 @@ export interface RaceTrackRacer {
   isSelf?: boolean
   isOnline?: boolean
   isBlinded?: boolean
+  isTsukuyomi?: boolean
+  isFrozen?: boolean
+  isShielded?: boolean
 }

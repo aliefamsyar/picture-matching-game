@@ -19,6 +19,7 @@ import { formatRaceTime } from '../utils/scoring'
 import { recordTypoRun } from '../utils/storage'
 import { PassageDisplay } from './PassageDisplay'
 import { RaceTrack } from './RaceTrack'
+import { TypoBurstOverlay, type TypoBurstState } from './TypoBurstOverlay'
 import { TypoResults } from './TypoResults'
 
 interface SinglePlayerArenaProps {
@@ -46,8 +47,20 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
     isNewBest: boolean
   } | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [burst, setBurst] = useState<TypoBurstState | null>(null)
+  const burstTimerRef = useRef<number | null>(null)
+  const lastMilestoneRef = useRef<number>(0)
 
   const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const triggerBurst = useCallback((text: string, subtext: string, tone: TypoBurstState['tone']) => {
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+    setBurst({ id: Date.now(), text, subtext, tone })
+    burstTimerRef.current = window.setTimeout(() => {
+      setBurst(null)
+      burstTimerRef.current = null
+    }, 950)
+  }, [])
 
   const focusInput = useCallback(() => {
     window.setTimeout(() => {
@@ -90,6 +103,30 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
     isMuted,
     onComplete: handleComplete,
   })
+
+  // Eye-catchy milestone impact bursts on clean keystroke streaks
+  useEffect(() => {
+    if (engine.streak === 0) {
+      lastMilestoneRef.current = 0
+      return
+    }
+    if (engine.streak >= 65 && lastMilestoneRef.current < 65) {
+      lastMilestoneRef.current = 65
+      triggerBurst('HOKAGE OVERDRIVE!!', '65 CLEAN KEYSTROKES', 'gold')
+    } else if (engine.streak >= 40 && lastMilestoneRef.current < 40) {
+      lastMilestoneRef.current = 40
+      triggerBurst('LIGHTNING HANDS!!', '40 CLEAN KEYSTROKES', 'electric')
+    } else if (engine.streak >= 20 && lastMilestoneRef.current < 20) {
+      lastMilestoneRef.current = 20
+      triggerBurst('SHINOBI FLOW!!', '20 CLEAN KEYSTROKES', 'fire')
+    }
+  }, [engine.streak, triggerBurst])
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current)
+    }
+  }, [])
 
   // Focus ONLY when explicitly triggered (clicking hero CTA / switching passage / clicking scroll),
   // NEVER on initial page mount — so /shinobi-typo opens cleanly at the top scroll hero!
@@ -159,6 +196,7 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
 
   return (
     <div className="space-y-6">
+      <TypoBurstOverlay burst={burst} />
       {/* Top Control Strip: Difficulty + Category + Live Timer + Actions */}
       <section className="border-b-2 border-slate-900/15 dark:border-white/12 pb-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -270,6 +308,7 @@ export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps
             difficultyLabel={`${activeDiffMeta.jp} ${activeDiffMeta.rank}`}
             hasError={engine.evaluation.hasError}
             isFinished={engine.isFinished}
+            streak={engine.streak}
             onFocusRequest={focusInput}
           />
 

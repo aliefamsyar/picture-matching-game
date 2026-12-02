@@ -3,6 +3,8 @@ import type { ConcreteTypoCategory, TypoCategory, TypoDifficulty } from './typo'
 
 export type TypoRoomStatus = 'lobby' | 'countdown' | 'racing' | 'finished'
 
+export type TypoSkillId = 'blind' | 'tsukuyomi' | 'freeze' | 'clone'
+
 export interface TypoRoomPlayer {
   id: string
   name: string
@@ -19,6 +21,11 @@ export interface TypoRoomPlayer {
   finishTimeSeconds: number | null
   blindedUntil: number | null
   blindedBy: string | null
+  tsukuyomiUntil: number | null
+  tsukuyomiBy: string | null
+  frozenUntil: number | null
+  frozenBy: string | null
+  shieldUntil: number | null
   skillCharges: number
   skillCooldownUntil: number | null
 }

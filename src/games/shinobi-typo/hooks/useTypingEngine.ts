@@ -32,6 +32,8 @@ export function useTypingEngine({
   const [elapsedMs, setElapsedMs] = useState(0)
   const [totalKeystrokes, setTotalKeystrokes] = useState(0)
   const [totalErrors, setTotalErrors] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [bestStreak, setBestStreak] = useState(0)
   const [isFinished, setIsFinished] = useState(false)
 
   const finishedRef = useRef(false)
@@ -52,16 +54,16 @@ export function useTypingEngine({
     setElapsedMs(0)
     setTotalKeystrokes(0)
     setTotalErrors(0)
+    setStreak(0)
+    setBestStreak(0)
     setIsFinished(false)
     finishedRef.current = false
   }, [])
 
-  // Reset engine automatically when targetText changes
   useEffect(() => {
     reset()
   }, [targetText, reset])
 
-  // Sync external server start time if provided (Multiplayer)
   const effectiveStartMs = externalStartAtMs ?? startedAtMs
 
   useEffect(() => {
@@ -91,11 +93,33 @@ export function useTypingEngine({
     [totalKeystrokes, totalErrors],
   )
 
+  const finalizeRun = useCallback(
+    (runStart: number | null, keys: number, errs: number) => {
+      finishedRef.current = true
+      setIsFinished(true)
+      const finalElapsedMs = runStart !== null ? Math.max(200, Date.now() - runStart) : 200
+      setElapsedMs(finalElapsedMs)
+      playVictorySound(mutedRef.current)
+
+      const finalWpm = calculateWpm(targetText.length, finalElapsedMs)
+      const finalAccuracy = calculateTypoAccuracy(keys, errs)
+
+      onCompleteRef.current?.({
+        wpm: finalWpm,
+        accuracy: finalAccuracy,
+        elapsedMs: finalElapsedMs,
+        elapsedSeconds: Number((finalElapsedMs / 1000).toFixed(1)),
+        charactersTyped: targetText.length,
+        totalErrors: errs,
+      })
+    },
+    [targetText.length],
+  )
+
   const handleInputChange = useCallback(
     (nextValue: string) => {
       if (disabled || finishedRef.current) return
 
-      // Clamp to target length + 12 buffer chars so runaway typos stay manageable
       const bounded = nextValue.slice(0, targetText.length + 12)
       const prevLen = typed.length
       const nextLen = bounded.length
@@ -108,8 +132,8 @@ export function useTypingEngine({
 
       let nextTotalKeys = totalKeystrokes
       let nextTotalErrors = totalErrors
+      let nextStreak = streak
 
-      // Count newly added characters (ignore backspace deletions)
       if (nextLen > prevLen) {
         const addedCount = nextLen - prevLen
         nextTotalKeys += addedCount
@@ -119,11 +143,16 @@ export function useTypingEngine({
           if (i >= targetText.length || bounded[i] !== targetText[i]) {
             nextTotalErrors += 1
             addedMismatch = true
+            nextStreak = 0
+          } else {
+            nextStreak += 1
           }
         }
 
         setTotalKeystrokes(nextTotalKeys)
         setTotalErrors(nextTotalErrors)
+        setStreak(nextStreak)
+        setBestStreak((prev) => Math.max(prev, nextStreak))
 
         if (addedMismatch) {
           playMismatchSound(mutedRef.current)
@@ -135,26 +164,48 @@ export function useTypingEngine({
       setTyped(bounded)
 
       if (targetText.length > 0 && bounded === targetText) {
-        finishedRef.current = true
-        setIsFinished(true)
-        const finalElapsedMs = runStart !== null ? Math.max(200, Date.now() - runStart) : 200
-        setElapsedMs(finalElapsedMs)
-        playVictorySound(mutedRef.current)
-
-        const finalWpm = calculateWpm(targetText.length, finalElapsedMs)
-        const finalAccuracy = calculateTypoAccuracy(nextTotalKeys, nextTotalErrors)
-
-        onCompleteRef.current?.({
-          wpm: finalWpm,
-          accuracy: finalAccuracy,
-          elapsedMs: finalElapsedMs,
-          elapsedSeconds: Number((finalElapsedMs / 1000).toFixed(1)),
-          charactersTyped: targetText.length,
-          totalErrors: nextTotalErrors,
-        })
+        finalizeRun(runStart, nextTotalKeys, nextTotalErrors)
       }
     },
-    [disabled, effectiveStartMs, targetText, totalErrors, totalKeystrokes, typed.length],
+    [disabled, effectiveStartMs, finalizeRun, streak, targetText, totalErrors, totalKeystrokes, typed.length],
+  )
+
+  /**
+   * Used by Shadow Clone Jutsu: cleanly advances up to `count` correct characters
+   * from the player's current verified prefix and returns the updated string.
+   */
+  const advanceCorrectCharacters = useCallback(
+    (count: number): { nextTyped: string; addedChars: number; completed: boolean } => {
+      if (finishedRef.current || targetText.length === 0 || count <= 0) {
+        return { nextTyped: typed, addedChars: 0, completed: false }
+      }
+
+      const prefixLen = evaluateTyping(targetText, typed).correctPrefixLength
+      const nextLen = Math.min(targetText.length, prefixLen + count)
+      const addedChars = Math.max(0, nextLen - prefixLen)
+      const nextTyped = targetText.slice(0, nextLen)
+
+      let runStart = effectiveStartMs
+      if (runStart === null && nextTyped.length > 0) {
+        runStart = Date.now()
+        setStartedAtMs(runStart)
+      }
+
+      const nextKeys = totalKeystrokes + addedChars
+      const nextStreak = streak + addedChars
+      setTotalKeystrokes(nextKeys)
+      setStreak(nextStreak)
+      setBestStreak((prev) => Math.max(prev, nextStreak))
+      setTyped(nextTyped)
+
+      const completed = nextTyped === targetText
+      if (completed) {
+        finalizeRun(runStart, nextKeys, totalErrors)
+      }
+
+      return { nextTyped, addedChars, completed }
+    },
+    [effectiveStartMs, finalizeRun, streak, targetText, totalErrors, totalKeystrokes, typed],
   )
 
   return {
@@ -164,10 +215,13 @@ export function useTypingEngine({
     accuracy,
     totalKeystrokes,
     totalErrors,
+    streak,
+    bestStreak,
     evaluation,
     isStarted: effectiveStartMs !== null,
     isFinished,
     handleInputChange,
+    advanceCorrectCharacters,
     reset,
   }
 }
