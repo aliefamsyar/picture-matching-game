@@ -1,5 +1,7 @@
 # MemoryMatch — Anime Picture Matching Duel
 
+**Live Game:** [https://picture-matching-game-eta.vercel.app](https://picture-matching-game-eta.vercel.app)
+
 An interactive, anime-inspired picture matching card game built with **React**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **PeerJS (WebRTC)**. Play Solo across three difficulties or compete head-to-head in a **4-Level Championship Race** (Online Room, Local 2-Player Split-Screen, or vs AI Rival).
 
 ---
