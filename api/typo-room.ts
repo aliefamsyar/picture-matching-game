@@ -20,10 +20,13 @@ interface ServerPassage {
   text: string
 }
 
-interface RoomMeta {
+interface VersionedRecord {
+  _ts: number
+}
+
+interface RoomMeta extends VersionedRecord {
   code: string
-  hostId: string
-  status: RoomStatus
+  status: 'lobby' | 'active'
   round: number
   difficulty: TypoDifficulty
   category: TypoCategory
@@ -33,14 +36,11 @@ interface RoomMeta {
   passageText: string | null
   countdownStartAt: number | null
   raceStartAt: number | null
-  playerOrder: string[]
-  finishOrder: string[]
-  winnerId: string | null
-  winnerName: string | null
-  updatedAt: number
+  createdAt: number
 }
 
-interface PlayerProfile {
+interface PlayerSlot extends VersionedRecord {
+  active: boolean
   id: string
   name: string
   avatar: ShinobiAvatarId
@@ -48,7 +48,7 @@ interface PlayerProfile {
   joinedAt: number
 }
 
-interface PlayerProgress {
+interface PlayerProgress extends VersionedRecord {
   progress: number
   correctChars: number
   wpm: number
@@ -57,6 +57,10 @@ interface PlayerProgress {
   finished: boolean
   finishTimeSeconds: number | null
   finishedAt: number | null
+}
+
+interface HeartbeatRecord extends VersionedRecord {
+  at: number
 }
 
 export interface TypoRoomPlayerSnapshot {
@@ -99,6 +103,7 @@ export interface TypoRoomSnapshot {
 }
 
 const MAX_PLAYERS = 4
+const SLOT_INDICES = [0, 1, 2, 3] as const
 const MIN_PLAYERS_TO_START = 2
 const COUNTDOWN_MS = 3500
 const ROOM_TTL_SECONDS = 1800
@@ -261,30 +266,52 @@ const SERVER_PASSAGES: ServerPassage[] = [
   },
 ]
 
-const memoryFallback = new Map<string, { value: unknown; expiresAt: number }>()
+// Monotonic write-through mirror prevents stale reads on warm Fluid Compute instances
+// AND serves as clean in-memory storage during local unit tests.
+const localMirror = new Map<string, { value: VersionedRecord; expiresAt: number }>()
 
-async function cacheGet<T>(key: string): Promise<T | null> {
+let lastMonotonicMs = 0
+function monotonicNow(): number {
+  const n = Date.now()
+  lastMonotonicMs = n > lastMonotonicMs ? n : lastMonotonicMs + 0.001
+  return lastMonotonicMs
+}
+
+function readMirror<T extends VersionedRecord>(key: string): T | null {
+  const entry = localMirror.get(key)
+  if (!entry) return null
+  if (Date.now() > entry.expiresAt) {
+    localMirror.delete(key)
+    return null
+  }
+  return entry.value as T
+}
+
+async function cacheGet<T extends VersionedRecord>(key: string): Promise<T | null> {
+  const local = readMirror<T>(key)
   try {
-    const cache = getCache({ namespace: 'shinobibrain-typo-rooms' })
-    const val = (await cache.get(key)) as T | undefined | null
-    return val ?? null
-  } catch {
-    const entry = memoryFallback.get(key)
-    if (!entry) return null
-    if (Date.now() > entry.expiresAt) {
-      memoryFallback.delete(key)
-      return null
+    const cache = getCache({ namespace: 'shinobibrain-typo-v2' })
+    const remote = (await cache.get(key)) as T | undefined | null
+    if (remote && local) {
+      return remote._ts >= local._ts ? remote : local
     }
-    return entry.value as T
+    return remote ?? local ?? null
+  } catch {
+    return local
   }
 }
 
-async function cacheSet(key: string, value: unknown, ttlSeconds: number = ROOM_TTL_SECONDS): Promise<void> {
+async function cacheSet<T extends VersionedRecord>(
+  key: string,
+  value: T,
+  ttlSeconds: number = ROOM_TTL_SECONDS,
+): Promise<void> {
+  localMirror.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 })
   try {
-    const cache = getCache({ namespace: 'shinobibrain-typo-rooms' })
+    const cache = getCache({ namespace: 'shinobibrain-typo-v2' })
     await cache.set(key, value, { ttl: ttlSeconds })
   } catch {
-    memoryFallback.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 })
+    // Fallback mirror already populated.
   }
 }
 
@@ -356,8 +383,8 @@ function metaKey(code: string): string {
   return `typo:${code}:meta`
 }
 
-function playerKey(code: string, playerId: string): string {
-  return `typo:${code}:player:${playerId}`
+function slotKey(code: string, index: number): string {
+  return `typo:${code}:slot:${index}`
 }
 
 function progressKey(code: string, round: number, playerId: string): string {
@@ -368,8 +395,9 @@ function heartbeatKey(code: string, playerId: string): string {
   return `typo:${code}:hb:${playerId}`
 }
 
-function emptyProgress(): PlayerProgress {
+function emptyProgress(ts: number): PlayerProgress {
   return {
+    _ts: ts,
     progress: 0,
     correctChars: 0,
     wpm: 0,
@@ -382,7 +410,32 @@ function emptyProgress(): PlayerProgress {
 }
 
 async function touchHeartbeat(code: string, playerId: string): Promise<void> {
-  await cacheSet(heartbeatKey(code, playerId), Date.now(), HEARTBEAT_TTL_SECONDS)
+  const now = Date.now()
+  await cacheSet<HeartbeatRecord>(
+    heartbeatKey(code, playerId),
+    { _ts: now, at: now },
+    HEARTBEAT_TTL_SECONDS,
+  )
+}
+
+async function readAllSlots(code: string): Promise<(PlayerSlot | null)[]> {
+  return Promise.all(SLOT_INDICES.map((idx) => cacheGet<PlayerSlot>(slotKey(code, idx))))
+}
+
+function getActiveSlots(slots: (PlayerSlot | null)[]): { index: number; slot: PlayerSlot }[] {
+  const active: { index: number; slot: PlayerSlot }[] = []
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i]
+    if (s && s.active) {
+      active.push({ index: i, slot: s })
+    }
+  }
+  active.sort((a, b) => a.slot.joinedAt - b.slot.joinedAt || a.index - b.index)
+  return active
+}
+
+function deriveHostId(activeSlots: { index: number; slot: PlayerSlot }[]): string {
+  return activeSlots[0]?.slot.id ?? ''
 }
 
 /**
@@ -425,11 +478,9 @@ function evaluateAuthoritativeProgress(
   const elapsedMs = Math.max(500, now - raceStartAt)
   const elapsedSeconds = Number((elapsedMs / 1000).toFixed(1))
 
-  // Server-calculated WPM (1 word = 5 correctly matched characters)
   const rawWpm = Math.round(correctPrefixLength / 5 / (elapsedMs / 60000))
   const wpm = Math.max(0, Math.min(260, rawWpm))
 
-  // Validate keystrokes & errors so clients cannot claim impossible >100% accuracy
   const safeErrors = Math.max(0, Math.min(2000, Math.floor(clientErrors || 0)))
   const safeKeystrokes = Math.max(
     correctPrefixLength + safeErrors,
@@ -451,77 +502,98 @@ function evaluateAuthoritativeProgress(
   }
 }
 
-async function buildSnapshot(meta: RoomMeta): Promise<TypoRoomSnapshot> {
+async function buildSnapshot(
+  meta: RoomMeta,
+  preloadedSlots?: (PlayerSlot | null)[],
+): Promise<TypoRoomSnapshot> {
   const now = Date.now()
-  let effectiveStatus: RoomStatus = meta.status
+  const slots = preloadedSlots ?? (await readAllSlots(meta.code))
+  const activeSlots = getActiveSlots(slots)
+  const hostId = deriveHostId(activeSlots)
 
-  // Automatically transition countdown -> racing once server clock crosses raceStartAt
-  if (effectiveStatus === 'countdown' && meta.raceStartAt !== null && now >= meta.raceStartAt) {
-    effectiveStatus = 'racing'
-  }
-
-  const [profiles, progresses, heartbeats] = await Promise.all([
-    Promise.all(meta.playerOrder.map((id) => cacheGet<PlayerProfile>(playerKey(meta.code, id)))),
+  const [progresses, heartbeats] = await Promise.all([
     Promise.all(
-      meta.playerOrder.map((id) => cacheGet<PlayerProgress>(progressKey(meta.code, meta.round, id))),
+      activeSlots.map(({ slot }) =>
+        cacheGet<PlayerProgress>(progressKey(meta.code, meta.round, slot.id)),
+      ),
     ),
-    Promise.all(meta.playerOrder.map((id) => cacheGet<number>(heartbeatKey(meta.code, id)))),
+    Promise.all(
+      activeSlots.map(({ slot }) => cacheGet<HeartbeatRecord>(heartbeatKey(meta.code, slot.id))),
+    ),
   ])
 
-  const players: TypoRoomPlayerSnapshot[] = []
-  let activeOnlineCount = 0
-  let activeOnlineFinished = 0
+  // Derive finish order purely from immutable per-player finishedAt timestamps (zero meta contention)
+  const finishers: { id: string; name: string; finishedAt: number; index: number }[] = []
+  for (let i = 0; i < activeSlots.length; i++) {
+    const prog = progresses[i]
+    if (prog?.finished && prog.finishedAt !== null) {
+      finishers.push({
+        id: activeSlots[i].slot.id,
+        name: activeSlots[i].slot.name,
+        finishedAt: prog.finishedAt,
+        index: i,
+      })
+    }
+  }
+  finishers.sort((a, b) => a.finishedAt - b.finishedAt || a.index - b.index)
 
-  for (let i = 0; i < meta.playerOrder.length; i++) {
-    const id = meta.playerOrder[i]
-    const profile = profiles[i]
-    if (!profile) continue
-    const prog = progresses[i] ?? emptyProgress()
+  const rankById = new Map<string, number>()
+  finishers.forEach((f, idx) => rankById.set(f.id, idx + 1))
+
+  const winner = finishers[0] ?? null
+
+  const players: TypoRoomPlayerSnapshot[] = []
+  let onlineCount = 0
+  let onlineFinishedCount = 0
+
+  for (let i = 0; i < activeSlots.length; i++) {
+    const { slot } = activeSlots[i]
+    const prog = progresses[i] ?? emptyProgress(now)
     const hb = heartbeats[i]
-    const online = typeof hb === 'number' && now - hb < HEARTBEAT_TTL_SECONDS * 1000
-    const finishIdx = meta.finishOrder.indexOf(id)
-    const rank = finishIdx >= 0 ? finishIdx + 1 : null
+    const online = Boolean(hb && now - hb.at < HEARTBEAT_TTL_SECONDS * 1000)
+    const rank = rankById.get(slot.id) ?? null
 
     if (online) {
-      activeOnlineCount += 1
-      if (prog.finished || rank !== null) {
-        activeOnlineFinished += 1
+      onlineCount += 1
+      if (prog.finished) {
+        onlineFinishedCount += 1
       }
     }
 
     players.push({
-      id: profile.id,
-      name: profile.name,
-      avatar: profile.avatar,
-      isHost: profile.id === meta.hostId,
-      ready: profile.ready,
+      id: slot.id,
+      name: slot.name,
+      avatar: slot.avatar,
+      isHost: slot.id === hostId,
+      ready: slot.ready,
       online,
       progress: prog.progress,
       wpm: prog.wpm,
       accuracy: prog.accuracy,
       errors: prog.errors,
-      finished: prog.finished || rank !== null,
+      finished: prog.finished,
       rank,
       finishTimeSeconds: prog.finishTimeSeconds,
     })
   }
 
-  // Conclude race once all online racers have finished (prevents stalled lobby if a player drops)
-  if (
-    effectiveStatus === 'racing' &&
-    meta.finishOrder.length > 0 &&
-    activeOnlineCount > 0 &&
-    activeOnlineFinished >= activeOnlineCount
-  ) {
-    effectiveStatus = 'finished'
+  // Derive authoritative room status from clock + per-player completion
+  let effectiveStatus: RoomStatus = 'lobby'
+  if (meta.status === 'active' && meta.raceStartAt !== null) {
+    if (now < meta.raceStartAt) {
+      effectiveStatus = 'countdown'
+    } else if (
+      finishers.length > 0 &&
+      ((onlineCount > 0 && onlineFinishedCount >= onlineCount) ||
+        finishers.length >= activeSlots.length)
+    ) {
+      effectiveStatus = 'finished'
+    } else {
+      effectiveStatus = 'racing'
+    }
   }
 
-  if (effectiveStatus !== meta.status) {
-    meta = { ...meta, status: effectiveStatus, updatedAt: now }
-    await cacheSet(metaKey(meta.code), meta)
-  }
-
-  // Only reveal passage once countdown/racing/finished begins (never in lobby!)
+  // Never leak the typing passage while in lobby
   const revealPassage =
     effectiveStatus !== 'lobby' &&
     meta.passageId &&
@@ -539,7 +611,7 @@ async function buildSnapshot(meta: RoomMeta): Promise<TypoRoomSnapshot> {
 
   return {
     code: meta.code,
-    hostId: meta.hostId,
+    hostId,
     status: effectiveStatus,
     round: meta.round,
     difficulty: meta.difficulty,
@@ -549,8 +621,8 @@ async function buildSnapshot(meta: RoomMeta): Promise<TypoRoomSnapshot> {
     countdownStartAt: meta.countdownStartAt,
     raceStartAt: meta.raceStartAt,
     passage: revealPassage,
-    winnerId: meta.winnerId,
-    winnerName: meta.winnerName,
+    winnerId: winner?.id ?? null,
+    winnerName: winner?.name ?? null,
     players,
   }
 }
@@ -568,7 +640,10 @@ export async function GET(request: Request): Promise<Response> {
       )
     }
 
-    const meta = await cacheGet<RoomMeta>(metaKey(code))
+    const [meta, slots] = await Promise.all([
+      cacheGet<RoomMeta>(metaKey(code)),
+      readAllSlots(code),
+    ])
     if (!meta) {
       return Response.json(
         { error: 'Race room not found or expired.' },
@@ -576,8 +651,8 @@ export async function GET(request: Request): Promise<Response> {
       )
     }
 
-    // Strict membership check — prevents one player from accessing another room
-    if (!meta.playerOrder.includes(playerId)) {
+    const activeSlots = getActiveSlots(slots)
+    if (!activeSlots.some(({ slot }) => slot.id === playerId)) {
       return Response.json(
         { error: 'You are not a member of this race room.' },
         { status: 403, headers: NO_STORE_HEADERS },
@@ -585,7 +660,7 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     await touchHeartbeat(code, playerId)
-    const room = await buildSnapshot(meta)
+    const room = await buildSnapshot(meta, slots)
     return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
   } catch (error) {
     console.error('GET /api/typo-room failed:', error)
@@ -609,17 +684,16 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
-    const now = Date.now()
+    const now = monotonicNow()
 
     // ==================== CREATE ROOM ====================
     if (action === 'create') {
       const requestedCode = sanitizeCode(body.code)
       let code = requestedCode.length >= 4 ? requestedCode : generateRoomCode()
 
-      // Avoid clobbering an active room if auto-generated code happens to collide
       for (let attempt = 0; attempt < 4; attempt++) {
         const collision = await cacheGet<RoomMeta>(metaKey(code))
-        if (!collision || now - collision.updatedAt > 25 * 60 * 1000) break
+        if (!collision || now - collision.createdAt > 25 * 60 * 1000) break
         code = generateRoomCode()
       }
 
@@ -629,8 +703,8 @@ export async function POST(request: Request): Promise<Response> {
       const category = sanitizeCategory(body.category, 'shinobi')
 
       const meta: RoomMeta = {
+        _ts: now,
         code,
-        hostId: playerId,
         status: 'lobby',
         round: 0,
         difficulty,
@@ -641,14 +715,12 @@ export async function POST(request: Request): Promise<Response> {
         passageText: null,
         countdownStartAt: null,
         raceStartAt: null,
-        playerOrder: [playerId],
-        finishOrder: [],
-        winnerId: null,
-        winnerName: null,
-        updatedAt: now,
+        createdAt: now,
       }
 
-      const profile: PlayerProfile = {
+      const hostSlot: PlayerSlot = {
+        _ts: now,
+        active: true,
         id: playerId,
         name: playerName,
         avatar,
@@ -656,13 +728,26 @@ export async function POST(request: Request): Promise<Response> {
         joinedAt: now,
       }
 
+      const inactiveSlot = (idx: number): PlayerSlot => ({
+        _ts: now,
+        active: false,
+        id: `empty_${idx}`,
+        name: '',
+        avatar: 'sasuke',
+        ready: false,
+        joinedAt: 0,
+      })
+
       await Promise.all([
         cacheSet(metaKey(code), meta),
-        cacheSet(playerKey(code, playerId), profile),
+        cacheSet(slotKey(code, 0), hostSlot),
+        cacheSet(slotKey(code, 1), inactiveSlot(1)),
+        cacheSet(slotKey(code, 2), inactiveSlot(2)),
+        cacheSet(slotKey(code, 3), inactiveSlot(3)),
         touchHeartbeat(code, playerId),
       ])
 
-      const room = await buildSnapshot(meta)
+      const room = await buildSnapshot(meta, [hostSlot, null, null, null])
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
@@ -674,7 +759,11 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
-    const meta = await cacheGet<RoomMeta>(metaKey(code))
+    const [meta, slots] = await Promise.all([
+      cacheGet<RoomMeta>(metaKey(code)),
+      readAllSlots(code),
+    ])
+
     if (!meta) {
       return Response.json(
         { error: 'Race room not found. Check the room code and try again.' },
@@ -682,27 +771,29 @@ export async function POST(request: Request): Promise<Response> {
       )
     }
 
+    const activeSlots = getActiveSlots(slots)
+    const myEntry = activeSlots.find(({ slot }) => slot.id === playerId)
+
     // ==================== JOIN / RECONNECT ROOM ====================
     if (action === 'join') {
-      const isExistingMember = meta.playerOrder.includes(playerId)
-      const fallbackName = `Shinobi ${meta.playerOrder.length + 1}`
+      const fallbackName = `Shinobi ${activeSlots.length + 1}`
       const playerName = sanitizePlayerName(body.playerName, fallbackName)
       const avatar = sanitizeAvatar(body.avatar, 'sasuke')
 
-      if (isExistingMember) {
-        const existingProfile = await cacheGet<PlayerProfile>(playerKey(code, playerId))
-        const updatedProfile: PlayerProfile = {
-          id: playerId,
-          name: playerName || existingProfile?.name || fallbackName,
+      if (myEntry) {
+        const updatedSlot: PlayerSlot = {
+          ...myEntry.slot,
+          _ts: now,
+          name: playerName || myEntry.slot.name,
           avatar,
-          ready: existingProfile?.ready ?? false,
-          joinedAt: existingProfile?.joinedAt ?? now,
         }
+        const nextSlots = [...slots]
+        nextSlots[myEntry.index] = updatedSlot
         await Promise.all([
-          cacheSet(playerKey(code, playerId), updatedProfile),
+          cacheSet(slotKey(code, myEntry.index), updatedSlot),
           touchHeartbeat(code, playerId),
         ])
-        const room = await buildSnapshot(meta)
+        const room = await buildSnapshot(meta, nextSlots)
         return Response.json({ room, reconnected: true }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
@@ -713,45 +804,44 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
 
-      if (meta.playerOrder.length >= MAX_PLAYERS) {
+      const openIndex = SLOT_INDICES.find((idx) => !slots[idx] || !slots[idx]?.active)
+      if (openIndex === undefined) {
         return Response.json(
           { error: `Room ${code} is full (maximum ${MAX_PLAYERS} shinobi).` },
           { status: 409, headers: NO_STORE_HEADERS },
         )
       }
 
-      const updatedMeta: RoomMeta = {
-        ...meta,
-        playerOrder: [...meta.playerOrder, playerId],
-        updatedAt: now,
-      }
-
-      const profile: PlayerProfile = {
+      const newSlot: PlayerSlot = {
+        _ts: now,
+        active: true,
         id: playerId,
         name: playerName,
         avatar,
         ready: false,
         joinedAt: now,
       }
+      const nextSlots = [...slots]
+      nextSlots[openIndex] = newSlot
 
       await Promise.all([
-        cacheSet(metaKey(code), updatedMeta),
-        cacheSet(playerKey(code, playerId), profile),
+        cacheSet(slotKey(code, openIndex), newSlot),
         touchHeartbeat(code, playerId),
       ])
 
-      const room = await buildSnapshot(updatedMeta)
+      const room = await buildSnapshot(meta, nextSlots)
       return Response.json({ room, reconnected: false }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
-    // All remaining actions strictly require room membership
-    if (!meta.playerOrder.includes(playerId)) {
+    // All remaining actions strictly require active room membership
+    if (!myEntry) {
       return Response.json(
         { error: 'You are not a member of this race room.' },
         { status: 403, headers: NO_STORE_HEADERS },
       )
     }
 
+    const hostId = deriveHostId(activeSlots)
     await touchHeartbeat(code, playerId)
 
     // ==================== TOGGLE READY ====================
@@ -763,23 +853,23 @@ export async function POST(request: Request): Promise<Response> {
         )
       }
 
-      const profile = await cacheGet<PlayerProfile>(playerKey(code, playerId))
-      if (!profile) {
-        return Response.json(
-          { error: 'Player profile missing.' },
-          { status: 404, headers: NO_STORE_HEADERS },
-        )
+      const nextReady = typeof body.ready === 'boolean' ? body.ready : !myEntry.slot.ready
+      const updatedSlot: PlayerSlot = {
+        ...myEntry.slot,
+        _ts: now,
+        ready: nextReady,
       }
+      const nextSlots = [...slots]
+      nextSlots[myEntry.index] = updatedSlot
+      await cacheSet(slotKey(code, myEntry.index), updatedSlot)
 
-      const nextReady = typeof body.ready === 'boolean' ? body.ready : !profile.ready
-      await cacheSet(playerKey(code, playerId), { ...profile, ready: nextReady })
-      const room = await buildSnapshot(meta)
+      const room = await buildSnapshot(meta, nextSlots)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     // ==================== HOST SETTINGS ====================
     if (action === 'settings') {
-      if (meta.hostId !== playerId) {
+      if (hostId !== playerId) {
         return Response.json(
           { error: 'Only the room host can update race settings.' },
           { status: 403, headers: NO_STORE_HEADERS },
@@ -794,25 +884,25 @@ export async function POST(request: Request): Promise<Response> {
 
       const updatedMeta: RoomMeta = {
         ...meta,
+        _ts: now,
         difficulty: sanitizeDifficulty(body.difficulty, meta.difficulty),
         category: sanitizeCategory(body.category, meta.category),
-        updatedAt: now,
       }
       await cacheSet(metaKey(code), updatedMeta)
-      const room = await buildSnapshot(updatedMeta)
+      const room = await buildSnapshot(updatedMeta, slots)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     // ==================== START RACE / REMATCH ====================
     if (action === 'start' || action === 'rematch') {
-      if (meta.hostId !== playerId) {
+      if (hostId !== playerId) {
         return Response.json(
           { error: 'Only the room host can start the race.' },
           { status: 403, headers: NO_STORE_HEADERS },
         )
       }
 
-      if (meta.playerOrder.length < MIN_PLAYERS_TO_START) {
+      if (activeSlots.length < MIN_PLAYERS_TO_START) {
         return Response.json(
           { error: `Need at least ${MIN_PLAYERS_TO_START} shinobi in the room to start.` },
           { status: 409, headers: NO_STORE_HEADERS },
@@ -827,7 +917,8 @@ export async function POST(request: Request): Promise<Response> {
 
       const updatedMeta: RoomMeta = {
         ...meta,
-        status: 'countdown',
+        _ts: now,
+        status: 'active',
         round: nextRound,
         difficulty: nextDifficulty,
         category: nextCategory,
@@ -837,26 +928,22 @@ export async function POST(request: Request): Promise<Response> {
         passageText: passage.text,
         countdownStartAt: now,
         raceStartAt,
-        finishOrder: [],
-        winnerId: null,
-        winnerName: null,
-        updatedAt: now,
       }
 
       await Promise.all([
         cacheSet(metaKey(code), updatedMeta),
-        ...meta.playerOrder.map((pid) =>
-          cacheSet(progressKey(code, nextRound, pid), emptyProgress()),
+        ...activeSlots.map(({ slot }) =>
+          cacheSet(progressKey(code, nextRound, slot.id), emptyProgress(now)),
         ),
       ])
 
-      const room = await buildSnapshot(updatedMeta)
+      const room = await buildSnapshot(updatedMeta, slots)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     // ==================== RETURN TO LOBBY ====================
     if (action === 'lobby') {
-      if (meta.hostId !== playerId) {
+      if (hostId !== playerId) {
         return Response.json(
           { error: 'Only the room host can reset to lobby.' },
           { status: 403, headers: NO_STORE_HEADERS },
@@ -865,6 +952,7 @@ export async function POST(request: Request): Promise<Response> {
 
       const updatedMeta: RoomMeta = {
         ...meta,
+        _ts: now,
         status: 'lobby',
         countdownStartAt: null,
         raceStartAt: null,
@@ -872,28 +960,20 @@ export async function POST(request: Request): Promise<Response> {
         passageTitle: null,
         passageCategory: null,
         passageText: null,
-        finishOrder: [],
-        winnerId: null,
-        winnerName: null,
-        updatedAt: now,
       }
       await cacheSet(metaKey(code), updatedMeta)
-      const room = await buildSnapshot(updatedMeta)
+      const room = await buildSnapshot(updatedMeta, slots)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     // ==================== SERVER-AUTHORITATIVE PROGRESS ====================
     if (action === 'progress') {
-      if (
-        (meta.status !== 'racing' && meta.status !== 'countdown') ||
-        !meta.passageText ||
-        meta.raceStartAt === null
-      ) {
-        const room = await buildSnapshot(meta)
+      if (meta.status !== 'active' || !meta.passageText || meta.raceStartAt === null) {
+        const room = await buildSnapshot(meta, slots)
         return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
-      // Reject typing before server raceStartAt (with tiny 200ms network tolerance)
+      // Reject typing before server raceStartAt (200ms network tolerance)
       if (now + 200 < meta.raceStartAt) {
         return Response.json(
           { error: 'Countdown still active — race has not started yet.' },
@@ -905,9 +985,9 @@ export async function POST(request: Request): Promise<Response> {
         progressKey(code, meta.round, playerId),
       )
 
-      // Once finished, progress is immutable for this round
+      // Once finished, progress & finish timestamp are immutable for this round
       if (existingProg?.finished) {
-        const room = await buildSnapshot(meta)
+        const room = await buildSnapshot(meta, slots)
         return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
       }
 
@@ -925,6 +1005,7 @@ export async function POST(request: Request): Promise<Response> {
       )
 
       const nextProg: PlayerProgress = {
+        _ts: now,
         progress: evalResult.progress,
         correctChars: evalResult.correctPrefixLength,
         wpm: evalResult.wpm,
@@ -935,55 +1016,22 @@ export async function POST(request: Request): Promise<Response> {
         finishedAt: evalResult.finished ? now : null,
       }
 
+      // Writes ONLY this player's own progress key — ZERO contention across 4 concurrent racers
       await cacheSet(progressKey(code, meta.round, playerId), nextProg)
-
-      let latestMeta: RoomMeta =
-        meta.status === 'countdown' ? { ...meta, status: 'racing', updatedAt: now } : meta
-
-      if (evalResult.finished && !latestMeta.finishOrder.includes(playerId)) {
-        const nextFinishOrder = [...latestMeta.finishOrder, playerId]
-        let winnerId = latestMeta.winnerId
-        let winnerName = latestMeta.winnerName
-
-        if (!winnerId) {
-          const profile = await cacheGet<PlayerProfile>(playerKey(code, playerId))
-          winnerId = playerId
-          winnerName = profile?.name ?? 'Shinobi'
-        }
-
-        const allJoinedFinished = latestMeta.playerOrder.every((id) =>
-          nextFinishOrder.includes(id),
-        )
-        latestMeta = {
-          ...latestMeta,
-          status: allJoinedFinished ? 'finished' : 'racing',
-          finishOrder: nextFinishOrder,
-          winnerId,
-          winnerName,
-          updatedAt: now,
-        }
-        await cacheSet(metaKey(code), latestMeta)
-      }
-
-      const room = await buildSnapshot(latestMeta)
+      const room = await buildSnapshot(meta, slots)
       return Response.json({ room }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     // ==================== LEAVE ROOM ====================
     if (action === 'leave') {
-      const remaining = meta.playerOrder.filter((id) => id !== playerId)
-      const nextHostId =
-        meta.hostId === playerId ? (remaining[0] ?? meta.hostId) : meta.hostId
-
-      const updatedMeta: RoomMeta = {
-        ...meta,
-        hostId: nextHostId,
-        playerOrder: remaining,
-        updatedAt: now,
+      const deactivated: PlayerSlot = {
+        ...myEntry.slot,
+        _ts: now,
+        active: false,
       }
-
-      await cacheSet(metaKey(code), updatedMeta)
-      return Response.json({ ok: true, remainingCount: remaining.length }, { status: 200, headers: NO_STORE_HEADERS })
+      await cacheSet(slotKey(code, myEntry.index), deactivated)
+      const remainingCount = Math.max(0, activeSlots.length - 1)
+      return Response.json({ ok: true, remainingCount }, { status: 200, headers: NO_STORE_HEADERS })
     }
 
     return Response.json(
