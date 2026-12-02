@@ -1,21 +1,12 @@
-import { motion, useScroll, useSpring } from 'framer-motion'
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion'
 import {
+  ArrowRight,
+  ArrowUpRight,
   Bot,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Crown,
-  Flame,
+  Check,
   Globe,
-  HelpCircle,
-  Layers,
-  Play,
   SplitSquareHorizontal,
-  Swords,
-  Target,
   Trash2,
-  Trophy,
-  Users,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { DIFFICULTY_CONFIGS, MULTIPLAYER_RACE_LEVELS } from '../data/gameConfig'
@@ -31,7 +22,7 @@ import { formatTime } from '../utils/scoring'
 import { KineticMarquee } from './KineticMarquee'
 import { ScrollMotionHero } from './ScrollMotionHero'
 import { ScrollShowcaseSection } from './ScrollShowcaseSection'
-import { AvatarPicker } from './ShinobiAvatar'
+import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from './ShinobiAvatar'
 
 interface MainMenuProps {
   selectedMode: GameMode
@@ -53,6 +44,51 @@ interface MainMenuProps {
   onOpenMultiplayerLobby: () => void
   onResetRecords: () => void
 }
+
+const RANK_ROWS: {
+  id: Difficulty
+  code: string
+  rank: string
+  tier: string
+}[] = [
+  { id: 'easy', code: '01', rank: 'GENIN', tier: 'EASY' },
+  { id: 'medium', code: '02', rank: 'CHUNIN', tier: 'MED' },
+  { id: 'hard', code: '03', rank: 'JONIN', tier: 'HARD' },
+]
+
+const ARENA_ROWS: {
+  id: MultiplayerSubMode
+  code: string
+  title: string
+  tag: string
+  summary: string
+  icon: typeof Globe
+}[] = [
+  {
+    id: 'online',
+    code: '01',
+    title: 'ONLINE ROOM',
+    tag: '2 DEVICES',
+    summary: '1-tap invite link · live Jutsus & quick-taunts',
+    icon: Globe,
+  },
+  {
+    id: 'local-split',
+    code: '02',
+    title: 'SPLIT-SCREEN',
+    tag: 'SAME SCREEN',
+    summary: 'Dual live boards · P1 & P2 Jutsu bars',
+    icon: SplitSquareHorizontal,
+  },
+  {
+    id: 'ai-rival',
+    code: '03',
+    title: 'VS AI RIVAL',
+    tag: 'OFFLINE',
+    summary: 'Duel Genin, Chunin, or Kage speed bots',
+    icon: Bot,
+  },
+]
 
 export function MainMenu({
   selectedMode,
@@ -87,6 +123,8 @@ export function MainMenu({
   const raceRecord = records.race
   const todayKey = getTodayDateKey()
   const clearedDailyToday = records.daily.lastCompletedDate === todayKey
+  const activeFighter = getAvatarMeta(selectedAvatar)
+  const activeRankMeta = RANK_ROWS.find((r) => r.id === selectedDifficulty) ?? RANK_ROWS[0]
 
   const scrollToArena = () => {
     arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -119,299 +157,184 @@ export function MainMenu({
       {/* 2. Scroll-Velocity Kinetic Marquee Ribbons */}
       <KineticMarquee />
 
-      {/* 3. Scroll-Fanned 3D Shinobi Card Deck & Editorial Story Chapters */}
+      {/* 3. Scroll-Fanned 3D Shinobi Card Deck & Editorial Chapters */}
       <ScrollShowcaseSection />
 
-      {/* 4. Interactive Play Hub (Anchored for 1-click "Play Now" jump) */}
-      <div
+      {/* 4. Editorial Arcade Mission Desk (Zero Box-in-Box SaaS Layout) */}
+      <section
         id="play-arena"
         ref={arenaRef}
-        className="w-full max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-6 scroll-mt-4"
+        className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20 scroll-mt-6"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          className="text-center space-y-1"
-        >
-          <span className="inline-block -skew-x-6 rounded-md bg-orange-500 border border-slate-900 px-3 py-0.5 text-xs font-black uppercase tracking-widest text-white">
-            戦闘開始 · ENTER THE ARENA
-          </span>
-          <h2 className="text-4xl sm:text-5xl text-slate-950 dark:text-white leading-tight">
-            CHOOSE YOUR <span className="text-orange-500">MISSION</span>
-          </h2>
-        </motion.div>
-
-        {/* Daily Shinobi Challenge Banner */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.3 }}
-          className="anime-panel p-4 sm:p-5 bg-gradient-to-r from-amber-100/95 via-orange-100/95 to-red-100/95 dark:from-[#261420] dark:via-[#231223] dark:to-[#1d1127] flex flex-wrap items-center justify-between gap-4"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 border-2 border-slate-900 text-slate-950 flex items-center justify-center shadow-[3px_3px_0px_#0f172a]">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-block -skew-x-6 rounded-md bg-slate-900 text-amber-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
-                  日替わり任務 · {todayKey}
-                </span>
-                {clearedDailyToday && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-400 border border-slate-900 px-2 py-0.5 text-[10px] font-black text-slate-950">
-                    <CheckCircle2 className="h-3 w-3" />
-                    CLEARED · {records.daily.todayScore} pts ({formatTime(records.daily.todayTimeSeconds)})
-                  </span>
-                )}
-              </div>
-              <h3 className="font-naruto text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight mt-0.5">
-                Daily Shinobi Challenge (4×6)
-              </h3>
-            </div>
+        {/* Top Masthead + Slash-Underlined Mode Selector */}
+        <div className="border-b-2 border-slate-900 dark:border-white/15 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-orange-600 dark:text-orange-400">
+              KONOHA MISSION DESK // 任務選択
+            </p>
+            <h2 className="text-5xl sm:text-6xl text-slate-950 dark:text-white leading-[0.95] mt-1">
+              ENTER THE <span className="text-orange-500">ARENA</span>
+            </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onStartDaily}
-            className="anime-btn inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-slate-950 font-black px-5 py-3 text-sm uppercase"
+          <div
+            role="tablist"
+            aria-label="Game Mode"
+            className="flex items-center gap-7 sm:gap-9 border-t md:border-t-0 border-slate-900/15 dark:border-white/10 pt-3 md:pt-0"
           >
-            <Flame className="h-4 w-4" />
-            <span>{clearedDailyToday ? 'Replay Daily' : 'Play Daily'}</span>
-          </button>
-        </motion.section>
-
-        {/* Main Content Grid */}
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Mode & Play Card */}
-          <motion.section
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.35 }}
-            className="anime-panel lg:col-span-8 p-6 sm:p-7 space-y-6"
-          >
-            {/* Mode Tabs */}
-            <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-amber-100/90 dark:bg-slate-900/90 border-2 border-slate-900/15 dark:border-red-500/25">
-              <button
-                type="button"
-                onClick={() => onSelectMode('solo')}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
-                  selectedMode === 'solo'
-                    ? 'bg-orange-500 text-white border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a]'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Layers className="h-4 w-4" />
-                <span>Solo Mission</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onSelectMode('multiplayer')}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 px-3 text-sm font-black transition-all cursor-pointer ${
-                  selectedMode === 'multiplayer'
-                    ? 'bg-red-600 text-white border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a]'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Swords className="h-4 w-4" />
-                <span>Chunin 4-Level Race</span>
-              </button>
-            </div>
-
-            {selectedMode === 'solo' ? (
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-naruto text-2xl sm:text-3xl text-slate-900 dark:text-white">
-                    Choose Your Shinobi Rank
-                  </h3>
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    10-second Sharingan peek before every mission, comic BOOM!! bursts, and Jiraiya combos!
-                  </p>
-                </div>
-
-                <div className="grid sm:grid-cols-3 gap-3">
-                  {Object.values(DIFFICULTY_CONFIGS).map((diff) => {
-                    const active = selectedDifficulty === diff.id
-                    const rec = records.solo[diff.id]
-                    return (
-                      <button
-                        key={diff.id}
-                        type="button"
-                        onClick={() => onSelectDifficulty(diff.id)}
-                        className={`text-left rounded-2xl border-2 p-4 transition-all cursor-pointer ${
-                          active
-                            ? 'border-slate-900 dark:border-orange-400 bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-950/70 dark:to-red-950/60 shadow-[4px_4px_0px_#0f172a] dark:shadow-[0_0_20px_rgba(249,115,22,0.3)] -translate-y-0.5'
-                            : 'border-slate-900/20 dark:border-slate-700 hover:border-slate-900 dark:hover:border-orange-400/50 bg-amber-50/50 dark:bg-slate-900/50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className={`text-xs font-black px-2.5 py-0.5 rounded-lg ${diff.badgeClass}`}>
-                            {diff.jpLabel} · {diff.label}
-                          </span>
-                        </div>
-                        <p className="text-lg font-black text-slate-900 dark:text-white">
-                          {diff.rows} × {diff.cols}
-                        </p>
-                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
-                          {diff.pairs} pairs · Best: {rec.bestScore}
-                        </p>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onStartSolo}
-                  className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 text-white font-black text-base py-4 px-6 uppercase tracking-wider"
-                >
-                  <Play className="h-5 w-5 fill-current" />
-                  <span>Start {DIFFICULTY_CONFIGS[selectedDifficulty].label} Mission</span>
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-naruto text-2xl sm:text-3xl text-slate-900 dark:text-white flex items-center gap-2">
-                    <Users className="h-5 w-5 text-red-600 dark:text-orange-400" />
-                    <span>Chunin Exam 4-Level Race</span>
-                  </h3>
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    Race Stages 1 → 4! Chain 3x combos to cast Sharingan Peek, Smoke Bombs, &amp; Genjutsu Shuffle!
-                  </p>
-                </div>
-
-                <div className="grid sm:grid-cols-3 gap-3">
-                  <MultiplayerOptionCard
-                    active={selectedSubMode === 'online'}
-                    icon={<Globe className="h-5 w-5 text-sky-600 dark:text-sky-400" />}
-                    title="Online Room"
-                    badge="2 Devices"
-                    description="Share an Invite Link, cast Jutsus, and send live quick-taunts!"
-                    onClick={() => onSelectSubMode('online')}
-                  />
-                  <MultiplayerOptionCard
-                    active={selectedSubMode === 'local-split'}
-                    icon={<SplitSquareHorizontal className="h-5 w-5 text-orange-600 dark:text-orange-400" />}
-                    title="Split-Screen"
-                    badge="Same Screen"
-                    description="Two live shinobi boards side-by-side for instant local duels."
-                    onClick={() => onSelectSubMode('local-split')}
-                  />
-                  <MultiplayerOptionCard
-                    active={selectedSubMode === 'ai-rival'}
-                    icon={<Bot className="h-5 w-5 text-red-600 dark:text-red-400" />}
-                    title="vs AI Rival"
-                    badge="Offline"
-                    description="Duel Genin, Chunin, or Kage bots and stun them with Jutsus."
-                    onClick={() => onSelectSubMode('ai-rival')}
-                  />
-                </div>
-
-                <div className="rounded-2xl bg-amber-50/90 dark:bg-slate-900/70 border-2 border-slate-900/15 dark:border-red-500/25 p-3.5">
-                  <p className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
-                    4-Stage Path to Hokage
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    {MULTIPLAYER_RACE_LEVELS.map((lvl) => (
-                      <div
-                        key={lvl.level}
-                        className="rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-900/15 dark:border-slate-700 px-2.5 py-2 flex items-center justify-between"
-                      >
-                        <span className="font-black text-slate-900 dark:text-white">
-                          {lvl.jpLabel} L{lvl.level}
-                        </span>
-                        <span className="font-bold text-orange-600 dark:text-orange-400">
-                          {lvl.rows}×{lvl.cols}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onOpenMultiplayerLobby}
-                  className="anime-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white font-black text-base py-4 px-6 uppercase tracking-wider"
-                >
-                  <Crown className="h-5 w-5" />
-                  <span>Enter Chunin Arena</span>
-                </button>
-              </div>
-            )}
-
-            {/* Shinobi Fighter Avatar Picker */}
-            <div className="pt-2 border-t-2 border-slate-900/10 dark:border-slate-800">
-              <AvatarPicker
-                selected={selectedAvatar}
-                onSelect={onSelectAvatar}
-                label="Choose Your Shinobi Avatar"
-              />
-            </div>
-          </motion.section>
-
-          {/* Right: Saved Records & How to Play */}
-          <div className="lg:col-span-4 space-y-6">
-            <motion.section
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.35, delay: 0.06 }}
-              className="anime-panel p-5 space-y-4"
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedMode === 'solo'}
+              onClick={() => onSelectMode('solo')}
+              className={`relative pb-2.5 text-left transition-colors cursor-pointer ${
+                selectedMode === 'solo'
+                  ? 'text-slate-950 dark:text-white'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
             >
+              <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-orange-500">
+                01
+              </span>
+              <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
+                SOLO MISSION
+              </span>
+              {selectedMode === 'solo' && (
+                <motion.span
+                  layoutId="mission-mode-underline"
+                  className="absolute left-0 right-0 -bottom-[2px] h-1 bg-orange-500"
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedMode === 'multiplayer'}
+              onClick={() => onSelectMode('multiplayer')}
+              className={`relative pb-2.5 text-left transition-colors cursor-pointer ${
+                selectedMode === 'multiplayer'
+                  ? 'text-slate-950 dark:text-white'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-red-500">
+                02
+              </span>
+              <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
+                4-LEVEL RACE
+              </span>
+              {selectedMode === 'multiplayer' && (
+                <motion.span
+                  layoutId="mission-mode-underline"
+                  className="absolute left-0 right-0 -bottom-[2px] h-1 bg-red-600"
+                />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Asymmetric Split Stage: Fighter Dossier (5) | Mission Rows & Launch (7) */}
+        <div className="grid lg:grid-cols-12 gap-10 lg:gap-0 pt-8">
+          {/* LEFT: Fighter Dossier + Roster Strip + Inline Telemetry Ledger */}
+          <div className="lg:col-span-5 lg:pr-10 lg:border-r border-slate-900/15 dark:border-white/12 flex flex-col justify-between gap-8">
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-naruto text-2xl text-slate-900 dark:text-white flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-amber-500" />
-                  <span>{selectedMode === 'solo' ? 'Mission Scroll' : 'Hokage Records'}</span>
-                </h3>
-                <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                  {selectedMode === 'solo'
-                    ? DIFFICULTY_CONFIGS[selectedDifficulty].jpLabel
-                    : '4-Level Race'}
+                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                  ACTIVE SHINOBI
+                </span>
+                <span className="font-mono text-[11px] font-bold tracking-[0.18em] text-red-600 dark:text-red-400">
+                  忍 // {activeFighter.jp}
                 </span>
               </div>
 
-              {selectedMode === 'solo' ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <RecordTile label="Best Chakra" value={String(soloRecord.bestScore)} accent="text-orange-600 dark:text-orange-400" />
-                  <RecordTile
-                    label="Best Time"
-                    icon={<Clock className="h-3 w-3" />}
-                    value={formatTime(soloRecord.bestTimeSeconds)}
-                    accent="text-slate-900 dark:text-white"
-                  />
-                  <RecordTile
-                    label="Best Acc"
-                    icon={<Target className="h-3 w-3" />}
-                    value={`${soloRecord.bestAccuracy}%`}
-                    accent="text-red-600 dark:text-red-400"
-                  />
-                  <RecordTile label="Daily Clears" value={String(records.daily.totalDailyClears)} accent="text-emerald-600 dark:text-emerald-400" />
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <RecordTile label="Hokage Wins" value={String(raceRecord.raceWins)} accent="text-amber-500" />
-                  <RecordTile
-                    label="Fastest Clear"
-                    icon={<Clock className="h-3 w-3" />}
-                    value={formatTime(raceRecord.fastestRaceSeconds)}
-                    accent="text-slate-900 dark:text-white"
-                  />
-                  <RecordTile label="Best Score" value={String(raceRecord.bestRaceScore)} accent="text-orange-600 dark:text-orange-400" />
-                  <RecordTile label="Total Duels" value={String(raceRecord.raceGamesPlayed)} accent="text-red-600 dark:text-red-400" />
-                </div>
-              )}
+              {/* Fighter Spotlight Stage (Sharp Manga Frame, No Bubbly Pill Glow) */}
+              <div className="relative overflow-hidden border-2 border-slate-900 dark:border-white/20 bg-amber-100/55 dark:bg-white/[0.03] px-5 py-5">
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-orange-500 to-red-600"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute -right-2 -bottom-4 font-black text-[104px] leading-none text-slate-900/[0.06] dark:text-white/[0.07]"
+                >
+                  {activeFighter.jp}
+                </span>
 
-              {/* All-Time Best Combo + Safe Reset Records */}
-              <div className="pt-2 border-t border-slate-900/10 dark:border-slate-800 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-700 dark:text-slate-200">
-                  <Flame className="h-3.5 w-3.5 text-orange-500" />
-                  Best Combo:{' '}
-                  <span className="text-orange-600 dark:text-amber-300 tabular-nums">
-                    x{records.bestComboStreak}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeFighter.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    transition={{ duration: 0.16 }}
+                    className="relative flex items-center gap-4 pl-2"
+                  >
+                    <ShinobiAvatar avatar={activeFighter.id} size="xl" sharp />
+                    <div className="min-w-0">
+                      <span className="inline-block bg-red-600 text-white font-mono text-[10px] font-bold uppercase tracking-[0.18em] px-1.5 py-0.5 mb-1">
+                        LEAF ROSTER
+                      </span>
+                      <p className="font-naruto text-4xl text-slate-950 dark:text-white leading-none tracking-wider truncate">
+                        {activeFighter.label}
+                      </p>
+                      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-300 mt-1 truncate">
+                        {activeFighter.epithet}
+                      </p>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Tight 6-Fighter Roster Strip */}
+              <div
+                role="radiogroup"
+                aria-label="Choose your shinobi fighter"
+                className="grid grid-cols-6 gap-1.5"
+              >
+                {SHINOBI_AVATARS.map((fighter) => {
+                  const active = selectedAvatar === fighter.id
+                  return (
+                    <button
+                      key={fighter.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => onSelectAvatar(fighter.id)}
+                      className={`group relative flex flex-col items-center gap-1.5 py-2 px-1 border transition-all cursor-pointer ${
+                        active
+                          ? 'border-slate-950 dark:border-orange-400 bg-orange-500/15 dark:bg-orange-500/15 -translate-y-0.5'
+                          : 'border-slate-900/15 dark:border-white/10 bg-white/50 dark:bg-white/[0.02] hover:border-slate-900 dark:hover:border-white/40'
+                      }`}
+                    >
+                      {active && (
+                        <span className="absolute top-0 left-0 right-0 h-0.5 bg-orange-500" />
+                      )}
+                      <ShinobiAvatar avatar={fighter.id} size="sm" sharp />
+                      <span
+                        className={`font-mono text-[9px] font-bold uppercase tracking-wider leading-none truncate max-w-full ${
+                          active
+                            ? 'text-slate-950 dark:text-orange-300'
+                            : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white'
+                        }`}
+                      >
+                        {fighter.label}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Inline Telemetry Ledger (Replaces AI 2x2 Stat Card Grid) */}
+            <div className="border-t border-slate-900/15 dark:border-white/12 pt-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                  FIELD RECORD //{' '}
+                  <span className="text-orange-600 dark:text-orange-400">
+                    {selectedMode === 'solo'
+                      ? `${DIFFICULTY_CONFIGS[selectedDifficulty].jpLabel} ${activeRankMeta.rank}`
+                      : `4-STAGE · ${raceRecord.raceGamesPlayed} DUELS`}
                   </span>
                 </span>
 
@@ -423,14 +346,14 @@ export function MainMenu({
                         onResetRecords()
                         setConfirmReset(false)
                       }}
-                      className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-black text-white cursor-pointer hover:bg-red-500"
+                      className="bg-red-600 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white cursor-pointer hover:bg-red-500"
                     >
                       Confirm
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmReset(false)}
-                      className="rounded-lg bg-slate-200 dark:bg-slate-700 px-2 py-1 text-[10px] font-black text-slate-800 dark:text-slate-200 cursor-pointer"
+                      className="border border-slate-900/20 dark:border-white/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -439,98 +362,350 @@ export function MainMenu({
                   <button
                     type="button"
                     onClick={() => setConfirmReset(true)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>Reset</span>
                   </button>
                 )}
               </div>
-            </motion.section>
 
-            <motion.section
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.35, delay: 0.1 }}
-              className="anime-panel p-5 space-y-3"
+              {selectedMode === 'solo' ? (
+                <div className="grid grid-cols-4 divide-x divide-slate-900/15 dark:divide-white/12">
+                  <TelemetryStat
+                    label="CHAKRA"
+                    value={String(soloRecord.bestScore)}
+                    accent="text-orange-600 dark:text-orange-400"
+                  />
+                  <TelemetryStat
+                    label="TIME"
+                    value={formatTime(soloRecord.bestTimeSeconds)}
+                    accent="text-slate-950 dark:text-white"
+                  />
+                  <TelemetryStat
+                    label="ACC"
+                    value={`${soloRecord.bestAccuracy}%`}
+                    accent="text-red-600 dark:text-red-400"
+                  />
+                  <TelemetryStat
+                    label="COMBO"
+                    value={`x${records.bestComboStreak}`}
+                    accent="text-amber-600 dark:text-amber-300"
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 divide-x divide-slate-900/15 dark:divide-white/12">
+                  <TelemetryStat
+                    label="WINS"
+                    value={String(raceRecord.raceWins)}
+                    accent="text-amber-500"
+                  />
+                  <TelemetryStat
+                    label="FASTEST"
+                    value={formatTime(raceRecord.fastestRaceSeconds)}
+                    accent="text-slate-950 dark:text-white"
+                  />
+                  <TelemetryStat
+                    label="SCORE"
+                    value={String(raceRecord.bestRaceScore)}
+                    accent="text-orange-600 dark:text-orange-400"
+                  />
+                  <TelemetryStat
+                    label="COMBO"
+                    value={`x${records.bestComboStreak}`}
+                    accent="text-red-600 dark:text-red-400"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT: Interactive Editorial Mission Rows + Sharp Launch Trigger */}
+          <div className="lg:col-span-7 lg:pl-10 flex flex-col justify-between gap-7">
+            {selectedMode === 'solo' ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                    SELECT DIFFICULTY RANK
+                  </span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-amber-300/90">
+                    10s SHARINGAN PEEK · BOOM!! COMBOS
+                  </span>
+                </div>
+
+                <div className="border-y border-slate-900/20 dark:border-white/15 divide-y divide-slate-900/15 dark:divide-white/12">
+                  {RANK_ROWS.map((row) => {
+                    const diff = DIFFICULTY_CONFIGS[row.id]
+                    const active = selectedDifficulty === row.id
+                    const rec = records.solo[row.id]
+
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        onClick={() => onSelectDifficulty(row.id)}
+                        className={`group relative w-full text-left py-4 sm:py-5 px-4 flex items-center justify-between gap-4 transition-all cursor-pointer ${
+                          active
+                            ? 'bg-orange-500/12 dark:bg-orange-500/[0.12]'
+                            : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.03]'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-0 bottom-0 w-1.5 transition-all ${
+                            active
+                              ? 'bg-orange-500'
+                              : 'bg-transparent group-hover:bg-slate-900/25 dark:group-hover:bg-white/25'
+                          }`}
+                        />
+
+                        <div
+                          className={`flex items-center gap-4 sm:gap-5 transition-transform ${
+                            active ? 'translate-x-1' : 'group-hover:translate-x-0.5'
+                          }`}
+                        >
+                          <span
+                            className={`font-mono text-xs font-bold tracking-widest ${
+                              active
+                                ? 'text-orange-600 dark:text-orange-400'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {row.code}
+                          </span>
+
+                          <span
+                            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center border font-black text-base ${
+                              active
+                                ? 'border-slate-950 dark:border-orange-400 bg-orange-500 text-slate-950'
+                                : 'border-slate-900/20 dark:border-white/15 text-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            {diff.jpLabel}
+                          </span>
+
+                          <div>
+                            <div className="flex items-baseline gap-2.5">
+                              <span className="font-naruto text-3xl sm:text-4xl text-slate-950 dark:text-white leading-none tracking-wide">
+                                {row.rank}
+                              </span>
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                                {row.tier}
+                              </span>
+                            </div>
+                            <p className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-400 mt-1">
+                              {diff.rows}×{diff.cols} GRID · {String(diff.pairs).padStart(2, '0')} PAIRS
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                          <div className="text-right">
+                            <span className="block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
+                              BEST
+                            </span>
+                            <span className="font-naruto text-2xl tabular-nums text-slate-900 dark:text-white leading-none">
+                              {rec.bestScore > 0 ? rec.bestScore : '—'}
+                            </span>
+                          </div>
+                          <ArrowUpRight
+                            className={`h-5 w-5 transition-all ${
+                              active
+                                ? 'text-orange-500 translate-x-0.5 -translate-y-0.5'
+                                : 'text-slate-300 dark:text-slate-600 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                            }`}
+                          />
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                    SELECT BATTLE ARENA
+                  </span>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-red-600 dark:text-red-400">
+                    3x COMBO = CAST JUTSU
+                  </span>
+                </div>
+
+                <div className="border-y border-slate-900/20 dark:border-white/15 divide-y divide-slate-900/15 dark:divide-white/12">
+                  {ARENA_ROWS.map((arena) => {
+                    const active = selectedSubMode === arena.id
+                    const Icon = arena.icon
+
+                    return (
+                      <button
+                        key={arena.id}
+                        type="button"
+                        onClick={() => onSelectSubMode(arena.id)}
+                        className={`group relative w-full text-left py-4 px-4 flex items-center justify-between gap-4 transition-all cursor-pointer ${
+                          active
+                            ? 'bg-red-600/10 dark:bg-red-500/[0.14]'
+                            : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.03]'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-0 bottom-0 w-1.5 transition-all ${
+                            active
+                              ? 'bg-red-600'
+                              : 'bg-transparent group-hover:bg-slate-900/25 dark:group-hover:bg-white/25'
+                          }`}
+                        />
+
+                        <div
+                          className={`flex items-center gap-4 transition-transform ${
+                            active ? 'translate-x-1' : 'group-hover:translate-x-0.5'
+                          }`}
+                        >
+                          <span
+                            className={`font-mono text-xs font-bold tracking-widest ${
+                              active
+                                ? 'text-red-600 dark:text-red-400'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {arena.code}
+                          </span>
+                          <Icon
+                            className={`h-5 w-5 shrink-0 ${
+                              active
+                                ? 'text-red-600 dark:text-orange-400'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          />
+                          <div>
+                            <div className="flex flex-wrap items-baseline gap-2.5">
+                              <span className="font-naruto text-2xl sm:text-3xl text-slate-950 dark:text-white leading-none tracking-wide">
+                                {arena.title}
+                              </span>
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-amber-300/90">
+                                {arena.tag}
+                              </span>
+                            </div>
+                            <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">
+                              {arena.summary}
+                            </p>
+                          </div>
+                        </div>
+
+                        <ArrowUpRight
+                          className={`h-5 w-5 shrink-0 transition-all ${
+                            active
+                              ? 'text-red-500 translate-x-0.5 -translate-y-0.5'
+                              : 'text-slate-300 dark:text-slate-600 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                          }`}
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Inline 4-Stage Escalation Line (No Nested Mini-Boxes) */}
+                <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-3 pt-1">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+                    ESCALATION PATH
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[11px] font-bold">
+                    {MULTIPLAYER_RACE_LEVELS.map((lvl, idx) => (
+                      <span key={lvl.level} className="inline-flex items-center gap-2">
+                        <span className="text-slate-900 dark:text-white">
+                          <span className="text-orange-600 dark:text-orange-400">L{lvl.level}</span>{' '}
+                          {lvl.rows}×{lvl.cols}
+                        </span>
+                        {idx < MULTIPLAYER_RACE_LEVELS.length - 1 && (
+                          <span className="text-slate-400 dark:text-slate-600">→</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Sharp Arcade Launch Trigger (Zero Soft SaaS Gradient Pill) */}
+            <button
+              type="button"
+              onClick={selectedMode === 'solo' ? onStartSolo : onOpenMultiplayerLobby}
+              className={`group w-full border-2 border-slate-950 dark:border-orange-300/70 flex items-stretch justify-between transition-all cursor-pointer active:translate-x-[2px] active:translate-y-[2px] ${
+                selectedMode === 'solo'
+                  ? 'bg-orange-500 hover:bg-amber-400 text-slate-950 shadow-[5px_5px_0px_#0f172a] dark:shadow-[5px_5px_0px_#7c2d12]'
+                  : 'bg-red-600 hover:bg-red-500 text-white shadow-[5px_5px_0px_#0f172a] dark:shadow-[5px_5px_0px_#450a0a]'
+              }`}
             >
-              <h3 className="font-naruto text-2xl text-slate-900 dark:text-white flex items-center gap-2">
-                <HelpCircle className="h-4 w-4 text-orange-500" />
-                <span>Shinobi Rules</span>
-              </h3>
-              <ol className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
-                <li>Memorize all cards during the <strong>10-second Sharingan Peek</strong> before every stage!</li>
-                <li>Chain <strong>3x combos</strong> in 4-Level Race to cast Peek, Smoke Bomb, or Genjutsu Shuffle.</li>
-                <li>Play today&apos;s <strong>Daily Challenge</strong> and share your score card with friends!</li>
-                <li>Clear Stages 1 → 4 first to claim the Hokage Crown &amp; Jiraiya&apos;s <strong>YYOOWWWW!!</strong></li>
-              </ol>
-            </motion.section>
+              <span className="px-6 py-4 flex items-center gap-3">
+                <span className="font-naruto text-2xl sm:text-3xl tracking-widest leading-none">
+                  {selectedMode === 'solo'
+                    ? `LAUNCH ${activeRankMeta.rank} MISSION`
+                    : 'ENTER CHUNIN ARENA'}
+                </span>
+              </span>
+              <span className="px-5 bg-slate-950 text-white flex items-center justify-center group-hover:px-6 transition-all">
+                <ArrowRight className="h-6 w-6 transition-transform group-hover:translate-x-1" />
+              </span>
+            </button>
           </div>
         </div>
-      </div>
+
+        {/* Bottom Full-Width Daily Contract Strip (Newspaper Bounty Ribbon) */}
+        <div className="mt-12 border-t-2 border-b-2 border-slate-900 dark:border-white/15 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span className="shrink-0 border-2 border-red-600 text-red-600 dark:text-red-400 dark:border-red-500 px-2 py-1 font-black text-xs tracking-widest uppercase">
+              日替
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                <span>DAILY CONTRACT · {todayKey}</span>
+                <span>·</span>
+                <span>4×6 BOARD</span>
+                <span>·</span>
+                <span>{records.daily.totalDailyClears} CLEARS</span>
+                {clearedDailyToday && (
+                  <span className="inline-flex items-center gap-1 bg-emerald-400 text-slate-950 px-1.5 py-0.5 font-black">
+                    <Check className="h-3 w-3" />
+                    {records.daily.todayScore} PTS ({formatTime(records.daily.todayTimeSeconds)})
+                  </span>
+                )}
+              </div>
+              <h3 className="font-naruto text-3xl sm:text-4xl text-slate-950 dark:text-white leading-tight mt-0.5">
+                DAILY SHINOBI CHALLENGE
+              </h3>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onStartDaily}
+            className="group shrink-0 inline-flex items-center justify-center gap-2 border-2 border-slate-950 dark:border-amber-300 bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 hover:bg-orange-500 hover:text-slate-950 dark:hover:bg-orange-500 px-6 py-3 font-naruto text-xl tracking-widest transition-colors cursor-pointer"
+          >
+            <span>{clearedDailyToday ? 'REPLAY DAILY' : 'PLAY DAILY'}</span>
+            <ArrowUpRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </button>
+        </div>
+      </section>
     </div>
   )
 }
 
-interface RecordTileProps {
+interface TelemetryStatProps {
   label: string
   value: string
   accent: string
-  icon?: React.ReactNode
 }
 
-function RecordTile({ label, value, accent, icon }: RecordTileProps) {
+function TelemetryStat({ label, value, accent }: TelemetryStatProps) {
   return (
-    <div className="rounded-2xl bg-amber-50 dark:bg-slate-900/70 border-2 border-slate-900/10 dark:border-slate-700 p-3 text-center">
-      <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1">
-        {icon}
+    <div className="px-2.5 first:pl-0 last:pr-0">
+      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
         {label}
       </p>
-      <p className={`text-lg font-black tabular-nums mt-0.5 ${accent}`}>{value}</p>
+      <p className={`font-naruto text-2xl sm:text-3xl tabular-nums leading-none mt-1 ${accent}`}>
+        {value}
+      </p>
     </div>
-  )
-}
-
-interface MultiplayerOptionCardProps {
-  active: boolean
-  icon: React.ReactNode
-  title: string
-  badge: string
-  description: string
-  onClick: () => void
-}
-
-function MultiplayerOptionCard({
-  active,
-  icon,
-  title,
-  badge,
-  description,
-  onClick,
-}: MultiplayerOptionCardProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`text-left rounded-2xl border-2 p-4 transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-        active
-          ? 'border-slate-900 dark:border-orange-400 bg-gradient-to-br from-orange-50 to-amber-100 dark:from-red-950/70 dark:to-orange-950/60 shadow-[4px_4px_0px_#0f172a] dark:shadow-[0_0_20px_rgba(249,115,22,0.3)] -translate-y-0.5'
-          : 'border-slate-900/20 dark:border-slate-700 hover:border-slate-900 dark:hover:border-orange-400/50 bg-amber-50/50 dark:bg-slate-900/50'
-      }`}
-    >
-      <div className="flex items-center justify-between">
-        {icon}
-        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-200 dark:bg-slate-800 border border-slate-900/25 dark:border-slate-600 text-slate-900 dark:text-slate-200">
-          {badge}
-        </span>
-      </div>
-      <div>
-        <p className="text-sm font-black text-slate-900 dark:text-white">{title}</p>
-        <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
-          {description}
-        </p>
-      </div>
-    </button>
   )
 }

@@ -104,33 +104,31 @@ export function ScrollShowcaseSection() {
         </div>
       </div>
 
-      {/* Editorial Scroll-Triggered Chapters (Lando Norris Style) */}
-      <div className="grid md:grid-cols-3 gap-5">
+      {/* Editorial Scroll-Triggered Chapters (Borderless Hairline Columns) */}
+      <div className="grid md:grid-cols-3 gap-8 md:gap-10 pt-4">
         {CHAPTERS.map((chapter, idx) => (
           <motion.article
             key={chapter.num}
-            initial={{ opacity: 0, y: 36 }}
+            initial={{ opacity: 0, y: 28 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.42, delay: idx * 0.08 }}
-            className="anime-panel p-6 space-y-3 flex flex-col justify-between"
+            transition={{ duration: 0.4, delay: idx * 0.08 }}
+            className="border-t-2 border-slate-900/20 dark:border-white/15 pt-5 space-y-3"
           >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-naruto text-4xl text-orange-500 leading-none">
-                  {chapter.num}
-                </span>
-                <span className="rounded-lg bg-amber-200 dark:bg-slate-800 border border-slate-900/20 dark:border-orange-400/30 px-2.5 py-0.5 text-[10px] font-black uppercase text-slate-900 dark:text-amber-300">
-                  {chapter.jp}
-                </span>
-              </div>
-              <h3 className="font-naruto text-2xl sm:text-3xl text-slate-950 dark:text-white leading-tight">
-                {chapter.title}
-              </h3>
-              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                {chapter.body}
-              </p>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-naruto text-5xl text-orange-500 leading-none">
+                {chapter.num}
+              </span>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-amber-300/80">
+                {chapter.jp}
+              </span>
             </div>
+            <h3 className="font-naruto text-2xl sm:text-3xl text-slate-950 dark:text-white leading-tight">
+              {chapter.title}
+            </h3>
+            <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300/90 leading-relaxed">
+              {chapter.body}
+            </p>
           </motion.article>
         ))}
       </div>

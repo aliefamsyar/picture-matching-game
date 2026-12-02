@@ -4,16 +4,60 @@ export interface ShinobiAvatarMeta {
   id: ShinobiAvatarId
   label: string
   jp: string
+  epithet: string
+  accentTextClass: string
   bgClass: string
 }
 
 export const SHINOBI_AVATARS: ShinobiAvatarMeta[] = [
-  { id: 'naruto', label: 'Naruto', jp: '鳴門', bgClass: 'from-orange-400 to-amber-500' },
-  { id: 'sasuke', label: 'Sasuke', jp: '佐助', bgClass: 'from-indigo-600 to-slate-900' },
-  { id: 'jiraiya', label: 'Jiraiya', jp: '自来也', bgClass: 'from-red-500 to-orange-600' },
-  { id: 'kakashi', label: 'Kakashi', jp: '案山子', bgClass: 'from-slate-500 to-emerald-700' },
-  { id: 'itachi', label: 'Itachi', jp: '鼬', bgClass: 'from-zinc-800 to-red-700' },
-  { id: 'sakura', label: 'Sakura', jp: '桜', bgClass: 'from-pink-400 to-rose-500' },
+  {
+    id: 'naruto',
+    label: 'Naruto',
+    jp: '鳴門',
+    epithet: 'Nine-Tails Speedster',
+    accentTextClass: 'text-orange-500',
+    bgClass: 'from-orange-400 to-amber-500',
+  },
+  {
+    id: 'sasuke',
+    label: 'Sasuke',
+    jp: '佐助',
+    epithet: 'Uchiha Prodigy',
+    accentTextClass: 'text-indigo-400',
+    bgClass: 'from-indigo-600 to-slate-900',
+  },
+  {
+    id: 'jiraiya',
+    label: 'Jiraiya',
+    jp: '自来也',
+    epithet: 'Toad Sage · Myoboku',
+    accentTextClass: 'text-red-500',
+    bgClass: 'from-red-500 to-orange-600',
+  },
+  {
+    id: 'kakashi',
+    label: 'Kakashi',
+    jp: '案山子',
+    epithet: 'Copy Ninja · 6th',
+    accentTextClass: 'text-emerald-400',
+    bgClass: 'from-slate-500 to-emerald-700',
+  },
+  {
+    id: 'itachi',
+    label: 'Itachi',
+    jp: '鼬',
+    epithet: 'Mangekyo Tactician',
+    accentTextClass: 'text-red-500',
+    bgClass: 'from-zinc-800 to-red-700',
+  },
+  {
+    id: 'sakura',
+    label: 'Sakura',
+    jp: '桜',
+    epithet: 'Hundred Healings',
+    accentTextClass: 'text-pink-400',
+    bgClass: 'from-pink-400 to-rose-500',
+  },
 ]
 
 export function getAvatarMeta(id: ShinobiAvatarId): ShinobiAvatarMeta {
@@ -22,7 +66,8 @@ export function getAvatarMeta(id: ShinobiAvatarId): ShinobiAvatarMeta {
 
 interface ShinobiAvatarProps {
   avatar: ShinobiAvatarId
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  sharp?: boolean
   className?: string
 }
 
@@ -31,14 +76,20 @@ const SIZE_CLASSES: Record<NonNullable<ShinobiAvatarProps['size']>, string> = {
   sm: 'h-8 w-8',
   md: 'h-10 w-10',
   lg: 'h-14 w-14',
+  xl: 'h-20 w-20',
 }
 
-export function ShinobiAvatar({ avatar, size = 'md', className = '' }: ShinobiAvatarProps) {
+export function ShinobiAvatar({
+  avatar,
+  size = 'md',
+  sharp = false,
+  className = '',
+}: ShinobiAvatarProps) {
   const meta = getAvatarMeta(avatar)
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${meta.bgClass} border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${sharp ? 'rounded-sm' : 'rounded-xl'} bg-gradient-to-br ${meta.bgClass} border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a] overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
       title={meta.label}
     >
       <AvatarSvg avatar={avatar} />
