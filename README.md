@@ -1,45 +1,52 @@
-# ShinobiMatch — Naruto Picture Matching Duel
+# SHINOBI BRAIN
 
-**Live Game:** [https://shinobimatch.vercel.app](https://shinobimatch.vercel.app)
+> **Train Your Mind. Sharpen Your Skills. Become a Shinobi.**
 
-An interactive, anime-inspired picture matching card game built with **React**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **PeerJS (WebRTC)**. Play Solo across three difficulties or compete head-to-head in a **4-Level Championship Race** (Online Room, Local 2-Player Split-Screen, or vs AI Rival).
+A Japanese shinobi-themed mini-game platform combining two complete games inside one React + TypeScript + Vite application — built at **$0 hosting cost** with Vercel Functions and Runtime Cache.
+
+- **Homepage:** `/`
+- **Game 1 — ShinobiMatch:** `/shinobimatch`
+- **Game 2 — Shinobi Typo:** `/shinobi-typo`
+- **Repository:** [github.com/aliefamsyar/picture-matching-game](https://github.com/aliefamsyar/picture-matching-game)
 
 ---
 
-## Features
+## Games Included
 
-### Solo Quest
-- **3 Difficulty Levels:**
-  - **Easy (初級):** `4 × 4` grid (`8` pairs)
-  - **Medium (中級):** `4 × 6` grid (`12` pairs)
-  - **Hard (上級):** `6 × 6` grid (`18` pairs)
-- **Live Statistics:** Score with combo streak multipliers, move counter, live timer, matched pair counter, and accuracy percentage.
-- **Persistent Records:** Per-difficulty Best Score, Best Completion Time, Best Accuracy, and Total Wins saved in `localStorage`.
+### 1. ShinobiMatch (`/shinobimatch`)
+*Test your memory and sharpen your observation skills. Find matching pictures before your opponent—or before the timer runs out.*
 
-### 4-Level Multiplayer Race
-Compete head-to-head through **4 escalating levels** (`Level 1: 3×4` → `Level 2: 4×4` → `Level 3: 4×5` → `Level 4 Final: 4×6`). The first player to clear Level 4 wins!
-- **Online Room Race (2 Devices):** Host generates a 6-character room code and Guest joins live via serverless WebRTC (`peerjs`).
-- **Local Split-Screen (Same Screen):** Two independent live boards side-by-side for instant local battles.
-- **vs AI Rival (Offline):** Race against `Genin`, `Chunin`, or `Kage` anime rival bots.
+- **Solo Mission:** `Genin (Easy)` `4×4` (8 pairs), `Chunin (Med)` `4×6` (12 pairs), `Jonin (Hard)` `6×6` (18 pairs).
+- **Daily Shinobi Challenge:** Worldwide date-seeded `4×6` board + copyable score card.
+- **Chunin 4-Level Race:** Escalating stages (`3×4 → 4×4 → 4×5 → 4×6`) across **Online Room** (2 devices via `/api/room`, 1-click `?room=CODE` invite link, 12s rival heartbeat), **Local Split-Screen** (P1 & P2 Jutsu bars), and **vs AI Rival** (`Genin`, `Chunin`, `Kage`).
+- **Mechanics & Polish:** 10-second Sharingan memorize preview, 3x combo Jutsus (`Sharingan Peek`, `Smoke Bomb`, `Genjutsu Shuffle`), comic match bursts, Jiraiya `YYOOWWWW!!` banner, Pause/Resume (`Esc`) with anti-peek blur, 18 custom inline SVG cards, and 6 chibi shinobi avatars.
 
-### Anime UI & Polish
-- **18 Handcrafted Anime SVG Cards:** Crisp cel-shaded inline artwork (`Sakura`, `Kitsune`, `Katana`, `Ryu`, `Shuriken`, `Ramen`, `Mecha`, `Mahou`, `Slime`, `Torii`, `Bento`, `Onigiri`, `Raijin`, `Aether`, `Tsuki`, `Suzaku`, `Jutsu`, `Neko`).
-- **3D Flip & Celebrations:** Smooth 3D card flips, match pops, combo banners, and victory sakura confetti.
-- **Web Audio Sound Effects:** Synthesized flip, combo chime, mismatch, shuffle, level-up, and victory sounds with persistent Mute toggle.
-- **Pause & Resume:** Anti-peek card blur, frozen timer/AI, and `Esc` shortcut.
-- **Themes:** Day Sky (Light) & Tokyo Night (Dark) modes saved to `localStorage`.
+### 2. Shinobi Typo (`/shinobi-typo`)
+*Test your typing speed, accuracy, and reflexes. Challenge yourself or compete against other shinobi in a typing battle.*
+
+- **Single-Player Mode:**
+  - **3 Difficulties:** `Easy (Genin)`, `Medium (Chunin)`, `Hard (Jonin)`.
+  - **6 Categories:** `Shinobi & Ninja`, `Anime`, `Japanese Culture`, `Technology`, `General Knowledge`, `Random` (30 curated pure-ASCII passages).
+  - **Real-Time Typing Engine:** Clock starts on first keystroke, live WPM (`5 chars/word`), accuracy %, errors, character-by-character highlighting (**Green** correct, **Red** typo, **Grey** untyped), paste protection, animated horizontal shinobi race track, `Esc` quick restart, and `localStorage` personal bests.
+- **Multiplayer Mode (2–4 Players):**
+  - Private room codes (`4–8` chars) + 1-click `/shinobi-typo?room=CODE` invite links.
+  - Lobby for up to **4 players** with live connection dots, Ready toggles, Host controls, and automatic host promotion if the host leaves.
+  - **Server-Authoritative (`/api/typo-room`):** Server controls the synchronized `3.5s` countdown, enforces room membership (`403` for outsiders), prevents passage leaks in lobby and rival typed-text leaks during races, and calculates authoritative WPM, accuracy, progress, and `#1–#4` rankings server-side.
+  - Live 4-lane animated Shinobi race track, mid-race reconnection via `sessionStorage`, final podium leaderboard, and Host rematch controls.
+
+### Shared Platform Features (`/`)
+- Shared **SHINOBI BRAIN** navigation bar (`Home`, `ShinobiMatch`, `Shinobi Typo`, Back-to-Home, Konoha Daylight / Mugen Tsukuyomi Night theme toggle, synthesized Web Audio BGM toggle, and active Shinobi avatar synced across both games).
+- **Unified Dojo Telemetry:** Combined local-storage statistics panel tracking records from both games with an automatic Shinobi Rank (`Academy` → `Genin` → `Chunin` → `Jonin` → `ANBU Captain` → `Hokage`).
 
 ---
 
 ## Tech Stack (100% Free / $0)
 
-- **Frontend:** React 19 + TypeScript + Vite 8
-- **Styling:** Tailwind CSS v4
-- **Animations & Icons:** Framer Motion + Lucide React + custom inline SVG card art
-- **Online Multiplayer:** PeerJS (WebRTC data channels, dynamically code-split)
-- **Audio:** Native browser Web Audio API
-- **Testing:** Node.js built-in `node:test`
-- **Hosting & CI/CD:** GitHub + Vercel Hobby (free tier)
+- **Frontend:** React 19, TypeScript (`strict`), Vite 8 (Rolldown chunk-splitting), React Router v7, Tailwind CSS v4, Framer Motion, Lucide React
+- **Backend APIs:** Vercel Node.js Serverless Functions (`api/room.ts`, `api/typo-room.ts`) backed by `@vercel/functions` Runtime Cache
+- **Audio & Graphics:** Synthesized Web Audio API BGM/SFX + inline SVG shinobi artwork + HTML5 `<canvas>` motion hero
+- **Testing:** Node.js built-in `node:test` (`24` automated tests across 3 suites)
+- **Deployment:** GitHub + Vercel Hobby (automatic production deploys from `main`)
 
 ---
 
@@ -47,62 +54,49 @@ Compete head-to-head through **4 escalating levels** (`Level 1: 3×4` → `Level
 
 ```text
 picture-matching-game/
-├── index.html
-├── package.json
-├── vite.config.ts
-├── tests/
-│   └── gameLogic.test.ts        # Unit tests for decks, scoring, and storage
-└── src/
-    ├── App.tsx                  # Screen router & preference state
-    ├── index.css                # Tailwind v4 + anime styling & 3D flip CSS
-    ├── types/game.ts            # Shared TypeScript interfaces
-    ├── data/
-    │   ├── cardPictures.ts      # 18 anime picture definitions
-    │   └── gameConfig.ts        # Solo difficulties & 4-level race ladder
-    ├── utils/
-    │   ├── deck.ts              # Fisher-Yates shuffle & deck generator
-    │   ├── scoring.ts           # Match points, accuracy, bonuses, time formatting
-    │   ├── sound.ts             # Synthesized Web Audio sound effects
-    │   └── storage.ts           # Validated localStorage persistence
-    ├── hooks/
-    │   ├── useMemoryBoard.ts    # Core flip/match/click-lock engine
-    │   ├── useGameTimer.ts      # 1-second timer hook
-    │   ├── useAiRival.ts        # Adaptive AI bot racer
-    │   └── useOnlineRace.ts     # Dynamic-imported PeerJS WebRTC sync
-    └── components/              # Reusable Anime UI components & screens
+├── api/
+│   ├── room.ts                       # ShinobiMatch 2P serverless room API
+│   └── typo-room.ts                  # Shinobi Typo 2–4P server-authoritative API
+├── public/favicon.svg                # Custom Konoha Leaf SVG favicon
+├── src/
+│   ├── App.tsx                       # React Router shell (/, /shinobimatch, /shinobi-typo)
+│   ├── context/PlatformContext.tsx   # Shared theme, BGM, avatar & unified records
+│   ├── pages/
+│   │   ├── Home.tsx                  # SHINOBI BRAIN game-selection homepage
+│   │   ├── ShinobiMatchPage.tsx      # Route wrapper preserving ShinobiMatch as-is
+│   │   └── ShinobiTypoPage.tsx       # Shinobi Typo Single & Multiplayer hub
+│   ├── components/
+│   │   ├── platform/                 # Navbar.tsx, GameCard.tsx, PlatformStats.tsx
+│   │   └── ...                       # Preserved ShinobiMatch components
+│   └── games/shinobi-typo/
+│       ├── components/               # SinglePlayerArena, MultiplayerArena, RaceTrack, PassageDisplay, TypoResults
+│       ├── data/passages.ts          # 30 curated passages (6 categories × 3 difficulties)
+│       ├── hooks/                    # useTypingEngine.ts, useTypoMultiplayer.ts
+│       ├── types/                    # typo.ts, multiplayer.ts
+│       └── utils/                    # scoring.ts, storage.ts
+└── tests/
+    ├── gameLogic.test.ts             # ShinobiMatch config, deck, scoring, storage & invite URL tests
+    ├── typoLogic.test.ts             # Shinobi Typo passages, WPM/accuracy & storage tests
+    └── typoMultiplayer.test.ts       # 2P/3P/4P server-authoritative race, anti-cheat & SPA routing tests
 ```
 
 ---
 
-## Local Setup & Commands
+## Local Development & Scripts
 
-### Prerequisites
-- Node.js `v20+` (tested on `v24`)
-- npm `v10+`
-
-### Run Locally
 ```bash
 git clone https://github.com/aliefamsyar/picture-matching-game.git
 cd picture-matching-game
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser.
 
-### Scripts
+> **Tip:** To run the serverless multiplayer APIs (`/api/room` and `/api/typo-room`) locally alongside Vite, run `npx vercel dev`.
+
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start local Vite dev server |
-| `npm run test` | Run automated unit test suite (`node:test`) |
-| `npm run lint` | Run strict TypeScript check (`tsc -b`) |
+| `npm run dev` | Start Vite frontend dev server (`http://localhost:5173`) |
+| `npm test` | Run all 24 automated unit & server integration tests (`node:test`) |
+| `npm run lint` | Run strict TypeScript check across `src/` and `api/` (`tsc -b`) |
 | `npm run build` | Type-check and build production `dist/` bundle |
-| `npm run preview` | Preview the production build locally |
-
----
-
-## Maintenance & Updating Guide
-
-- **Add new card pictures:** Add an SVG case in `src/components/AnimeCardArt.tsx`, add the ID to `AnimeArtId` in `src/types/game.ts`, and append the card entry in `src/data/cardPictures.ts`.
-- **Tune difficulties or race levels:** Edit `DIFFICULTY_CONFIGS` or `MULTIPLAYER_RACE_LEVELS` in `src/data/gameConfig.ts` (keep `rows * cols === pairs * 2`), then run `npm test` to verify grid math.
-- **Adjust scoring or AI speed:** Edit `src/utils/scoring.ts` or `SPEED_PROFILE` in `src/hooks/useAiRival.ts`.
-- **Deploy updates:** Run `npm test && npm run lint && npm run build`, then commit and push to `main` — Vercel automatically deploys every push.
+| `npm run preview` | Preview production bundle locally |

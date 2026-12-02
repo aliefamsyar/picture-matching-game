@@ -1,7 +1,8 @@
 {
-  "name": "picture-matching-game",
+  "name": "shinobi-brain",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "SHINOBI BRAIN — Shinobi-themed mini-game platform featuring ShinobiMatch and Shinobi Typo (single-player & 2-4 player live multiplayer).",
   "type": "module",
   "scripts": {
     "dev": "vite",
