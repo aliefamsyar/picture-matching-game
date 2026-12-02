@@ -1,13 +1,35 @@
 import { motion } from 'framer-motion'
 import { Keyboard, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Navbar } from '../components/platform/Navbar'
+import { MultiplayerArena } from '../games/shinobi-typo/components/MultiplayerArena'
 import { SinglePlayerArena } from '../games/shinobi-typo/components/SinglePlayerArena'
 
 type TypoMode = 'single' | 'multiplayer'
 
+function sanitizeInviteCode(raw: string | null): string | null {
+  if (!raw) return null
+  const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+  return clean.length >= 4 ? clean : null
+}
+
 export function ShinobiTypoPage() {
-  const [mode, setMode] = useState<TypoMode>('single')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const inviteCode = sanitizeInviteCode(searchParams.get('room'))
+  const [mode, setMode] = useState<TypoMode>(inviteCode ? 'multiplayer' : 'single')
+
+  useEffect(() => {
+    if (inviteCode) {
+      setMode('multiplayer')
+    }
+  }, [inviteCode])
+
+  const handleClearRoomParam = () => {
+    if (searchParams.has('room')) {
+      setSearchParams({}, { replace: true })
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -87,26 +109,10 @@ export function ShinobiTypoPage() {
         {mode === 'single' ? (
           <SinglePlayerArena />
         ) : (
-          <section className="border-2 border-slate-950 dark:border-white/15 bg-white/85 dark:bg-[#140d1c]/90 p-8 sm:p-10 text-center space-y-4">
-            <span className="inline-block border-2 border-red-600 text-red-600 dark:text-amber-400 dark:border-amber-400 px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.2em]">
-              PHASE 5 · LIVE 2–4 PLAYER ROOMS
-            </span>
-            <h2 className="font-naruto text-4xl sm:text-5xl text-slate-950 dark:text-white leading-none">
-              MULTIPLAYER TYPING ARENA COMING IN PHASE 5
-            </h2>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 max-w-lg mx-auto">
-              Private room codes, up to 4 real shinobi racers, server-authoritative WPM &amp;
-              countdown validation, live 4-lane sprint tracks, and full disconnect/reconnect
-              handling will unlock in Phase 5.
-            </p>
-            <button
-              type="button"
-              onClick={() => setMode('single')}
-              className="inline-flex items-center gap-2 border-2 border-slate-950 dark:border-amber-300 bg-orange-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 font-naruto text-xl tracking-wider cursor-pointer"
-            >
-              TRAIN IN SINGLE PLAYER NOW
-            </button>
-          </section>
+          <MultiplayerArena
+            initialRoomCode={inviteCode}
+            onClearRoomParam={handleClearRoomParam}
+          />
         )}
       </div>
     </div>

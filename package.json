@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "tsc -b",
-    "test": "node --test tests/gameLogic.test.ts tests/typoLogic.test.ts",
+    "test": "node --test tests/gameLogic.test.ts tests/typoLogic.test.ts tests/typoMultiplayer.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
