@@ -233,7 +233,7 @@ export function useOnlineRace({
         if (!isCancelled) {
           setStatus('error')
           setErrorMessage(
-            'Online server unreachable (on local Vite dev use `vercel dev` or open shinobimatch.vercel.app).',
+            'Online server unreachable (on local Vite dev use `vercel dev` or open shinobibrain.vercel.app).',
           )
         }
       }

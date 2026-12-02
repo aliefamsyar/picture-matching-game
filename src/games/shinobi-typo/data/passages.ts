@@ -72,6 +72,20 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Steady breathing and sharp eyes turn every kunai throw into a clean strike on target.',
   },
   {
+    id: 'shinobi-easy-3',
+    category: 'shinobi',
+    difficulty: 'easy',
+    title: 'Hidden Mist',
+    text: 'Cold mist rolls across the quiet valley as two ninja vanish behind tall bamboo stalks.',
+  },
+  {
+    id: 'shinobi-easy-4',
+    category: 'shinobi',
+    difficulty: 'easy',
+    title: 'Smoke Bomb Escape',
+    text: 'A sudden flash of silver smoke hides every trail before the guards can turn around.',
+  },
+  {
     id: 'shinobi-medium-1',
     category: 'shinobi',
     difficulty: 'medium',
@@ -86,6 +100,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Every ninja carries a secret scroll filled with hand seals, escape routes, and field notes. Speed matters in combat, yet one careless error can reveal your hiding spot in an instant.',
   },
   {
+    id: 'shinobi-medium-3',
+    category: 'shinobi',
+    difficulty: 'medium',
+    title: 'Chunin Forest Sprint',
+    text: 'Six young shinobi leaped from branch to branch across the towering cedar canopy with sealed scrolls tucked inside their vests. Only the squad with steady nerves and sharp reflexes reaches the central tower first.',
+  },
+  {
     id: 'shinobi-hard-1',
     category: 'shinobi',
     difficulty: 'hard',
@@ -98,6 +119,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     difficulty: 'hard',
     title: 'Path of the Kage',
     text: 'Becoming a village leader is never decided by brute strength alone. True mastery comes from thousands of quiet training hours, disciplined focus during chaos, and unwavering loyalty to your squad. When the countdown hits zero, breathe once, lock your gaze ahead, and let every keystroke strike like lightning.',
+  },
+  {
+    id: 'shinobi-hard-3',
+    category: 'shinobi',
+    difficulty: 'hard',
+    title: 'Illusion of the Crimson Moon',
+    text: 'When a master of illusion weaves chakra into the night air, familiar rooftops twist like smoke and rivals lose sight of the path ahead for precious seconds. Elite shinobi never panic when vision fades; they trust muscle memory, keep their cadence unbroken, and surge past the fog before the spell dissolves.',
   },
 
   // ======================== ANIME ========================
@@ -116,6 +144,20 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'The stadium falls silent as two fighters power up before the final round begins.',
   },
   {
+    id: 'anime-easy-3',
+    category: 'anime',
+    difficulty: 'easy',
+    title: 'Ramen Reward',
+    text: 'After a tough training arc, nothing beats a steaming bowl of pork ramen with friends.',
+  },
+  {
+    id: 'anime-easy-4',
+    category: 'anime',
+    difficulty: 'easy',
+    title: 'Final Technique',
+    text: 'Sparks dance along the blade as the hero calls out one last signature technique.',
+  },
+  {
     id: 'anime-medium-1',
     category: 'anime',
     difficulty: 'medium',
@@ -130,6 +172,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Across rooftop duels and midnight ramen stands, anime storytelling turns small moments of friendship into unforgettable memories that stay with viewers long after the final credits roll.',
   },
   {
+    id: 'anime-medium-3',
+    category: 'anime',
+    difficulty: 'medium',
+    title: 'Training Montage',
+    text: 'From sunrise sprints up endless shrine stairs to balancing wooden poles over rushing waterfalls, classic training arcs show that greatness is built through stubborn daily effort rather than overnight luck.',
+  },
+  {
     id: 'anime-hard-1',
     category: 'anime',
     difficulty: 'hard',
@@ -142,6 +191,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     difficulty: 'hard',
     title: 'Rivalry Beneath the Moon',
     text: 'From quiet training montages in misty mountains to high-stakes arena clashes watched by thousands, the greatest anime rivalries push both characters to evolve. Neither warrior asks for mercy; instead, each strike becomes a silent promise to meet again at full strength.',
+  },
+  {
+    id: 'anime-hard-3',
+    category: 'anime',
+    difficulty: 'hard',
+    title: 'Soundtrack of Victory',
+    text: 'Great anime composers weave traditional bamboo flutes, booming taiko drums, and electric guitars into themes that fans recognize within three notes. The moment that melody cuts through silence during a cliffhanger duel, every viewer knows the tide of battle is about to turn.',
   },
 
   // ======================== JAPANESE CULTURE ========================
@@ -160,6 +216,20 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Families gather beneath blooming cherry trees each spring to welcome warmer breezes.',
   },
   {
+    id: 'jp-easy-3',
+    category: 'japanese-culture',
+    difficulty: 'easy',
+    title: 'Bamboo Grove',
+    text: 'Tall green bamboo stalks sway softly when mountain wind sweeps through Arashiyama.',
+  },
+  {
+    id: 'jp-easy-4',
+    category: 'japanese-culture',
+    difficulty: 'easy',
+    title: 'Origami Crane',
+    text: 'Careful folds turn a single square sheet of bright paper into a graceful crane.',
+  },
+  {
     id: 'jp-medium-1',
     category: 'japanese-culture',
     difficulty: 'medium',
@@ -174,6 +244,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Wooden townhouses glow softly at dusk as paper lanterns sway along stone walkways in Kyoto. The scent of roasted green tea drifts out from quiet corners shaped by centuries of craft.',
   },
   {
+    id: 'jp-medium-3',
+    category: 'japanese-culture',
+    difficulty: 'medium',
+    title: 'Samurai Swordsmith',
+    text: 'Master bladesmiths fold glowing red steel again and again over charcoal fire to remove impurities. The finished katana balances flexible strength along its spine with a razor edge built to last.',
+  },
+  {
     id: 'jp-hard-1',
     category: 'japanese-culture',
     difficulty: 'hard',
@@ -186,6 +263,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     difficulty: 'hard',
     title: 'Temple Gardens in Autumn',
     text: 'When crimson maple leaves drift across raked gravel gardens in late autumn, visitors pause to notice the quiet balance between stone, moss, and shadow. Traditional Japanese architecture frames nature like a living painting, reminding every traveler to slow down and observe closely.',
+  },
+  {
+    id: 'jp-hard-3',
+    category: 'japanese-culture',
+    difficulty: 'hard',
+    title: 'Bullet Trains of Japan',
+    text: 'Gliding past snow-capped Mount Fuji at over three hundred kilometers per hour, the Shinkansen network represents decades of meticulous safety engineering and punctuality. Station crews inspect every car with clockwork rhythm so millions of passengers travel smoothly across islands each day.',
   },
 
   // ======================== TECHNOLOGY ========================
@@ -204,6 +288,20 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Fiber cables carry light pulses across oceans in fractions of a single second.',
   },
   {
+    id: 'tech-easy-3',
+    category: 'technology',
+    difficulty: 'easy',
+    title: 'Version Control',
+    text: 'Small descriptive commits help developers track bugs and ship updates with confidence.',
+  },
+  {
+    id: 'tech-easy-4',
+    category: 'technology',
+    difficulty: 'easy',
+    title: 'Pixel Shaders',
+    text: 'Graphics chips run thousands of tiny math instructions together to paint smooth frames.',
+  },
+  {
     id: 'tech-medium-1',
     category: 'technology',
     difficulty: 'medium',
@@ -218,6 +316,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Modern JavaScript engines compile hot functions on the fly while GPU pipelines render smooth sixty-frame animations, turning an ordinary browser tab into a responsive game console.',
   },
   {
+    id: 'tech-medium-3',
+    category: 'technology',
+    difficulty: 'medium',
+    title: 'Automated Testing',
+    text: 'Running fast unit tests before every deploy catches edge cases long before real players encounter them. Reliable test suites give engineering teams the freedom to refactor boldly without fear.',
+  },
+  {
     id: 'tech-hard-1',
     category: 'technology',
     difficulty: 'hard',
@@ -230,6 +335,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     difficulty: 'hard',
     title: 'Keyboard Ergonomics',
     text: 'Touch typists build muscle memory by anchoring their index fingers on the home row keys F and J. Over time, neural pathways shift from hunting individual letters to flowing across entire words, slashing error rates while maintaining effortless speed during long coding sessions.',
+  },
+  {
+    id: 'tech-hard-3',
+    category: 'technology',
+    difficulty: 'hard',
+    title: 'Edge Computing',
+    text: 'Instead of forcing every web request to cross an entire continent to reach one central server, global edge networks execute lightweight functions close to the user. Cutting round-trip travel time by even fifty milliseconds makes interactive apps feel crisp, immediate, and effortlessly responsive.',
   },
 
   // ======================== GENERAL KNOWLEDGE ========================
@@ -248,6 +360,20 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Spiral patterns appear across seashells, sunflower seeds, and distant swirling galaxies.',
   },
   {
+    id: 'general-easy-3',
+    category: 'general',
+    difficulty: 'easy',
+    title: 'Northern Lights',
+    text: 'Charged solar winds paint ribbons of green and violet light across arctic winter skies.',
+  },
+  {
+    id: 'general-easy-4',
+    category: 'general',
+    difficulty: 'easy',
+    title: 'Honeybee Dance',
+    text: 'Scout bees perform precise figure-eight dances to share the exact direction of flowers.',
+  },
+  {
     id: 'general-medium-1',
     category: 'general',
     difficulty: 'medium',
@@ -262,6 +388,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     text: 'Cognitive science shows that short, focused training bursts improve recall far better than hours of distracted cramming. Active testing strengthens neural links and sharpens reaction speed.',
   },
   {
+    id: 'general-medium-3',
+    category: 'general',
+    difficulty: 'medium',
+    title: 'Deep Ocean Trenches',
+    text: 'Miles beneath sunlit coral reefs, strange bioluminescent creatures thrive in crushing pressure and total darkness. Scientists still discover brand new deep-sea species on nearly every expedition.',
+  },
+  {
     id: 'general-hard-1',
     category: 'general',
     difficulty: 'hard',
@@ -274,6 +407,13 @@ export const TYPO_PASSAGES: TypoPassage[] = [
     difficulty: 'hard',
     title: 'Architecture of Sound',
     text: 'Sound travels faster through solid wood and water than through open air because tightly packed molecules pass vibrations along with less delay. Concert hall designers measure every angle and surface texture carefully so a single whispered violin note reaches the highest balcony clearly.',
+  },
+  {
+    id: 'general-hard-3',
+    category: 'general',
+    difficulty: 'hard',
+    title: 'Power of Focus',
+    text: 'Human attention works like a spotlight rather than a floodlight: switching rapidly between five noisy tasks burns mental energy and multiplies small mistakes. Athletes, musicians, and champion typists train themselves to block distractions completely so clarity and velocity rise together.',
   },
 ]
 

@@ -290,8 +290,8 @@ export function SoloBoardView({
 
   const avatarName = getAvatarMeta(avatar).label
   const shareText = isDaily
-    ? `🍥 ShinobiMatch Daily (${todayKey})\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nBeat my score: https://shinobimatch.vercel.app`
-    : `🍥 ShinobiMatch ${config.label}\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nPlay now: https://shinobimatch.vercel.app`
+    ? `🍥 ShinobiMatch Daily (${todayKey})\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nBeat my score: https://shinobibrain.vercel.app/shinobimatch`
+    : `🍥 ShinobiMatch ${config.label}\n🥷 ${avatarName} · ⏱️ ${formatTime(timer.elapsedSeconds)} · 🎯 ${accuracy}% Acc · 🔥 ${score} Chakra\nPlay now: https://shinobibrain.vercel.app/shinobimatch`
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 space-y-5">

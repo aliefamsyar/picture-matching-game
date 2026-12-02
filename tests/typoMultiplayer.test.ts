@@ -31,8 +31,8 @@ async function getRoom(code: string, playerId: string) {
   return { status: res.status, data }
 }
 
-describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', () => {
-  it('enforces 4-player max, room membership isolation, host controls, and no lobby passage leak', async () => {
+describe('Shinobi Typo Multiplayer API (2–6 Players, Server-Authoritative + 2s Smoke Blind)', () => {
+  it('enforces 6-player max, room membership isolation, host controls, and no lobby passage leak', async () => {
     const created = await postJson({
       action: 'create',
       playerId: 'p1_host_test',
@@ -44,6 +44,7 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     assert.equal(created.status, 200)
     const code = created.data.room!.code
     assert.equal(created.data.room!.status, 'lobby')
+    assert.equal(created.data.room!.maxPlayers, 6)
     assert.equal(created.data.room!.passage, null) // never leak passage in lobby
     assert.equal(created.data.room!.players.length, 1)
 
@@ -55,21 +56,25 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     })
     assert.equal(soloStart.status, 409)
 
-    // Join players 2, 3, 4
+    // Join players 2, 3, 4, 5, 6
     const p2 = await postJson({ action: 'join', code, playerId: 'p2_sasuke', playerName: 'Sasuke', avatar: 'sasuke' })
     const p3 = await postJson({ action: 'join', code, playerId: 'p3_kakashi', playerName: 'Kakashi', avatar: 'kakashi' })
     const p4 = await postJson({ action: 'join', code, playerId: 'p4_itachi', playerName: 'Itachi', avatar: 'itachi' })
+    const p5 = await postJson({ action: 'join', code, playerId: 'p5_jiraiya', playerName: 'Jiraiya', avatar: 'jiraiya' })
+    const p6 = await postJson({ action: 'join', code, playerId: 'p6_sakura', playerName: 'Sakura', avatar: 'sakura' })
     assert.equal(p2.status, 200)
     assert.equal(p3.status, 200)
     assert.equal(p4.status, 200)
-    assert.equal(p4.data.room!.players.length, 4)
+    assert.equal(p5.status, 200)
+    assert.equal(p6.status, 200)
+    assert.equal(p6.data.room!.players.length, 6)
 
-    // 5th player is rejected (409 full)
-    const p5 = await postJson({ action: 'join', code, playerId: 'p5_extra', playerName: 'Extra', avatar: 'sakura' })
-    assert.equal(p5.status, 409)
+    // 7th player is rejected (409 full)
+    const p7 = await postJson({ action: 'join', code, playerId: 'p7_extra', playerName: 'Extra', avatar: 'sakura' })
+    assert.equal(p7.status, 409)
 
     // Outsider cannot read room state (403)
-    const outsiderGet = await getRoom(code, 'p5_extra')
+    const outsiderGet = await getRoom(code, 'p7_extra')
     assert.equal(outsiderGet.status, 403)
 
     // Non-host cannot update settings or start race (403)
@@ -101,13 +106,13 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     // Host leaving automatically promotes next player to host
     const hostLeave = await postJson({ action: 'leave', code, playerId: 'p1_host_test' })
     assert.equal(hostLeave.status, 200)
-    assert.equal(hostLeave.data.remainingCount, 3)
+    assert.equal(hostLeave.data.remainingCount, 5)
     const afterLeave = await getRoom(code, 'p2_sasuke')
     assert.equal(afterLeave.status, 200)
     assert.equal(afterLeave.data.room!.hostId, 'p2_sasuke')
   })
 
-  it('runs a full 4-player synchronized race with anti-cheat validation, reconnect, and rankings', async () => {
+  it('runs a full 6-player synchronized race with anti-cheat validation, 2s Smoke Blind skill, reconnect, and rankings', async () => {
     const created = await postJson({
       action: 'create',
       playerId: 'race_p1',
@@ -121,6 +126,8 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     await postJson({ action: 'join', code, playerId: 'race_p2', playerName: 'Sasuke', avatar: 'sasuke' })
     await postJson({ action: 'join', code, playerId: 'race_p3', playerName: 'Kakashi', avatar: 'kakashi' })
     await postJson({ action: 'join', code, playerId: 'race_p4', playerName: 'Sakura', avatar: 'sakura' })
+    await postJson({ action: 'join', code, playerId: 'race_p5', playerName: 'Itachi', avatar: 'itachi' })
+    await postJson({ action: 'join', code, playerId: 'race_p6', playerName: 'Jiraiya', avatar: 'jiraiya' })
 
     // Host starts synchronized countdown
     const started = await postJson({ action: 'start', code, playerId: 'race_p1' })
@@ -129,7 +136,7 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     assert.ok(started.data.room!.passage && started.data.room!.passage.text.length > 20)
     const passageText = started.data.room!.passage!.text
 
-    // Early submission during countdown is rejected (409)
+    // Early submission & skill during countdown are rejected (409)
     const premature = await postJson({
       action: 'progress',
       code,
@@ -139,9 +146,42 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
       totalErrors: 0,
     })
     assert.equal(premature.status, 409)
+    const prematureSkill = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p1',
+      skill: 'blind',
+    })
+    assert.equal(prematureSkill.status, 409)
 
     // Wait for synchronized server countdown (3.5s) to open the race
     await new Promise((resolve) => setTimeout(resolve, 3600))
+
+    // Player 1 casts 2-second Smoke Blind Jutsu on all 5 rivals
+    const castBlind = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p1',
+      skill: 'blind',
+    })
+    assert.equal(castBlind.status, 200)
+    const castRoom = castBlind.data.room!
+    const caster = castRoom.players.find((p) => p.id === 'race_p1')!
+    const victim = castRoom.players.find((p) => p.id === 'race_p2')!
+    assert.equal(caster.blindedUntil, null, 'Caster must not blind self')
+    assert.equal(caster.skillCharges, 0)
+    assert.ok(victim.blindedUntil && victim.blindedUntil > castRoom.serverNow)
+    assert.ok(victim.blindedUntil - castRoom.serverNow <= 2100)
+    assert.equal(victim.blindedBy, 'Naruto')
+
+    // Re-casting immediately with 0 charges fails (409)
+    const noCharge = await postJson({
+      action: 'skill',
+      code,
+      playerId: 'race_p1',
+      skill: 'blind',
+    })
+    assert.equal(noCharge.status, 409)
 
     // Client tries to spoof WPM=9999 with only 5 typed chars — server must ignore fake WPM
     const spoofAttempt = await postJson({
@@ -161,6 +201,17 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     assert.equal(p2State.finished, false, 'Server must ignore spoofed finished flag')
     assert.equal('typedText' in p2State, false, 'Snapshot must never expose rival typedText')
 
+    // Reaching 50% unlocks 1 bonus Smoke Blind charge for caster
+    const halfWay = await postJson({
+      action: 'progress',
+      code,
+      playerId: 'race_p1',
+      typedText: passageText.slice(0, Math.ceil(passageText.length * 0.6)),
+      totalKeystrokes: Math.ceil(passageText.length * 0.6),
+      totalErrors: 0,
+    })
+    assert.equal(halfWay.data.room!.players.find((p) => p.id === 'race_p1')?.skillCharges, 1)
+
     // Reconnection test: existing player rejoins mid-race seamlessly
     const reconnect = await postJson({
       action: 'join',
@@ -172,57 +223,33 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     assert.equal(reconnect.status, 200)
     assert.equal(reconnect.data.reconnected, true)
 
-    // All 4 players finish in deterministic order: p2 -> p1 -> p4 -> p3
-    const f1 = await postJson({
-      action: 'progress',
-      code,
-      playerId: 'race_p2',
-      typedText: passageText,
-      totalKeystrokes: passageText.length + 2,
-      totalErrors: 2,
-    })
+    // All 6 players finish in deterministic order: p2 -> p1 -> p5 -> p4 -> p6 -> p3
+    const f1 = await postJson({ action: 'progress', code, playerId: 'race_p2', typedText: passageText, totalKeystrokes: passageText.length + 2, totalErrors: 2 })
     assert.equal(f1.data.room!.winnerName, 'Sasuke')
     assert.equal(f1.data.room!.players.find((p) => p.id === 'race_p2')?.rank, 1)
 
-    await postJson({
-      action: 'progress',
-      code,
-      playerId: 'race_p1',
-      typedText: passageText,
-      totalKeystrokes: passageText.length,
-      totalErrors: 0,
-    })
-    await postJson({
-      action: 'progress',
-      code,
-      playerId: 'race_p4',
-      typedText: passageText,
-      totalKeystrokes: passageText.length + 1,
-      totalErrors: 1,
-    })
-    const finalRes = await postJson({
-      action: 'progress',
-      code,
-      playerId: 'race_p3',
-      typedText: passageText,
-      totalKeystrokes: passageText.length + 3,
-      totalErrors: 3,
-    })
+    await postJson({ action: 'progress', code, playerId: 'race_p1', typedText: passageText, totalKeystrokes: passageText.length, totalErrors: 0 })
+    await postJson({ action: 'progress', code, playerId: 'race_p5', typedText: passageText, totalKeystrokes: passageText.length, totalErrors: 0 })
+    await postJson({ action: 'progress', code, playerId: 'race_p4', typedText: passageText, totalKeystrokes: passageText.length + 1, totalErrors: 1 })
+    await postJson({ action: 'progress', code, playerId: 'race_p6', typedText: passageText, totalKeystrokes: passageText.length + 1, totalErrors: 1 })
+    const finalRes = await postJson({ action: 'progress', code, playerId: 'race_p3', typedText: passageText, totalKeystrokes: passageText.length + 3, totalErrors: 3 })
 
     const finishedRoom = finalRes.data.room!
     assert.equal(finishedRoom.status, 'finished')
     assert.equal(finishedRoom.winnerId, 'race_p2')
     assert.equal(finishedRoom.players.find((p) => p.id === 'race_p2')?.rank, 1)
     assert.equal(finishedRoom.players.find((p) => p.id === 'race_p1')?.rank, 2)
-    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p4')?.rank, 3)
-    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p3')?.rank, 4)
+    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p5')?.rank, 3)
+    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p4')?.rank, 4)
+    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p6')?.rank, 5)
+    assert.equal(finishedRoom.players.find((p) => p.id === 'race_p3')?.rank, 6)
 
-    // Rematch launches round 2 with fresh progress
+    // Rematch launches round 2 with fresh progress & 1 starting Smoke Blind charge
     const rematch = await postJson({ action: 'rematch', code, playerId: 'race_p1' })
     assert.equal(rematch.status, 200)
     assert.equal(rematch.data.room!.round, 2)
     assert.equal(rematch.data.room!.status, 'countdown')
-    assert.equal(rematch.data.room!.players.every((p) => p.progress === 0 && !p.finished), true)
+    assert.equal(rematch.data.room!.players.every((p) => p.progress === 0 && !p.finished && p.skillCharges === 1), true)
   })
 
   it('completes a 2-player race and a 3-player race where one player leaves mid-race', async () => {

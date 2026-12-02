@@ -50,11 +50,12 @@ describe('Shinobi Typo passage library integrity', () => {
     const diffs: TypoDifficulty[] = ['easy', 'medium', 'hard']
 
     assert.equal(concreteCats.length, 5)
+    assert.ok(TYPO_PASSAGES.length >= 50, `Expected >=50 passages, got ${TYPO_PASSAGES.length}`)
 
     for (const cat of concreteCats) {
       for (const diff of diffs) {
         const list = getPassagesFor(cat, diff)
-        assert.ok(list.length >= 2, `Expected >=2 passages for ${cat}/${diff}`)
+        assert.ok(list.length >= 3, `Expected >=3 passages for ${cat}/${diff}`)
       }
     }
 

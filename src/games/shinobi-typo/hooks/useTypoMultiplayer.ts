@@ -247,6 +247,31 @@ export function useTypoMultiplayer() {
     }
   }, [postAction, room])
 
+  const castBlindSkill = useCallback(
+    async (targetId: string = 'all'): Promise<boolean> => {
+      const code = latestRoomCodeRef.current
+      if (!code) return false
+      setError(null)
+      try {
+        const res = await postAction({
+          action: 'skill',
+          code,
+          skill: 'blind',
+          targetId,
+        })
+        if (res.error) {
+          setError(res.error)
+          return false
+        }
+        return true
+      } catch {
+        setError('Could not cast Smoke Blind Jutsu.')
+        return false
+      }
+    },
+    [postAction],
+  )
+
   const sendProgressImmediate = useCallback(
     async (code: string, typedText: string, totalKeystrokes: number, totalErrors: number) => {
       lastProgressSentAtRef.current = Date.now()
@@ -394,6 +419,7 @@ export function useTypoMultiplayer() {
     updateSettings,
     startRace,
     returnToLobby,
+    castBlindSkill,
     sendProgress,
     leaveRoom,
   }

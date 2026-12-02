@@ -177,10 +177,10 @@ export function HomePage() {
               subtitle="COMPETITIVE TYPING SPEED BATTLE"
               description="Test your typing speed, accuracy, and reflexes. Challenge yourself or compete against other shinobi in a typing battle."
               features={[
-                'Single-player mode',
-                'Multiplayer racing (2–4P)',
-                'Typing speed measurement',
-                'Accuracy tracking',
+                'Single-player mode (50 scrolls)',
+                'Multiplayer racing (2–6P)',
+                '2s Smoke Blind Jutsu skill',
+                'Typing speed & accuracy tracking',
                 'Live competition',
               ]}
               ctaLabel="PLAY SHINOBI TYPO"

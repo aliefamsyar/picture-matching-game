@@ -798,7 +798,7 @@ export function MultiplayerRaceView({
     didPlayerOneWin ? playerOneState.avatar : playerTwoState.avatar
 
   const raceShareText = winnerName
-    ? `🍥 ShinobiMatch 4-Level Exam\n🏆 Winner: ${winnerName} · ⏱️ ${formatTime(timer.elapsedSeconds)}\n⚔️ ${playerOneState.name} (${playerOneState.score} pts) vs ${playerTwoState.name} (${playerTwoState.score} pts)\nPlay now: https://shinobimatch.vercel.app`
+    ? `🍥 ShinobiMatch 4-Level Exam\n🏆 Winner: ${winnerName} · ⏱️ ${formatTime(timer.elapsedSeconds)}\n⚔️ ${playerOneState.name} (${playerOneState.score} pts) vs ${playerTwoState.name} (${playerTwoState.score} pts)\nPlay now: https://shinobibrain.vercel.app/shinobimatch`
     : null
 
   return (

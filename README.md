@@ -4,6 +4,7 @@
 
 A Japanese shinobi-themed mini-game platform combining two complete games inside one React + TypeScript + Vite application — built at **$0 hosting cost** with Vercel Functions and Runtime Cache.
 
+- **Live URL:** [https://shinobibrain.vercel.app](https://shinobibrain.vercel.app)
 - **Homepage:** `/`
 - **Game 1 — ShinobiMatch:** `/shinobimatch`
 - **Game 2 — Shinobi Typo:** `/shinobi-typo`
@@ -26,13 +27,14 @@ A Japanese shinobi-themed mini-game platform combining two complete games inside
 
 - **Single-Player Mode:**
   - **3 Difficulties:** `Easy (Genin)`, `Medium (Chunin)`, `Hard (Jonin)`.
-  - **6 Categories:** `Shinobi & Ninja`, `Anime`, `Japanese Culture`, `Technology`, `General Knowledge`, `Random` (30 curated pure-ASCII passages).
+  - **6 Categories:** `Shinobi & Ninja`, `Anime`, `Japanese Culture`, `Technology`, `General Knowledge`, `Random` (50 curated pure-ASCII passages).
   - **Real-Time Typing Engine:** Clock starts on first keystroke, live WPM (`5 chars/word`), accuracy %, errors, character-by-character highlighting (**Green** correct, **Red** typo, **Grey** untyped), paste protection, animated horizontal shinobi race track, `Esc` quick restart, and `localStorage` personal bests.
-- **Multiplayer Mode (2–4 Players):**
+- **Multiplayer Mode (2–6 Players):**
   - Private room codes (`4–8` chars) + 1-click `/shinobi-typo?room=CODE` invite links.
-  - Lobby for up to **4 players** with live connection dots, Ready toggles, Host controls, and automatic host promotion if the host leaves.
-  - **Server-Authoritative (`/api/typo-room`):** Server controls the synchronized `3.5s` countdown, enforces room membership (`403` for outsiders), prevents passage leaks in lobby and rival typed-text leaks during races, and calculates authoritative WPM, accuracy, progress, and `#1–#4` rankings server-side.
-  - Live 4-lane animated Shinobi race track, mid-race reconnection via `sessionStorage`, final podium leaderboard, and Host rematch controls.
+  - Lobby for up to **6 players** with live connection dots, Ready toggles, Host controls, and automatic host promotion if the host leaves.
+  - **Smoke Blind Jutsu (`煙玉`):** Cast mid-race (`Alt+B` or button) to shroud rival passages in thick shinobi fog for **2 seconds** (1 starting charge + 1 bonus charge at 50% progress, 5s cooldown).
+  - **Server-Authoritative (`/api/typo-room`):** Server controls the synchronized `3.5s` countdown, enforces room membership (`403` for outsiders), prevents passage leaks in lobby and rival typed-text leaks during races, and calculates authoritative WPM, accuracy, progress, and `#1–#6` rankings server-side.
+  - Live 6-lane animated Shinobi race track, mid-race reconnection via `sessionStorage`, final podium leaderboard, and Host rematch controls.
 
 ### Shared Platform Features (`/`)
 - Shared **SHINOBI BRAIN** navigation bar (`Home`, `ShinobiMatch`, `Shinobi Typo`, Back-to-Home, Konoha Daylight / Mugen Tsukuyomi Night theme toggle, synthesized Web Audio BGM toggle, and active Shinobi avatar synced across both games).

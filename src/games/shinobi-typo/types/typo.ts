@@ -58,4 +58,5 @@ export interface RaceTrackRacer {
   rank?: number | null
   isSelf?: boolean
   isOnline?: boolean
+  isBlinded?: boolean
 }

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Crown, Flag, WifiOff } from 'lucide-react'
+import { CloudFog, Crown, Flag, WifiOff } from 'lucide-react'
 import { ShinobiAvatar } from '../../../components/ShinobiAvatar'
 import type { RaceTrackRacer } from '../types/typo'
 
@@ -13,6 +13,8 @@ const LANE_COLORS = [
   'from-red-600 via-rose-500 to-orange-400',
   'from-amber-400 via-orange-500 to-yellow-300',
   'from-sky-500 via-indigo-500 to-cyan-400',
+  'from-emerald-500 via-teal-500 to-lime-400',
+  'from-fuchsia-500 via-pink-500 to-rose-400',
 ]
 
 export function RaceTrack({ racers, title = 'SHINOBI SPRINT TRACK' }: RaceTrackProps) {
@@ -79,6 +81,12 @@ export function RaceTrack({ racers, title = 'SHINOBI SPRINT TRACK' }: RaceTrackP
                   {racer.rank && (
                     <span className="bg-emerald-400 text-slate-950 font-mono text-[9px] font-black uppercase px-1.5 py-0.5 tracking-wider">
                       #{racer.rank} FINISHED
+                    </span>
+                  )}
+                  {racer.isBlinded && (
+                    <span className="inline-flex items-center gap-1 bg-slate-800 dark:bg-purple-900 border border-amber-400/50 text-amber-200 font-mono text-[9px] font-black uppercase px-1.5 py-0.5 animate-pulse">
+                      <CloudFog className="h-2.5 w-2.5" />
+                      BLINDED
                     </span>
                   )}
                   {racer.isOnline === false && (

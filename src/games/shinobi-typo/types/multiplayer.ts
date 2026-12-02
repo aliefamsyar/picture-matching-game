@@ -17,6 +17,10 @@ export interface TypoRoomPlayer {
   finished: boolean
   rank: number | null
   finishTimeSeconds: number | null
+  blindedUntil: number | null
+  blindedBy: string | null
+  skillCharges: number
+  skillCooldownUntil: number | null
 }
 
 export interface TypoRoomPassage {

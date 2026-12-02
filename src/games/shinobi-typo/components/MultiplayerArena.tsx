@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   Clock,
+  CloudFog,
   Copy,
   Crown,
   Link2,
@@ -20,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getAvatarMeta, ShinobiAvatar } from '../../../components/ShinobiAvatar'
 import { usePlatform } from '../../../context/PlatformContext'
 import { buildInviteUrl } from '../../../utils/room'
+import { playSmokeBombSound } from '../../../utils/sound'
 import { TYPO_CATEGORIES, TYPO_DIFFICULTIES } from '../data/passages'
 import { loadActiveSession, useTypoMultiplayer } from '../hooks/useTypoMultiplayer'
 import { useTypingEngine } from '../hooks/useTypingEngine'
@@ -60,6 +62,9 @@ export function MultiplayerArena({
   const recordedRoundRef = useRef<number>(0)
   const totalKeysRef = useRef(0)
   const totalErrorsRef = useRef(0)
+  const lastBlindedUntilRef = useRef<number>(0)
+  const [castingSkill, setCastingSkill] = useState(false)
+  const [skillFeedback, setSkillFeedback] = useState<string | null>(null)
 
   // Keep local invite input synced if URL ?room= changes
   useEffect(() => {
@@ -90,6 +95,62 @@ export function MultiplayerArena({
     (room.status === 'racing' || room.status === 'countdown') &&
     localRaceStartAt !== null &&
     msUntilStart <= 0
+
+  const localBlindUntil =
+    selfPlayer?.blindedUntil != null ? selfPlayer.blindedUntil - serverOffsetMs : null
+  const blindRemainingMs =
+    localBlindUntil !== null ? Math.max(0, localBlindUntil - nowMs) : 0
+
+  const localSkillCooldownUntil =
+    selfPlayer?.skillCooldownUntil != null ? selfPlayer.skillCooldownUntil - serverOffsetMs : null
+  const skillCooldownMs =
+    localSkillCooldownUntil !== null ? Math.max(0, localSkillCooldownUntil - nowMs) : 0
+  const skillCharges = selfPlayer?.skillCharges ?? 0
+  const canCastBlind =
+    isRaceLive &&
+    room?.status !== 'finished' &&
+    !selfPlayer?.finished &&
+    skillCharges > 0 &&
+    skillCooldownMs <= 0 &&
+    !castingSkill
+
+  // Play smoke SFX once whenever a fresh blind hits you
+  useEffect(() => {
+    if (
+      selfPlayer?.blindedUntil &&
+      selfPlayer.blindedUntil > lastBlindedUntilRef.current &&
+      blindRemainingMs > 0
+    ) {
+      lastBlindedUntilRef.current = selfPlayer.blindedUntil
+      playSmokeBombSound(isMuted)
+    }
+  }, [blindRemainingMs, isMuted, selfPlayer?.blindedUntil])
+
+  const handleCastBlind = useCallback(async () => {
+    if (!canCastBlind) return
+    setCastingSkill(true)
+    playSmokeBombSound(isMuted)
+    const ok = await mp.castBlindSkill('all')
+    setCastingSkill(false)
+    if (ok) {
+      setSkillFeedback('💨 SMOKE BLIND HIT ALL RIVALS FOR 2.0s!!')
+      window.setTimeout(() => setSkillFeedback(null), 2200)
+    }
+    inputRef.current?.focus()
+  }, [canCastBlind, isMuted, mp])
+
+  // Keyboard shortcut: Alt+B casts Smoke Blind without leaving the typing input
+  useEffect(() => {
+    if (!isRaceLive) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        void handleCastBlind()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleCastBlind, isRaceLive])
 
   const targetText = room?.passage?.text ?? ''
 
@@ -204,9 +265,12 @@ export function MultiplayerArena({
         rank: p.rank,
         isSelf: isMe,
         isOnline: p.online,
+        isBlinded: Boolean(
+          p.blindedUntil && p.blindedUntil - serverOffsetMs > nowMs && !p.finished,
+        ),
       }
     })
-  }, [engine.accuracy, engine.evaluation.progressPercent, engine.wpm, isRaceLive, myPlayerId, room])
+  }, [engine.accuracy, engine.evaluation.progressPercent, engine.wpm, isRaceLive, myPlayerId, nowMs, room, serverOffsetMs])
 
   const leaderboard = useMemo(() => {
     if (!room) return []
@@ -298,7 +362,7 @@ export function MultiplayerArena({
                 HOST NEW ARENA // 01
               </span>
               <h2 className="font-naruto text-4xl text-slate-950 dark:text-white leading-none mt-1">
-                CREATE PRIVATE ROOM (2–4 PLAYERS)
+                CREATE PRIVATE ROOM (2–6 PLAYERS)
               </h2>
             </div>
 
@@ -388,7 +452,7 @@ export function MultiplayerArena({
 
               <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
                 Paste a friend&apos;s 6-character room code or open their invite link to join up to
-                4 shinobi in the same typing race.
+                6 shinobi in the same typing race with 2s Smoke Blind Jutsus.
               </p>
 
               <div className="space-y-1.5">
@@ -520,7 +584,7 @@ export function MultiplayerArena({
             </span>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {room.players.map((p, idx) => (
               <div
                 key={p.id}
@@ -855,7 +919,7 @@ export function MultiplayerArena({
         </section>
       ) : (
         <>
-          {/* Shared Passage (Only your own progress is highlighted — rivals' text never revealed) */}
+          {/* Shared Passage (Concealed for 2s when hit by Smoke Blind Jutsu!) */}
           {room.passage && (
             <PassageDisplay
               targetText={room.passage.text}
@@ -865,8 +929,46 @@ export function MultiplayerArena({
               difficultyLabel={room.difficulty.toUpperCase()}
               hasError={engine.evaluation.hasError}
               isFinished={Boolean(selfPlayer?.finished)}
+              blindedBy={selfPlayer?.blindedBy ?? null}
+              blindRemainingMs={blindRemainingMs}
               onFocusRequest={focusInput}
             />
+          )}
+
+          {/* Smoke Blind Jutsu Skill Bar (2s Rival Text Blind) */}
+          {!selfPlayer?.finished && (
+            <div className="border-2 border-slate-950 dark:border-amber-400/40 bg-white/90 dark:bg-[#140d1c]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border-2 border-slate-950 dark:border-amber-400 bg-gradient-to-br from-purple-700 to-red-600 text-amber-200">
+                  <CloudFog className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-mono text-xs font-black uppercase tracking-wider text-slate-950 dark:text-white">
+                    SMOKE BLIND JUTSU · 煙玉 (2.0s)
+                  </p>
+                  <p className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-amber-300/80">
+                    {skillFeedback ??
+                      `CHARGES: ${skillCharges}/2 · +1 BONUS CHARGE AT 50% PROGRESS · SHORTCUT [ALT+B]`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={!canCastBlind}
+                onClick={() => void handleCastBlind()}
+                className="inline-flex items-center gap-2 border-2 border-slate-950 dark:border-amber-300 bg-gradient-to-r from-purple-700 via-red-600 to-orange-500 hover:brightness-110 disabled:opacity-40 text-white px-4 py-2 font-naruto text-xl tracking-wider shadow-[3px_3px_0px_#0f172a] transition-all cursor-pointer"
+              >
+                <CloudFog className="h-4 w-4" />
+                <span>
+                  {skillCooldownMs > 0
+                    ? `COOLDOWN ${Math.ceil(skillCooldownMs / 1000)}s`
+                    : skillCharges <= 0
+                      ? 'NO CHARGES LEFT'
+                      : 'BLIND RIVALS (2s)'}
+                </span>
+              </button>
+            </div>
           )}
 
           {selfPlayer?.finished ? (

@@ -1,10 +1,14 @@
-import { motion } from 'framer-motion'
+import { motion, useScroll, useSpring } from 'framer-motion'
 import { Keyboard, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Navbar } from '../components/platform/Navbar'
+import { usePlatform } from '../context/PlatformContext'
 import { MultiplayerArena } from '../games/shinobi-typo/components/MultiplayerArena'
 import { SinglePlayerArena } from '../games/shinobi-typo/components/SinglePlayerArena'
+import { TypoKineticMarquee } from '../games/shinobi-typo/components/TypoKineticMarquee'
+import { TypoScrollHero } from '../games/shinobi-typo/components/TypoScrollHero'
+import { TypoScrollShowcase } from '../games/shinobi-typo/components/TypoScrollShowcase'
 
 type TypoMode = 'single' | 'multiplayer'
 
@@ -15,13 +19,30 @@ function sanitizeInviteCode(raw: string | null): string | null {
 }
 
 export function ShinobiTypoPage() {
+  const { isDark } = usePlatform()
   const [searchParams, setSearchParams] = useSearchParams()
   const inviteCode = sanitizeInviteCode(searchParams.get('room'))
   const [mode, setMode] = useState<TypoMode>(inviteCode ? 'multiplayer' : 'single')
+  const arenaRef = useRef<HTMLDivElement | null>(null)
 
+  const { scrollYProgress } = useScroll()
+  const topProgressScale = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  })
+
+  const scrollToArena = useCallback(() => {
+    arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  // Auto-jump straight into Multiplayer Arena when opening a shared `?room=CODE` link
   useEffect(() => {
     if (inviteCode) {
       setMode('multiplayer')
+      window.setTimeout(() => {
+        arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 80)
     }
   }, [inviteCode])
 
@@ -33,18 +54,47 @@ export function ShinobiTypoPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      {/* Top Pinned Scroll-Progress Speed Bar */}
+      <motion.div
+        style={{ scaleX: topProgressScale }}
+        className="fixed top-0 left-0 right-0 z-50 h-1.5 origin-left bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 shadow-[0_0_12px_rgba(220,38,38,0.8)]"
+      />
+
       <Navbar />
 
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-8">
-        {/* Editorial Shinobi Typo Masthead + Slash-Underlined Mode Switcher */}
+      {/* 1. Scroll-Triggered Live Motion Hero (Lando Norris Inspired) */}
+      <TypoScrollHero
+        isDark={isDark}
+        onJumpSolo={() => {
+          setMode('single')
+          scrollToArena()
+        }}
+        onJumpMultiplayer={() => {
+          setMode('multiplayer')
+          scrollToArena()
+        }}
+      />
+
+      {/* 2. Opposing Scroll-Velocity Kinetic Marquee */}
+      <TypoKineticMarquee />
+
+      {/* 3. Scroll-Fanned Feature Deck & Editorial Chapters */}
+      <TypoScrollShowcase />
+
+      {/* 4. Interactive Shinobi Typo Arena (Single Player & 2–6P Multiplayer) */}
+      <div
+        id="typo-arena"
+        ref={arenaRef}
+        className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-8 scroll-mt-20"
+      >
         <header className="border-b-2 border-slate-900 dark:border-white/15 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-red-600 dark:text-amber-400">
               速打戦 // SHINOBI SPEED TYPING ARENA
             </p>
-            <h1 className="font-naruto text-5xl sm:text-6xl text-slate-950 dark:text-white leading-[0.95] mt-1">
+            <h2 className="font-naruto text-5xl sm:text-6xl text-slate-950 dark:text-white leading-[0.95] mt-1">
               SHINOBI <span className="text-orange-500 dark:text-amber-400">TYPO</span>
-            </h1>
+            </h2>
           </div>
 
           <div
@@ -94,7 +144,7 @@ export function ShinobiTypoPage() {
                 02
               </span>
               <span className="font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
-                MULTIPLAYER (2–4P)
+                MULTIPLAYER (2–6P)
               </span>
               {mode === 'multiplayer' && (
                 <motion.span
