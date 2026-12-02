@@ -15,6 +15,10 @@ export default defineConfig({
               test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)/,
             },
             {
+              name: 'vendor-router',
+              test: /node_modules[\\/](react-router|react-router-dom)/,
+            },
+            {
               name: 'vendor-react',
               test: /node_modules[\\/](react|react-dom|scheduler)/,
             },
