@@ -8,6 +8,7 @@ interface MemoryCardProps {
   onSelect?: (cardId: string) => void
   disabled?: boolean
   compact?: boolean
+  forceReveal?: boolean
 }
 
 export function MemoryCard({
@@ -15,8 +16,9 @@ export function MemoryCard({
   onSelect,
   disabled = false,
   compact = false,
+  forceReveal = false,
 }: MemoryCardProps) {
-  const isRevealed = card.isFlipped || card.isMatched
+  const isRevealed = forceReveal || card.isFlipped || card.isMatched
 
   return (
     <motion.button
@@ -110,10 +112,10 @@ export function MemoryCard({
           />
 
           <span
-            className={`relative z-10 font-black uppercase tracking-wider text-white drop-shadow-[0_1.5px_0_rgba(15,23,42,0.9)] ${
+            className={`font-naruto relative z-10 uppercase text-white drop-shadow-[0_1.5px_0_rgba(15,23,42,0.9)] ${
               compact
-                ? 'text-[9px] sm:text-[10px] leading-none'
-                : 'text-[10px] sm:text-xs leading-none'
+                ? 'text-[11px] sm:text-xs leading-none'
+                : 'text-xs sm:text-sm leading-none'
             }`}
           >
             {card.label}

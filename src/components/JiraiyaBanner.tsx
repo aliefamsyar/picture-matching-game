@@ -27,7 +27,7 @@ export function JiraiyaBanner({
               <AnimeCardArt artId="neko" className="w-10 h-10" />
             </div>
             <div className="min-w-0">
-              <p className="text-xl sm:text-2xl font-black italic tracking-wider text-yellow-200 drop-shadow-[2px_2px_0_#0f172a] leading-none">
+              <p className="font-naruto text-3xl sm:text-4xl italic tracking-wider text-yellow-200 drop-shadow-[2px_2px_0_#0f172a] leading-none">
                 YYOOWWWW!!
               </p>
               <p className="text-[11px] font-black uppercase tracking-widest text-white mt-1 truncate">

@@ -7,7 +7,9 @@ export {
   formatTime,
 } from './scoring'
 export {
+  playCountdownTickSound,
   playDefeatSound,
+  playDuelGoSound,
   playFlipSound,
   playJiraiyaYoowSound,
   playLevelUpSound,

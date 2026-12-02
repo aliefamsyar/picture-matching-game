@@ -1,4 +1,5 @@
 export { useAiRival } from './useAiRival'
 export { useGameTimer } from './useGameTimer'
+export { useMemorizeCountdown } from './useMemorizeCountdown'
 export { useMemoryBoard } from './useMemoryBoard'
 export { useOnlineRace } from './useOnlineRace'

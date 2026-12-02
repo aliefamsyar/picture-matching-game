@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Clock, Flame, Trophy } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DIFFICULTY_CONFIGS } from '../data/gameConfig'
 import { useGameTimer } from '../hooks/useGameTimer'
+import { useMemorizeCountdown } from '../hooks/useMemorizeCountdown'
 import { useMemoryBoard } from '../hooks/useMemoryBoard'
 import type { BestRecord, Difficulty, GameStats, PlayerRecords } from '../types/game'
 import {
@@ -12,6 +13,8 @@ import {
   formatTime,
 } from '../utils/scoring'
 import {
+  playCountdownTickSound,
+  playDuelGoSound,
   playFlipSound,
   playMatchSound,
   playMismatchSound,
@@ -21,6 +24,12 @@ import {
 import { recordSoloWin } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
+import {
+  MatchBurstOverlay,
+  pickMatchBurstWord,
+  type MatchBurstEvent,
+} from './MatchBurstOverlay'
+import { MemorizeBanner } from './MemorizeBanner'
 import { PauseModal } from './PauseModal'
 import { VictoryModal } from './VictoryModal'
 
@@ -53,27 +62,77 @@ export function SoloBoardView({
   const [score, setScore] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [bannerText, setBannerText] = useState<string | null>(null)
+  const [burst, setBurst] = useState<MatchBurstEvent | null>(null)
   const [showVictory, setShowVictory] = useState(false)
   const [newRecordBadge, setNewRecordBadge] = useState<string | null>(null)
 
   const scoreRef = useRef(0)
   const elapsedRef = useRef(0)
   const mutedRef = useRef(isMuted)
+  const burstSeqRef = useRef(0)
+  const burstTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     mutedRef.current = isMuted
   }, [isMuted])
 
-  const triggerBanner = (text: string) => {
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current)
+      }
+    }
+  }, [])
+
+  const triggerBanner = useCallback((text: string) => {
     setBannerText(text)
     window.setTimeout(() => {
       setBannerText((current) => (current === text ? null : current))
     }, 950)
-  }
+  }, [])
+
+  const triggerMatchBurst = useCallback((streak: number, gained: number, customWord?: string) => {
+    burstSeqRef.current += 1
+    const picked = pickMatchBurstWord(streak, burstSeqRef.current)
+    setBurst({
+      id: burstSeqRef.current,
+      word: customWord ?? picked.word,
+      subtext: streak >= 2 ? `COMBO x${streak} · +${gained} PTS` : `+${gained} PTS`,
+      accent: customWord ? 'red' : picked.accent,
+    })
+
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current)
+    }
+    burstTimerRef.current = window.setTimeout(() => {
+      setBurst(null)
+      burstTimerRef.current = null
+    }, 780)
+  }, [])
+
+  const peek = useMemorizeCountdown({
+    durationSeconds: 10,
+    paused: isPaused || showVictory,
+    onTick: (sec) => {
+      if (sec <= 3) {
+        playCountdownTickSound(mutedRef.current)
+      }
+    },
+    onFinish: () => {
+      playDuelGoSound(mutedRef.current)
+      triggerBanner('GO! MATCH THEM ALL!')
+    },
+  })
+
+  // Start 10-second Sharingan preview on first enter
+  useEffect(() => {
+    peek.startPeek(10)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const board = useMemoryBoard({
     pairs: config.pairs,
-    disabled: isPaused || showVictory,
+    disabled: peek.isPeeking || isPaused || showVictory,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
@@ -87,14 +146,19 @@ export function SoloBoardView({
       if (matchedPairs < totalPairs) {
         if (isToadSageMatch) {
           onJiraiyaYoow(pairId === 'neko' ? 'TOAD SAGE PAIR MATCHED!' : 'SUMMONING GAMABUNTA!')
+          triggerMatchBurst(streak, gained, 'SAGE BOOM!!')
           triggerBanner(`SAGE JUTSU! +${gained}`)
         } else if (streak >= 3) {
           onJiraiyaYoow(`SAGE COMBO x${streak}!`)
+          triggerMatchBurst(streak, gained)
           triggerBanner(`SAGE COMBO x${streak}! +${gained}`)
         } else {
           playMatchSound(mutedRef.current, streak)
-          triggerBanner(streak === 2 ? `COMBO x2! +${gained}` : `MATCH! +${gained}`)
+          triggerMatchBurst(streak, gained)
+          triggerBanner(streak === 2 ? `COMBO x2! +${gained}` : `BOOM! +${gained}`)
         }
+      } else {
+        triggerMatchBurst(Math.max(streak, 3), gained, 'KO!! FINISH!!')
       }
     },
     onMismatch: () => {
@@ -130,7 +194,7 @@ export function SoloBoardView({
     },
   })
 
-  const timer = useGameTimer(board.hasStarted && !isPaused && !showVictory)
+  const timer = useGameTimer(!peek.isPeeking && board.hasStarted && !isPaused && !showVictory)
 
   useEffect(() => {
     elapsedRef.current = timer.elapsedSeconds
@@ -150,11 +214,13 @@ export function SoloBoardView({
     setIsPaused(false)
     setShowVictory(false)
     setNewRecordBadge(null)
+    setBurst(null)
     scoreRef.current = 0
     elapsedRef.current = 0
     setScore(0)
     timer.resetTimer()
     board.resetBoard(nextPairs)
+    peek.startPeek(10)
   }
 
   const handleDifficultyChange = (nextDiff: Difficulty) => {
@@ -186,6 +252,8 @@ export function SoloBoardView({
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-6 space-y-5">
+      <MatchBurstOverlay burst={burst} />
+
       <GameHeader
         title="SHINOBIMATCH · SOLO"
         subtitle={`${config.jpLabel} ${config.label} · ${config.description}`}
@@ -198,9 +266,17 @@ export function SoloBoardView({
         onToggleMute={onToggleMute}
         onTogglePause={() => setIsPaused((prev) => !prev)}
         onRestart={handleRestart}
-        onShuffle={handleShuffle}
+        onShuffle={peek.isPeeking ? undefined : handleShuffle}
         onJiraiyaYoow={() => onJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
         pauseDisabled={showVictory}
+      />
+
+      <MemorizeBanner
+        secondsLeft={peek.secondsLeft}
+        totalSeconds={10}
+        label="Sharingan Peek — Memorize All Pictures!"
+        allowSkip
+        onSkip={peek.skipPeek}
       />
 
       {/* Rank Switcher + Personal Best + Live Combo Pill */}
@@ -238,7 +314,7 @@ export function SoloBoardView({
                 initial={{ opacity: 0, scale: 0.75, y: 4 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.85, y: -4 }}
-                className="inline-flex items-center gap-1 -skew-x-6 rounded-xl bg-amber-300 border-2 border-slate-900 px-3 py-1 text-xs font-black text-slate-900 shadow-[2px_2px_0px_#0f172a]"
+                className="font-naruto inline-flex items-center gap-1 -skew-x-6 rounded-xl bg-amber-300 border-2 border-slate-900 px-3 py-1 text-sm text-slate-900 shadow-[2px_2px_0px_#0f172a]"
               >
                 <Flame className="h-3.5 w-3.5 text-red-600" />
                 {bannerText}
@@ -266,7 +342,8 @@ export function SoloBoardView({
             cards={board.cards}
             cols={config.cols}
             onSelectCard={board.selectCard}
-            disabled={isPaused || board.isChecking || showVictory}
+            disabled={peek.isPeeking || isPaused || board.isChecking || showVictory}
+            forceReveal={peek.isPeeking}
           />
         </div>
       </section>

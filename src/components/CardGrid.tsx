@@ -7,6 +7,7 @@ interface CardGridProps {
   onSelectCard?: (cardId: string) => void
   disabled?: boolean
   compact?: boolean
+  forceReveal?: boolean
 }
 
 function getGridClass(cols: number, compact: boolean): string {
@@ -29,6 +30,7 @@ export function CardGrid({
   onSelectCard,
   disabled = false,
   compact = false,
+  forceReveal = false,
 }: CardGridProps) {
   return (
     <div className={`grid w-full mx-auto ${getGridClass(cols, compact)}`}>
@@ -39,6 +41,7 @@ export function CardGrid({
           onSelect={onSelectCard}
           disabled={disabled}
           compact={compact || cols >= 6}
+          forceReveal={forceReveal}
         />
       ))}
     </div>

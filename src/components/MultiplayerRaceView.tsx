@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRaceLevelConfig } from '../data/gameConfig'
 import { useAiRival } from '../hooks/useAiRival'
 import { useGameTimer } from '../hooks/useGameTimer'
+import { useMemorizeCountdown } from '../hooks/useMemorizeCountdown'
 import { useMemoryBoard } from '../hooks/useMemoryBoard'
 import { useOnlineRace } from '../hooks/useOnlineRace'
 import type {
@@ -20,7 +21,9 @@ import {
   formatTime,
 } from '../utils/scoring'
 import {
+  playCountdownTickSound,
   playDefeatSound,
+  playDuelGoSound,
   playFlipSound,
   playLevelUpSound,
   playMatchSound,
@@ -31,6 +34,12 @@ import {
 import { recordRaceResult } from '../utils/storage'
 import { CardGrid } from './CardGrid'
 import { GameHeader } from './GameHeader'
+import {
+  MatchBurstOverlay,
+  pickMatchBurstWord,
+  type MatchBurstEvent,
+} from './MatchBurstOverlay'
+import { MemorizeBanner } from './MemorizeBanner'
 import { buildInviteUrl } from './MultiplayerLobby'
 import { PauseModal } from './PauseModal'
 import { RaceProgressTrack } from './RaceProgressTrack'
@@ -86,6 +95,7 @@ export function MultiplayerRaceView({
   const [didPlayerOneWin, setDidPlayerOneWin] = useState(false)
   const [newRecordBadge, setNewRecordBadge] = useState<string | null>(null)
   const [levelBanner, setLevelBanner] = useState<string | null>(null)
+  const [burst, setBurst] = useState<MatchBurstEvent | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
 
@@ -96,10 +106,20 @@ export function MultiplayerRaceView({
   const elapsedRef = useRef(0)
   const recordedWinRef = useRef(false)
   const mutedRef = useRef(isMuted)
+  const burstSeqRef = useRef(0)
+  const burstTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     mutedRef.current = isMuted
   }, [isMuted])
+
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current)
+      }
+    }
+  }, [])
 
   const p1LevelConfig = getRaceLevelConfig(p1Level)
   const p2LevelConfig = getRaceLevelConfig(p2Level)
@@ -109,6 +129,63 @@ export function MultiplayerRaceView({
     window.setTimeout(() => {
       setLevelBanner((curr) => (curr === message ? null : curr))
     }, 1400)
+  }, [])
+
+  const triggerMatchBurst = useCallback(
+    (streak: number, gained: number, playerLabel?: string, customWord?: string) => {
+      burstSeqRef.current += 1
+      const picked = pickMatchBurstWord(streak, burstSeqRef.current)
+      const prefix = playerLabel ? `${playerLabel} · ` : ''
+      setBurst({
+        id: burstSeqRef.current,
+        word: customWord ?? picked.word,
+        subtext:
+          streak >= 2
+            ? `${prefix}COMBO x${streak} · +${gained} PTS`
+            : `${prefix}+${gained} PTS`,
+        accent: customWord ? 'red' : picked.accent,
+      })
+
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current)
+      }
+      burstTimerRef.current = window.setTimeout(() => {
+        setBurst(null)
+        burstTimerRef.current = null
+      }, 780)
+    },
+    [],
+  )
+
+  // 10-second Sharingan Memorize Preview before Duel Start & on new stages
+  const p1Peek = useMemorizeCountdown({
+    durationSeconds: 10,
+    paused: isPaused || winnerName !== null,
+    onTick: (sec) => {
+      if (sec <= 3) {
+        playCountdownTickSound(mutedRef.current)
+      }
+    },
+    onFinish: () => {
+      playDuelGoSound(mutedRef.current)
+      showFlashBanner('DUEL GO!! MATCH FAST!!')
+    },
+  })
+
+  const p2Peek = useMemorizeCountdown({
+    durationSeconds: 10,
+    paused: isPaused || winnerName !== null,
+  })
+
+  // Auto-trigger 10-second preview immediately in offline modes (Split-Screen & AI Rival)
+  useEffect(() => {
+    if (setup.subMode !== 'online') {
+      p1Peek.startPeek(10)
+      if (setup.subMode === 'local-split') {
+        p2Peek.startPeek(10)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const saveRaceOutcome = useCallback(
@@ -148,20 +225,22 @@ export function MultiplayerRaceView({
     setWinnerName(null)
     setDidPlayerOneWin(false)
     setNewRecordBadge(null)
+    setBurst(null)
   }, [])
 
-  // Serverless Vercel Runtime Cache Online Sync (works on all networks, $0!)
+  // Serverless Vercel Runtime Cache Online Sync
   const online = useOnlineRace({
     enabled: setup.subMode === 'online',
     roomCode: setup.roomCode,
     playerName: playerOneName,
     onRaceStart: () => {
       playLevelUpSound(mutedRef.current)
-      onJiraiyaYoow('CHUNIN EXAM BEGINS!', true)
+      onJiraiyaYoow('MEMORIZE STAGE 1 — 10 SECONDS!', true)
       resetLocalProgress()
       setRaceStarted(true)
       setRaceRound((prev) => prev + 1)
-      showFlashBanner('DUEL START · STAGE 1!')
+      p1Peek.startPeek(10)
+      showFlashBanner('MEMORIZE ALL CARDS (10s)!')
     },
     onOpponentWin: (rivalName) => {
       playDefeatSound(mutedRef.current)
@@ -171,17 +250,18 @@ export function MultiplayerRaceView({
     },
     onRematch: () => {
       playLevelUpSound(mutedRef.current)
-      onJiraiyaYoow('REMATCH! STAGE 1!', true)
+      onJiraiyaYoow('REMATCH! MEMORIZE 10 SECONDS!', true)
       resetLocalProgress()
       setRaceStarted(true)
       setRaceRound((prev) => prev + 1)
-      showFlashBanner('REMATCH · STAGE 1!')
+      p1Peek.startPeek(10)
+      showFlashBanner('REMATCH — MEMORIZE (10s)!')
     },
   })
 
   const p1Board = useMemoryBoard({
     pairs: p1LevelConfig.pairs,
-    disabled: !raceStarted || isPaused || winnerName !== null || p1Finished,
+    disabled: !raceStarted || p1Peek.isPeeking || isPaused || winnerName !== null || p1Finished,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
@@ -194,12 +274,17 @@ export function MultiplayerRaceView({
       setP1TotalMoves(p1MovesRef.current)
       setP1TotalMatches(p1MatchesRef.current)
 
+      const label = setup.subMode === 'local-split' ? playerOneName : undefined
       if (matchedPairs < totalPairs) {
         if (pairId === 'neko' || pairId === 'dragon') {
           onJiraiyaYoow(`${playerOneName}: TOAD SAGE MATCH!`)
+          triggerMatchBurst(streak, gained, label, 'SAGE BOOM!!')
         } else {
           playMatchSound(mutedRef.current, streak)
+          triggerMatchBurst(streak, gained, label)
         }
+      } else {
+        triggerMatchBurst(Math.max(streak, 3), gained, label, p1Level >= 4 ? 'HOKAGE KO!!' : 'STAGE CLEAR!!')
       }
 
       if (setup.subMode === 'online' && matchedPairs < totalPairs) {
@@ -252,7 +337,8 @@ export function MultiplayerRaceView({
         p1ScoreRef.current += 200
         setP1Score(p1ScoreRef.current)
         setP1Level(nextLevel)
-        showFlashBanner(`${playerOneName}: LEVEL UP → LV ${nextLevel}! +200`)
+        p1Peek.startPeek(10)
+        showFlashBanner(`${playerOneName}: STAGE ${nextLevel} PEEK (10s)!`)
 
         if (setup.subMode === 'online') {
           void online.sendProgress({
@@ -271,18 +357,32 @@ export function MultiplayerRaceView({
   const p2Board = useMemoryBoard({
     pairs: p2LevelConfig.pairs,
     disabled:
-      setup.subMode !== 'local-split' || !raceStarted || isPaused || winnerName !== null || p2Finished,
+      setup.subMode !== 'local-split' ||
+      !raceStarted ||
+      p2Peek.isPeeking ||
+      isPaused ||
+      winnerName !== null ||
+      p2Finished,
     onFlip: () => {
       playFlipSound(mutedRef.current)
     },
     onMatch: ({ streak, matchedPairs, totalPairs }) => {
-      if (matchedPairs < totalPairs) {
-        playMatchSound(mutedRef.current, streak)
-      }
       const gained = calculateRaceMatchPoints(streak, p2Level)
       p2ScoreRef.current += gained
       setP2Score(p2ScoreRef.current)
       setP2TotalMoves((prev) => prev + 1)
+
+      if (matchedPairs < totalPairs) {
+        playMatchSound(mutedRef.current, streak)
+        triggerMatchBurst(streak, gained, localPlayerTwoName)
+      } else {
+        triggerMatchBurst(
+          Math.max(streak, 3),
+          gained,
+          localPlayerTwoName,
+          p2Level >= 4 ? 'HOKAGE KO!!' : 'STAGE CLEAR!!',
+        )
+      }
     },
     onMismatch: () => {
       playMismatchSound(mutedRef.current)
@@ -307,13 +407,17 @@ export function MultiplayerRaceView({
         p2ScoreRef.current += 200
         setP2Score(p2ScoreRef.current)
         setP2Level(nextLevel)
-        showFlashBanner(`${localPlayerTwoName}: LEVEL UP → LV ${nextLevel}! +200`)
+        p2Peek.startPeek(10)
+        showFlashBanner(`${localPlayerTwoName}: STAGE ${nextLevel} PEEK (10s)!`)
       }
     },
   })
 
+  const isInitialStageOnePeek = p1Level === 1 && p1Peek.isPeeking
+
   const isTimerRunning =
     !isPaused &&
+    !isInitialStageOnePeek &&
     winnerName === null &&
     raceStarted &&
     (setup.subMode === 'online' || p1Board.hasStarted || p2Board.hasStarted)
@@ -335,9 +439,15 @@ export function MultiplayerRaceView({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [canPause, winnerName])
 
+  // AI Rival waits until the 10-second Stage 1 memorize preview finishes!
   const aiRival = useAiRival({
     enabled: setup.subMode === 'ai-rival',
-    active: !isPaused && raceStarted && p1Board.hasStarted && winnerName === null,
+    active:
+      !isPaused &&
+      !isInitialStageOnePeek &&
+      raceStarted &&
+      p1Board.hasStarted &&
+      winnerName === null,
     aiSpeed: setup.aiSpeed,
     name: aiName,
     onWin: () => {
@@ -360,7 +470,11 @@ export function MultiplayerRaceView({
     p1Board.resetBoard(getRaceLevelConfig(1).pairs)
     p2Board.resetBoard(getRaceLevelConfig(1).pairs)
     aiRival.resetAi()
-    showFlashBanner('FRESH EXAM · STAGE 1!')
+    p1Peek.startPeek(10)
+    if (setup.subMode === 'local-split') {
+      p2Peek.startPeek(10)
+    }
+    showFlashBanner('FRESH EXAM — MEMORIZE (10s)!')
   }
 
   const handleShuffle = () => {
@@ -443,6 +557,8 @@ export function MultiplayerRaceView({
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-6 space-y-5">
+      <MatchBurstOverlay burst={burst} />
+
       <GameHeader
         title="SHINOBIMATCH · 4-LEVEL EXAM"
         subtitle={modeSubtitle}
@@ -459,7 +575,11 @@ export function MultiplayerRaceView({
           }
         }}
         onRestart={handleRestartRace}
-        onShuffle={raceStarted && !isPaused && !winnerName ? handleShuffle : undefined}
+        onShuffle={
+          raceStarted && !p1Peek.isPeeking && !isPaused && !winnerName
+            ? handleShuffle
+            : undefined
+        }
         onJiraiyaYoow={() => onJiraiyaYoow('TOAD SAGE OF MOUNT MYOBOKU!')}
         pauseDisabled={!canPause || winnerName !== null}
         restartDisabled={setup.subMode === 'online' && online.status !== 'racing'}
@@ -493,7 +613,7 @@ export function MultiplayerRaceView({
                 {online.status === 'connecting' &&
                   `Joining Scroll Room ${setup.roomCode}...`}
                 {online.status === 'connected' &&
-                  `Connected with ${online.opponent.name}! Either player can click Start Duel!`}
+                  `Connected with ${online.opponent.name}! Start Duel reveals all cards for 10s first!`}
                 {(online.status === 'error' || online.status === 'disconnected') &&
                   (online.errorMessage ?? 'Connection closed.')}
               </p>
@@ -547,6 +667,24 @@ export function MultiplayerRaceView({
         </section>
       )}
 
+      {/* 10-Second Sharingan Memorize Preview Banner */}
+      <MemorizeBanner
+        secondsLeft={p1Peek.secondsLeft}
+        totalSeconds={10}
+        label={
+          p1Level === 1
+            ? 'Before Duel Starts — Memorize All Cards!'
+            : `Stage ${p1Level} Peek — Memorize New Cards!`
+        }
+        allowSkip={!(setup.subMode === 'online' && p1Level === 1)}
+        onSkip={() => {
+          p1Peek.skipPeek()
+          if (setup.subMode === 'local-split' && p1Level === 1 && p2Level === 1) {
+            p2Peek.skipPeek()
+          }
+        }}
+      />
+
       {/* Level-Up Flash Banner */}
       <div className="min-h-8 flex items-center justify-center">
         <AnimatePresence mode="wait">
@@ -556,7 +694,7 @@ export function MultiplayerRaceView({
               initial={{ opacity: 0, scale: 0.7, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.8, y: -6 }}
-              className="inline-flex items-center gap-2 -skew-x-6 rounded-xl bg-gradient-to-r from-amber-300 via-orange-300 to-red-300 border-2 border-slate-900 px-4 py-1.5 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0px_#0f172a]"
+              className="font-naruto inline-flex items-center gap-2 -skew-x-6 rounded-xl bg-gradient-to-r from-amber-300 via-orange-300 to-red-300 border-2 border-slate-900 px-4 py-1.5 text-base sm:text-lg text-slate-950 shadow-[3px_3px_0px_#0f172a]"
             >
               <Sparkles className="h-4 w-4 text-red-600" />
               <span>{levelBanner}</span>
@@ -578,6 +716,11 @@ export function MultiplayerRaceView({
                 <span className="inline-flex items-center gap-1.5 text-sm font-black text-orange-700 dark:text-orange-300">
                   <User className="h-4 w-4" />
                   {playerOneState.name} · {p1LevelConfig.jpLabel} Lv {p1Level}
+                  {p1Peek.isPeeking && (
+                    <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-900">
+                      PEEK {p1Peek.secondsLeft}s
+                    </span>
+                  )}
                 </span>
                 <span className="rounded-lg bg-orange-100 dark:bg-orange-500/20 px-2.5 py-0.5 text-xs font-black text-orange-700 dark:text-orange-300 tabular-nums">
                   {p1Score} pts · {p1Board.matchedPairs}/{p1LevelConfig.pairs}
@@ -588,7 +731,8 @@ export function MultiplayerRaceView({
                 cols={p1LevelConfig.cols}
                 onSelectCard={p1Board.selectCard}
                 compact
-                disabled={isPaused || p1Board.isChecking || winnerName !== null}
+                forceReveal={p1Peek.isPeeking}
+                disabled={p1Peek.isPeeking || isPaused || p1Board.isChecking || winnerName !== null}
               />
             </div>
 
@@ -597,6 +741,11 @@ export function MultiplayerRaceView({
                 <span className="inline-flex items-center gap-1.5 text-sm font-black text-red-600 dark:text-red-300">
                   <User className="h-4 w-4" />
                   {playerTwoState.name} · {p2LevelConfig.jpLabel} Lv {p2Level}
+                  {p2Peek.isPeeking && (
+                    <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[10px] font-black text-slate-900">
+                      PEEK {p2Peek.secondsLeft}s
+                    </span>
+                  )}
                 </span>
                 <span className="rounded-lg bg-red-100 dark:bg-red-500/20 px-2.5 py-0.5 text-xs font-black text-red-600 dark:text-red-300 tabular-nums">
                   {p2Score} pts · {p2Board.matchedPairs}/{p2LevelConfig.pairs}
@@ -607,7 +756,8 @@ export function MultiplayerRaceView({
                 cols={p2LevelConfig.cols}
                 onSelectCard={p2Board.selectCard}
                 compact
-                disabled={isPaused || p2Board.isChecking || winnerName !== null}
+                forceReveal={p2Peek.isPeeking}
+                disabled={p2Peek.isPeeking || isPaused || p2Board.isChecking || winnerName !== null}
               />
             </div>
           </div>
@@ -629,15 +779,25 @@ export function MultiplayerRaceView({
                   cards={p1Board.cards}
                   cols={p1LevelConfig.cols}
                   onSelectCard={p1Board.selectCard}
-                  disabled={!raceStarted || isPaused || p1Board.isChecking || winnerName !== null}
+                  forceReveal={p1Peek.isPeeking}
+                  disabled={
+                    !raceStarted ||
+                    p1Peek.isPeeking ||
+                    isPaused ||
+                    p1Board.isChecking ||
+                    winnerName !== null
+                  }
                 />
               </div>
 
-              {setup.subMode === 'ai-rival' && !p1Board.hasStarted && !winnerName && (
-                <p className="text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-                  Flip your first seal card to start the timer and race against {aiName}!
-                </p>
-              )}
+              {setup.subMode === 'ai-rival' &&
+                !p1Peek.isPeeking &&
+                !p1Board.hasStarted &&
+                !winnerName && (
+                  <p className="text-center text-xs font-bold text-slate-500 dark:text-slate-400">
+                    Flip your first seal card to start the timer and race against {aiName}!
+                  </p>
+                )}
             </section>
 
             <aside className="anime-panel lg:col-span-4 p-5 space-y-4">
@@ -656,13 +816,15 @@ export function MultiplayerRaceView({
                     ? 'Finished'
                     : isPaused
                       ? 'Paused'
-                      : setup.subMode === 'ai-rival'
-                        ? p1Board.hasStarted
-                          ? 'Racing!'
-                          : 'Waiting'
-                        : online.status === 'racing'
-                          ? 'Live!'
-                          : online.status}
+                      : isInitialStageOnePeek
+                        ? `Peek ${p1Peek.secondsLeft}s`
+                        : setup.subMode === 'ai-rival'
+                          ? p1Board.hasStarted
+                            ? 'Racing!'
+                            : 'Ready'
+                          : online.status === 'racing'
+                            ? 'Live!'
+                            : online.status}
                 </span>
               </div>
 

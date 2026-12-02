@@ -190,10 +190,24 @@ export function playFlipSound(muted: boolean) {
 export function playMatchSound(muted: boolean, streak: number = 1) {
   if (muted) return
   const pitchShift = Math.pow(1.06, Math.min(streak - 1, 6))
-  // Japanese pentatonic (In/Yo scale) shinobi chime!
-  playTone(523.25 * pitchShift, 0.12, { type: 'triangle', volume: 0.12, delaySec: 0 })
-  playTone(587.33 * pitchShift, 0.12, { type: 'triangle', volume: 0.12, delaySec: 0.06 })
-  playTone(783.99 * pitchShift, 0.2, { type: 'sine', volume: 0.14, delaySec: 0.13 })
+  // Punchy comic BOOM thump + Japanese pentatonic shinobi chime!
+  playTaikoHit(0)
+  playTone(523.25 * pitchShift, 0.12, { type: 'triangle', volume: 0.12, delaySec: 0.02 })
+  playTone(587.33 * pitchShift, 0.12, { type: 'triangle', volume: 0.12, delaySec: 0.08 })
+  playTone(783.99 * pitchShift, 0.2, { type: 'sine', volume: 0.14, delaySec: 0.14 })
+}
+
+export function playCountdownTickSound(muted: boolean) {
+  if (muted) return
+  playKabukiClap(0, 1320)
+}
+
+export function playDuelGoSound(muted: boolean) {
+  if (muted) return
+  playKabukiClap(0, 1650)
+  playTaikoHit(0.06)
+  playTone(659.25, 0.14, { type: 'triangle', volume: 0.13, delaySec: 0.06 })
+  playTone(987.77, 0.22, { type: 'triangle', volume: 0.14, delaySec: 0.14 })
 }
 
 export function playMismatchSound(muted: boolean) {

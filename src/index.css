@@ -4,9 +4,24 @@
 
 @layer base {
   body {
-    font-family: 'M PLUS Rounded 1c', system-ui, -apple-system, sans-serif;
+    font-family: 'Shantell Sans', 'Comic Sans MS', cursive, system-ui, sans-serif;
     @apply bg-amber-50 text-slate-900 dark:bg-[#0e0914] dark:text-slate-100 min-h-screen transition-colors duration-200;
   }
+
+  h1,
+  h2 {
+    font-family: 'Bangers', 'Shantell Sans', cursive, sans-serif;
+    letter-spacing: 0.055em;
+  }
+}
+
+.font-naruto {
+  font-family: 'Bangers', 'Shantell Sans', cursive, sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.font-sketch {
+  font-family: 'Shantell Sans', 'Comic Sans MS', cursive, sans-serif;
 }
 
 /* Konoha Scroll Daylight & Akatsuki Crimson Night background */
