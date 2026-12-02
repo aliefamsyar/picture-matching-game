@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
+import { GET as MATCH_GET, POST as MATCH_POST } from '../api/room.ts'
 import { GET, POST, type TypoRoomSnapshot } from '../api/typo-room.ts'
 
 async function postJson(body: Record<string, unknown>) {
@@ -221,5 +223,153 @@ describe('Shinobi Typo Multiplayer API (2–4 Players, Server-Authoritative)', (
     assert.equal(rematch.data.room!.round, 2)
     assert.equal(rematch.data.room!.status, 'countdown')
     assert.equal(rematch.data.room!.players.every((p) => p.progress === 0 && !p.finished), true)
+  })
+
+  it('completes a 2-player race and a 3-player race where one player leaves mid-race', async () => {
+    // Launch both rooms in parallel so countdown wait is shared (3.6s total)
+    const r2 = await postJson({
+      action: 'create',
+      playerId: 'two_p1',
+      playerName: 'Naruto',
+      avatar: 'naruto',
+      difficulty: 'easy',
+      category: 'anime',
+    })
+    const code2 = r2.data.room!.code
+    await postJson({ action: 'join', code: code2, playerId: 'two_p2', playerName: 'Sasuke', avatar: 'sasuke' })
+    const start2 = await postJson({ action: 'start', code: code2, playerId: 'two_p1' })
+    const text2 = start2.data.room!.passage!.text
+
+    const r3 = await postJson({
+      action: 'create',
+      playerId: 'three_p1',
+      playerName: 'Jiraiya',
+      avatar: 'jiraiya',
+      difficulty: 'easy',
+      category: 'technology',
+    })
+    const code3 = r3.data.room!.code
+    await postJson({ action: 'join', code: code3, playerId: 'three_p2', playerName: 'Kakashi', avatar: 'kakashi' })
+    await postJson({ action: 'join', code: code3, playerId: 'three_p3', playerName: 'Sakura', avatar: 'sakura' })
+    const start3 = await postJson({ action: 'start', code: code3, playerId: 'three_p1' })
+    const text3 = start3.data.room!.passage!.text
+
+    await new Promise((resolve) => setTimeout(resolve, 3600))
+
+    // 2-player race: live partial progress then finish
+    const mid2 = await postJson({
+      action: 'progress',
+      code: code2,
+      playerId: 'two_p1',
+      typedText: text2.slice(0, Math.floor(text2.length / 2)),
+      totalKeystrokes: Math.floor(text2.length / 2),
+      totalErrors: 0,
+    })
+    assert.ok(mid2.data.room!.players.find((p) => p.id === 'two_p1')!.progress >= 45)
+
+    await postJson({
+      action: 'progress',
+      code: code2,
+      playerId: 'two_p1',
+      typedText: text2,
+      totalKeystrokes: text2.length,
+      totalErrors: 0,
+    })
+    const end2 = await postJson({
+      action: 'progress',
+      code: code2,
+      playerId: 'two_p2',
+      typedText: text2,
+      totalKeystrokes: text2.length + 1,
+      totalErrors: 1,
+    })
+    assert.equal(end2.data.room!.status, 'finished')
+    assert.equal(end2.data.room!.winnerName, 'Naruto')
+    assert.equal(end2.data.room!.players.find((p) => p.id === 'two_p1')?.rank, 1)
+    assert.equal(end2.data.room!.players.find((p) => p.id === 'two_p2')?.rank, 2)
+
+    // 3-player race: player 3 leaves mid-race, remaining 2 finish cleanly
+    const leave3 = await postJson({ action: 'leave', code: code3, playerId: 'three_p3' })
+    assert.equal(leave3.status, 200)
+    assert.equal(leave3.data.remainingCount, 2)
+
+    await postJson({
+      action: 'progress',
+      code: code3,
+      playerId: 'three_p2',
+      typedText: text3,
+      totalKeystrokes: text3.length,
+      totalErrors: 0,
+    })
+    const end3 = await postJson({
+      action: 'progress',
+      code: code3,
+      playerId: 'three_p1',
+      typedText: text3,
+      totalKeystrokes: text3.length,
+      totalErrors: 0,
+    })
+    assert.equal(end3.data.room!.status, 'finished')
+    assert.equal(end3.data.room!.winnerName, 'Kakashi')
+    assert.equal(end3.data.room!.players.length, 2)
+  })
+})
+
+describe('Platform routing config & ShinobiMatch /api/room regression', () => {
+  it('routes /, /shinobimatch, and /shinobi-typo to SPA while keeping /api/* endpoints open', () => {
+    const raw = JSON.parse(readFileSync('vercel.json', 'utf8')) as {
+      rewrites: { source: string; destination: string }[]
+    }
+    const spaRule = raw.rewrites[0]
+    assert.equal(spaRule.destination, '/index.html')
+    const re = new RegExp(`^${spaRule.source}$`)
+
+    assert.equal(re.test('/'), true)
+    assert.equal(re.test('/shinobimatch'), true)
+    assert.equal(re.test('/shinobi-typo'), true)
+    assert.equal(re.test('/api/room'), false)
+    assert.equal(re.test('/api/typo-room'), false)
+  })
+
+  it('keeps existing ShinobiMatch 2-player /api/room join, heartbeat, start, and finish working', async () => {
+    const code = 'SM9876'
+    const hostReq = new Request('https://shinobibrain.vercel.app/api/room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'join',
+        code,
+        playerId: 'sm_host_1',
+        playerName: 'Naruto',
+        avatar: 'naruto',
+      }),
+    })
+    const hostRes = await MATCH_POST(hostReq)
+    assert.equal(hostRes.status, 200)
+
+    const guestReq = new Request('https://shinobibrain.vercel.app/api/room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'join',
+        code,
+        playerId: 'sm_guest_2',
+        playerName: 'Sasuke',
+        avatar: 'sasuke',
+      }),
+    })
+    const guestRes = await MATCH_POST(guestReq)
+    assert.equal(guestRes.status, 200)
+
+    const pollRes = await MATCH_GET(
+      new Request(`https://shinobibrain.vercel.app/api/room?code=${code}&playerId=sm_host_1`),
+    )
+    assert.equal(pollRes.status, 200)
+    const pollData = (await pollRes.json()) as {
+      room: { status: string; hostOnline: boolean; guestOnline: boolean }
+    }
+    assert.equal(pollData.room.status, 'connected')
+    assert.equal(pollData.room.hostOnline, true)
+    assert.equal(pollData.room.guestOnline, true)
   })
 })

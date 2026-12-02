@@ -951,7 +951,9 @@ export async function POST(request: Request): Promise<Response> {
           winnerName = profile?.name ?? 'Shinobi'
         }
 
-        const allJoinedFinished = nextFinishOrder.length >= latestMeta.playerOrder.length
+        const allJoinedFinished = latestMeta.playerOrder.every((id) =>
+          nextFinishOrder.includes(id),
+        )
         latestMeta = {
           ...latestMeta,
           status: allJoinedFinished ? 'finished' : 'racing',

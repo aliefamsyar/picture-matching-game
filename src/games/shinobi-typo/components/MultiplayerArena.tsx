@@ -114,23 +114,21 @@ export function MultiplayerArena({
     }
   }, [isRaceLive, room?.status, selfPlayer?.finished])
 
-  // Persist multiplayer race result once per finished round
+  // Persist multiplayer race result once per round as soon as self finishes
   useEffect(() => {
-    if (!room || room.status !== 'finished' || !selfPlayer) return
+    if (!room || !selfPlayer || !selfPlayer.finished) return
     if (recordedRoundRef.current === room.round) return
     recordedRoundRef.current = room.round
 
-    const didWin = room.winnerId === myPlayerId
-    if (selfPlayer.finished) {
-      const saved = recordTypoRun(room.difficulty, {
-        wpm: selfPlayer.wpm,
-        accuracy: selfPlayer.accuracy,
-        elapsedSeconds: selfPlayer.finishTimeSeconds ?? Math.max(1, engine.elapsedMs / 1000),
-        isMultiplayer: true,
-        didWin,
-      })
-      setTypoRecords(saved.records)
-    }
+    const didWin = room.winnerId === myPlayerId || selfPlayer.rank === 1
+    const saved = recordTypoRun(room.difficulty, {
+      wpm: selfPlayer.wpm,
+      accuracy: selfPlayer.accuracy,
+      elapsedSeconds: selfPlayer.finishTimeSeconds ?? Math.max(1, engine.elapsedMs / 1000),
+      isMultiplayer: true,
+      didWin,
+    })
+    setTypoRecords(saved.records)
 
     if (didWin) {
       triggerJiraiyaYoow(`${selfPlayer.name.toUpperCase()} WINS · ${selfPlayer.wpm} WPM!!`)
