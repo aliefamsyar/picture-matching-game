@@ -1,9 +1,22 @@
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { ChevronDown, CloudFog, Flame, Keyboard, Users } from 'lucide-react'
+import {
+  ChevronDown,
+  CloudFog,
+  Flame,
+  Keyboard,
+  Moon,
+  Music,
+  Sun,
+  Users,
+  VolumeX,
+} from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 interface TypoScrollHeroProps {
   isDark: boolean
+  isBgmOn: boolean
+  onToggleTheme: () => void
+  onToggleBgm: () => void
   onJumpSolo: () => void
   onJumpMultiplayer: () => void
 }
@@ -12,6 +25,9 @@ const KANJI_GLYPHS = ['速', '打', '忍', '斬', '煙', '影', '閃', '脳']
 
 export function TypoScrollHero({
   isDark,
+  isBgmOn,
+  onToggleTheme,
+  onToggleBgm,
   onJumpSolo,
   onJumpMultiplayer,
 }: TypoScrollHeroProps) {
@@ -201,25 +217,62 @@ export function TypoScrollHero({
   }, [isDark])
 
   return (
-    <div ref={containerRef} className="relative h-[170vh] w-full">
-      {/* Sticky Full-Viewport Scroll-Scrubbed Motion Stage */}
-      <div className="sticky top-16 h-[calc(100vh-4rem)] w-full overflow-hidden flex flex-col justify-between">
+    <div ref={containerRef} className="relative h-[185vh] w-full">
+      {/* Sticky Full-Viewport Scroll-Scrubbed Motion Stage (Matches ShinobiMatch 100vh) */}
+      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between">
         <canvas
           ref={canvasRef}
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden="true"
         />
 
-        {/* Top Telemetry Tag Bar */}
-        <div className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em]">
-          <span className="inline-flex items-center gap-1.5 bg-red-600 text-white px-2.5 py-1">
-            <Flame className="h-3 w-3" />
-            速打戦 · LIVE MOTION ARENA
-          </span>
-          <span className="text-slate-600 dark:text-amber-300/90">
-            50 SCROLLS · UP TO 6 RACERS · 2s SMOKE BLIND JUTSU
-          </span>
-        </div>
+        {/* Editorial Floating Top Header (Same clean full-screen style as ShinobiMatch) */}
+        <header className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 sm:pt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-11 w-11 items-center justify-center border-2 border-slate-950 dark:border-amber-400/70 bg-gradient-to-br from-red-600 to-orange-500 text-white font-black text-sm shadow-[3px_3px_0px_#0f172a] -rotate-3">
+              速打
+            </span>
+            <div>
+              <span className="inline-flex items-center gap-1 -skew-x-6 bg-red-600 border border-slate-950 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">
+                <Flame className="h-3 w-3" />
+                速打戦 · LIVE MOTION
+              </span>
+              <p className="font-naruto text-xl sm:text-2xl text-slate-950 dark:text-white leading-none mt-0.5">
+                SHINOBI<span className="text-orange-500 dark:text-amber-400">TYPO</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleBgm}
+              aria-label={isBgmOn ? 'Turn theme song off' : 'Turn theme song on'}
+              className={`anime-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-black ${
+                isBgmOn
+                  ? 'bg-emerald-400 text-slate-900'
+                  : 'bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {isBgmOn ? (
+                <Music className="h-4 w-4 animate-pulse" />
+              ) : (
+                <VolumeX className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline">{isBgmOn ? 'BGM On' : 'BGM Off'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Switch to Konoha Daylight' : 'Switch to Mugen Tsukuyomi Night'}
+              className="anime-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300 dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm font-black text-slate-900 dark:text-amber-300"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              <span className="hidden sm:inline">{isDark ? 'Day' : 'Night'}</span>
+            </button>
+          </div>
+        </header>
 
         {/* Center Scroll-Split Kinetic Display Typography */}
         <motion.div

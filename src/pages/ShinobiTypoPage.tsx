@@ -1,8 +1,7 @@
 import { motion, useScroll, useSpring } from 'framer-motion'
-import { Keyboard, Users } from 'lucide-react'
+import { ArrowLeft, Keyboard, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Navbar } from '../components/platform/Navbar'
+import { Link, useSearchParams } from 'react-router-dom'
 import { usePlatform } from '../context/PlatformContext'
 import { MultiplayerArena } from '../games/shinobi-typo/components/MultiplayerArena'
 import { SinglePlayerArena } from '../games/shinobi-typo/components/SinglePlayerArena'
@@ -19,10 +18,11 @@ function sanitizeInviteCode(raw: string | null): string | null {
 }
 
 export function ShinobiTypoPage() {
-  const { isDark } = usePlatform()
+  const { isDark, isBgmOn, toggleTheme, toggleBgm } = usePlatform()
   const [searchParams, setSearchParams] = useSearchParams()
   const inviteCode = sanitizeInviteCode(searchParams.get('room'))
   const [mode, setMode] = useState<TypoMode>(inviteCode ? 'multiplayer' : 'single')
+  const [soloFocusId, setSoloFocusId] = useState(0)
   const arenaRef = useRef<HTMLDivElement | null>(null)
 
   const { scrollYProgress } = useScroll()
@@ -36,13 +36,15 @@ export function ShinobiTypoPage() {
     arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  // Auto-jump straight into Multiplayer Arena when opening a shared `?room=CODE` link
+  // Guarantee clean y=0 landing at the Scroll Hero after lazy mount (unless opening ?room=CODE)
   useEffect(() => {
     if (inviteCode) {
       setMode('multiplayer')
       window.setTimeout(() => {
         arenaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 80)
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
     }
   }, [inviteCode])
 
@@ -60,14 +62,26 @@ export function ShinobiTypoPage() {
         className="fixed top-0 left-0 right-0 z-50 h-1.5 origin-left bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 shadow-[0_0_12px_rgba(220,38,38,0.8)]"
       />
 
-      <Navbar />
+      {/* Same Floating Return Pill as ShinobiMatch (Zero top navbar clutter!) */}
+      <Link
+        to="/"
+        aria-label="Back to SHINOBI BRAIN Home"
+        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-amber-400/60 bg-amber-50/95 dark:bg-[#140d1c]/95 backdrop-blur-md px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-950 dark:text-amber-300 shadow-[3px_3px_0px_#0f172a] hover:bg-orange-500 hover:text-white dark:hover:bg-red-600 dark:hover:text-white transition-colors"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        <span>SHINOBI BRAIN</span>
+      </Link>
 
-      {/* 1. Scroll-Triggered Live Motion Hero (Lando Norris Inspired) */}
+      {/* 1. Full-Viewport 100vh Scroll-Triggered Live Motion Hero */}
       <TypoScrollHero
         isDark={isDark}
+        isBgmOn={isBgmOn}
+        onToggleTheme={toggleTheme}
+        onToggleBgm={toggleBgm}
         onJumpSolo={() => {
           setMode('single')
           scrollToArena()
+          setSoloFocusId((n) => n + 1)
         }}
         onJumpMultiplayer={() => {
           setMode('multiplayer')
@@ -85,7 +99,7 @@ export function ShinobiTypoPage() {
       <div
         id="typo-arena"
         ref={arenaRef}
-        className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-8 scroll-mt-20"
+        className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-20 space-y-8 scroll-mt-6"
       >
         <header className="border-b-2 border-slate-900 dark:border-white/15 pb-5 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
@@ -157,7 +171,7 @@ export function ShinobiTypoPage() {
         </header>
 
         {mode === 'single' ? (
-          <SinglePlayerArena />
+          <SinglePlayerArena focusRequestId={soloFocusId} />
         ) : (
           <MultiplayerArena
             initialRoomCode={inviteCode}

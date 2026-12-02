@@ -21,7 +21,11 @@ import { PassageDisplay } from './PassageDisplay'
 import { RaceTrack } from './RaceTrack'
 import { TypoResults } from './TypoResults'
 
-export function SinglePlayerArena() {
+interface SinglePlayerArenaProps {
+  focusRequestId?: number
+}
+
+export function SinglePlayerArena({ focusRequestId = 0 }: SinglePlayerArenaProps) {
   const {
     avatar,
     isMuted,
@@ -87,11 +91,15 @@ export function SinglePlayerArena() {
     onComplete: handleComplete,
   })
 
+  // Focus ONLY when explicitly triggered (clicking hero CTA / switching passage / clicking scroll),
+  // NEVER on initial page mount — so /shinobi-typo opens cleanly at the top scroll hero!
   useEffect(() => {
-    if (!lastResult) {
-      focusInput()
+    if (focusRequestId > 0 && !lastResult) {
+      window.setTimeout(() => {
+        inputRef.current?.focus({ preventScroll: true })
+      }, 380)
     }
-  }, [focusInput, lastResult, passage.id])
+  }, [focusRequestId, lastResult])
 
   // Keyboard accessibility: Esc restarts the current passage quickly
   useEffect(() => {
