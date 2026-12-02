@@ -165,9 +165,6 @@ export function MainMenu({
               <h3 className="font-naruto text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight mt-0.5">
                 Daily Shinobi Challenge (4×6)
               </h3>
-              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                Same exact card layout worldwide today — beat it &amp; share your score card!
-              </p>
             </div>
           </div>
 
