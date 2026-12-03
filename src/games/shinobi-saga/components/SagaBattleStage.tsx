@@ -1,10 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Flame, Heart, Shield, Sparkles, Swords, Wind, Zap } from 'lucide-react'
 import { memo, useEffect } from 'react'
 import { ShinobiAvatar } from '../../../components/ShinobiAvatar'
 import type { ShinobiAvatarId } from '../../../types/game'
 import { SAGA_ELEMENTS, SAGA_JUTSU_BY_ID } from '../data/sagaData'
 import type { SagaElement, SagaFighter, SagaStatus, SagaTurnEvent } from '../types/saga'
+import { SagaJutsuVfx } from './SagaJutsuVfx'
 
 interface SagaBattleStageProps {
   leftFighter: SagaFighter
@@ -310,86 +311,8 @@ export const SagaBattleStage = memo(function SagaBattleStage({
           />
         </div>
 
-        {/* Elemental Jutsu VFX & Floating Comic Damage Callout */}
-        <AnimatePresence mode="wait">
-          {lastEvent && (
-            <motion.div
-              key={lastEvent.id}
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.08 }}
-              transition={{ duration: 0.22 }}
-              className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center"
-            >
-              {/* Elemental Impact Ring */}
-              {lastEvent.vfx !== 'charge' && lastEvent.vfx !== 'stun' && (
-                <motion.div
-                  initial={{ scale: 0.3, opacity: 0.95 }}
-                  animate={{ scale: 2.1, opacity: 0 }}
-                  transition={{ duration: 0.55 }}
-                  className={`absolute h-28 w-28 rounded-full border-4 ${
-                    lastEvent.vfx === 'fire'
-                      ? 'border-orange-500 bg-orange-500/30'
-                      : lastEvent.vfx === 'lightning'
-                        ? 'border-cyan-300 bg-cyan-400/30'
-                        : lastEvent.vfx === 'wind'
-                          ? 'border-emerald-300 bg-emerald-400/25'
-                          : lastEvent.vfx === 'water'
-                            ? 'border-blue-400 bg-blue-500/25'
-                            : lastEvent.vfx === 'heal'
-                              ? 'border-emerald-400 bg-emerald-400/30'
-                              : 'border-amber-300 bg-amber-400/25'
-                  }`}
-                />
-              )}
-
-              {/* Move Name Ribbon */}
-              <span className="bg-black/80 border border-amber-400/60 px-3 py-0.5 font-mono text-[11px] font-black uppercase tracking-widest text-amber-300">
-                {lastEvent.moveName}
-              </span>
-
-              {/* Floating Damage / Effect Value */}
-              <div className="mt-1 flex items-center gap-2">
-                {lastEvent.wasStunned && (
-                  <span className="font-naruto text-4xl text-yellow-300 drop-shadow-[0_3px_0_#000]">
-                    STUNNED!!
-                  </span>
-                )}
-                {lastEvent.isDodged && (
-                  <span className="font-naruto text-4xl text-emerald-300 drop-shadow-[0_3px_0_#000]">
-                    DODGE!!
-                  </span>
-                )}
-                {lastEvent.damage > 0 && (
-                  <span
-                    className={`font-naruto drop-shadow-[0_4px_0_#000] ${
-                      lastEvent.isCrit ? 'text-6xl text-amber-300' : 'text-5xl text-red-400'
-                    }`}
-                  >
-                    -{lastEvent.damage}
-                    {lastEvent.isCrit ? ' CRIT!!' : ''}
-                  </span>
-                )}
-                {lastEvent.healedHp > 0 && (
-                  <span className="font-naruto text-4xl text-emerald-400 drop-shadow-[0_3px_0_#000]">
-                    +{lastEvent.healedHp} HP
-                  </span>
-                )}
-                {lastEvent.restoredCp > 0 && lastEvent.damage === 0 && (
-                  <span className="font-naruto text-4xl text-cyan-300 drop-shadow-[0_3px_0_#000]">
-                    +{lastEvent.restoredCp} CP
-                  </span>
-                )}
-              </div>
-
-              {lastEvent.dotDamage > 0 && (
-                <span className="mt-1 font-mono text-[11px] font-black text-orange-400 bg-black/70 px-2 py-0.5">
-                  BURN/BLEED -{lastEvent.dotDamage}
-                </span>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Per-Element Jutsu Projectile VFX & Floating Manga Callouts */}
+        <SagaJutsuVfx event={lastEvent} casterSide={actorIsLeft ? 'left' : 'right'} />
 
         {/* Victory / Waiting Overlay */}
         {overlay}
@@ -466,14 +389,9 @@ export const SagaBattleStage = memo(function SagaBattleStage({
                 <p className="font-naruto text-xl text-slate-950 dark:text-white leading-tight mt-1.5 truncate">
                   {jutsu.name}
                 </p>
-                <div className="flex items-center gap-1 mt-0.5 font-mono text-[9px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-1 mt-1 font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-tight">
                   <ElementIcon element={jutsu.element} />
-                  <span>
-                    {jutsu.powerMultiplier > 0 ? `${Math.round(jutsu.powerMultiplier * 100)}%` : ''}
-                    {jutsu.applyEnemy ? ` · ${jutsu.applyEnemy.type}` : ''}
-                    {jutsu.applySelf ? ` · ${jutsu.applySelf.type}` : ''}
-                    {jutsu.healPct ? ` +${Math.round(jutsu.healPct * 100)}% HP` : ''}
-                  </span>
+                  <span className="truncate">{jutsu.effectLabel}</span>
                 </div>
               </button>
             )

@@ -26,6 +26,7 @@ export interface SagaJutsu {
   name: string
   jp: string
   element: SagaElement
+  effectLabel: string
   cpCost: number
   cooldown: number
   powerMultiplier: number

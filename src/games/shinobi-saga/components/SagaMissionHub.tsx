@@ -5,7 +5,9 @@ import { usePlatform } from '../../../context/PlatformContext'
 import { loadShinobiCallsign } from '../../../utils/matchLeaderboard'
 import {
   computeProfileStats,
+  getLoadoutSkillIds,
   SAGA_ELEMENTS,
+  SAGA_JUTSU_BY_ID,
   SAGA_MISSIONS,
   upgradeCost,
   xpForNextLevel,
@@ -491,6 +493,38 @@ export function SagaMissionHub({ onOpenLeaderboard }: SagaMissionHubProps) {
               })}
             </div>
           </div>
+        </div>
+
+        {/* Equipped 4-Jutsu Effects Strip */}
+        <div className="pt-3 border-t border-slate-900/10 dark:border-white/10 grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {getLoadoutSkillIds(sagaProfile.primaryElement, sagaProfile.secondaryElement).map(
+            (skillId, idx) => {
+              const j = SAGA_JUTSU_BY_ID[skillId]
+              if (!j) return null
+              const el = SAGA_ELEMENTS[j.element]
+              return (
+                <div
+                  key={skillId}
+                  className="border border-slate-900/15 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.03] px-2.5 py-2"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`font-mono text-[9px] font-black px-1 border ${el.badgeClass}`}>
+                      [{idx + 1}] {el.jp}
+                    </span>
+                    <span className="font-mono text-[9px] font-bold text-sky-600 dark:text-cyan-300">
+                      {j.cpCost} CP · CD {j.cooldown}
+                    </span>
+                  </div>
+                  <p className="font-naruto text-lg text-slate-950 dark:text-white leading-tight mt-1 truncate">
+                    {j.name}
+                  </p>
+                  <p className="font-mono text-[9px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                    {j.effectLabel}
+                  </p>
+                </div>
+              )
+            },
+          )}
         </div>
       </div>
 
