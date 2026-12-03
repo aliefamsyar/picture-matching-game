@@ -1,4 +1,4 @@
-import { ArrowLeft, Crosshair, Keyboard, Layers, Moon, Music, Sun, VolumeX } from 'lucide-react'
+import { ArrowLeft, Keyboard, Layers, Moon, Music, Sun, Swords, VolumeX } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { usePlatform } from '../../context/PlatformContext'
 import { ShinobiAvatar } from '../ShinobiAvatar'
@@ -41,9 +41,9 @@ export function Navbar() {
             icon={<Keyboard className="h-3.5 w-3.5" />}
           />
           <NavItem
-            to="/shinobi-reflex"
-            label="Shinobi Reflex"
-            icon={<Crosshair className="h-3.5 w-3.5" />}
+            to="/shinobi-saga"
+            label="Shinobi Saga"
+            icon={<Swords className="h-3.5 w-3.5" />}
           />
         </nav>
 
@@ -95,7 +95,7 @@ export function Navbar() {
         <NavItem to="/" end label="Home" compact />
         <NavItem to="/shinobimatch" label="Match" compact />
         <NavItem to="/shinobi-typo" label="Typo" compact />
-        <NavItem to="/shinobi-reflex" label="Reflex" compact />
+        <NavItem to="/shinobi-saga" label="Saga" compact />
       </nav>
     </header>
   )

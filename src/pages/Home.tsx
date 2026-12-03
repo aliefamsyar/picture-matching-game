@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Cloud, Skull, Sparkles } from 'lucide-react'
+import { Cloud, Flame, Swords, Zap } from 'lucide-react'
 import { AnimeCardArt } from '../components/AnimeCardArt'
 import { GameCard } from '../components/platform/GameCard'
 import { Navbar } from '../components/platform/Navbar'
@@ -8,7 +8,7 @@ import { getAvatarMeta, SHINOBI_AVATARS, ShinobiAvatar } from '../components/Shi
 import { usePlatform } from '../context/PlatformContext'
 
 export function HomePage() {
-  const { avatar, records, typoRecords, reflexRecords, selectAvatar } = usePlatform()
+  const { avatar, records, typoRecords, sagaProfile, selectAvatar } = usePlatform()
   const activeFighter = getAvatarMeta(avatar)
 
   const bestSoloScore = Math.max(
@@ -17,7 +17,6 @@ export function HomePage() {
     records.solo.hard.bestScore,
   )
   const typoBestWpm = typoRecords.bestWpm
-  const reflexBestScore = reflexRecords.bestScore
 
   return (
     <div className="min-h-screen flex flex-col relative">
@@ -140,16 +139,16 @@ export function HomePage() {
 
           <GameCard
             indexLabel="03"
-            jpStamp="反応戦"
-            title="SHINOBI REFLEX"
-            description="Strike targets in milliseconds, grab chakra orbs, dodge decoys."
-            tags={['30s Blitz', '2–6P Duel', '2 Skills', 'Leaderboard']}
-            ctaLabel="PLAY REFLEX"
-            to="/shinobi-reflex"
+            jpStamp="忍伝戦"
+            title="SHINOBI SAGA"
+            description="Turn-based elemental RPG battles, boss hunts, leveling, and 1v1 PvP."
+            tags={['5 Elements', '6 Bosses', '1v1 PvP', 'RPG Level']}
+            ctaLabel="PLAY SAGA"
+            to="/shinobi-saga"
             accent="cyan"
-            statLabel="BEST"
-            statValue={reflexBestScore > 0 ? String(reflexBestScore) : 'NEW'}
-            artwork={<ShinobiReflexArtwork />}
+            statLabel="LEVEL"
+            statValue={`LV.${sagaProfile.level}`}
+            artwork={<ShinobiSagaArtwork />}
           />
         </section>
 
@@ -157,7 +156,7 @@ export function HomePage() {
         <PlatformStats
           matchRecords={records}
           typoRecords={typoRecords}
-          reflexRecords={reflexRecords}
+          sagaProfile={sagaProfile}
         />
       </div>
     </div>
@@ -221,25 +220,34 @@ function ShinobiTypoArtwork() {
   )
 }
 
-function ShinobiReflexArtwork() {
+function ShinobiSagaArtwork() {
   return (
     <div className="relative h-full w-full flex items-center justify-center overflow-hidden select-none pb-4">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[radial-gradient(circle_at_55%_45%,rgba(34,211,238,0.34),transparent_62%)]"
+        className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(34,211,238,0.34),transparent_62%)]"
       />
-      <div className="relative flex items-center gap-5 translate-y-2">
-        {/* Kunai Bullseye Target */}
-        <div className="relative h-16 w-16 rounded-full border-4 border-orange-400/90 bg-gradient-to-br from-orange-500 to-red-600 shadow-[0_0_22px_rgba(249,115,22,0.75)] flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-          <span className="h-4 w-4 rounded-full bg-amber-200 border-2 border-slate-950" />
+      <div className="relative flex items-center gap-4 translate-y-2">
+        <div className="flex flex-col items-center gap-1 group-hover:translate-x-1 transition-transform">
+          <div className="rounded-full p-1 border-2 border-orange-400 bg-orange-500/20 shadow-[0_0_18px_rgba(249,115,22,0.55)]">
+            <ShinobiAvatar avatar="naruto" size="md" />
+          </div>
+          <span className="inline-flex items-center gap-0.5 font-mono text-[9px] font-black text-orange-300">
+            <Flame className="h-2.5 w-2.5" /> 火
+          </span>
         </div>
-        {/* Golden Chakra Orb */}
-        <div className="relative -translate-y-4 h-13 w-13 rounded-full border-2 border-cyan-100 bg-gradient-to-br from-cyan-300 via-sky-500 to-amber-300 shadow-[0_0_26px_rgba(56,189,248,0.9)] flex items-center justify-center group-hover:-translate-y-6 transition-transform duration-300">
-          <Sparkles className="h-5 w-5 text-slate-950" />
+
+        <div className="h-11 w-11 rounded-full border-2 border-cyan-300 bg-slate-950/85 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.7)] group-hover:scale-110 transition-transform">
+          <Swords className="h-5 w-5 text-cyan-300" />
         </div>
-        {/* Shadow Decoy Bomb */}
-        <div className="relative translate-y-2 h-13 w-13 rounded-full border-2 border-purple-300 bg-gradient-to-br from-purple-900 to-slate-950 shadow-[0_0_16px_rgba(168,85,247,0.65)] flex items-center justify-center opacity-85">
-          <Skull className="h-5 w-5 text-purple-200" />
+
+        <div className="flex flex-col items-center gap-1 group-hover:-translate-x-1 transition-transform">
+          <div className="rounded-full p-1 border-2 border-cyan-400 bg-cyan-500/20 shadow-[0_0_18px_rgba(34,211,238,0.55)]">
+            <ShinobiAvatar avatar="sasuke" size="md" />
+          </div>
+          <span className="inline-flex items-center gap-0.5 font-mono text-[9px] font-black text-cyan-300">
+            <Zap className="h-2.5 w-2.5" /> 雷
+          </span>
         </div>
       </div>
     </div>

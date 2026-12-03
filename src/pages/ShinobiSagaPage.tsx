@@ -1,18 +1,15 @@
 import { motion } from 'framer-motion'
-import { ArrowLeft, Crosshair, Moon, Music, Sun, Trophy, Users, VolumeX } from 'lucide-react'
+import { ArrowLeft, Moon, Music, ScrollText, Sun, Swords, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ShinobiAvatar } from '../components/ShinobiAvatar'
 import { usePlatform } from '../context/PlatformContext'
-import { ReflexLeaderboard } from '../games/shinobi-reflex/components/ReflexLeaderboard'
-import { ReflexMultiplayerArena } from '../games/shinobi-reflex/components/ReflexMultiplayerArena'
-import { ReflexSoloArena } from '../games/shinobi-reflex/components/ReflexSoloArena'
-import type {
-  ReflexDifficulty,
-  ReflexLeaderboardCategory,
-} from '../games/shinobi-reflex/types/reflex'
+import { SagaLeaderboard } from '../games/shinobi-saga/components/SagaLeaderboard'
+import { SagaMissionHub } from '../games/shinobi-saga/components/SagaMissionHub'
+import { SagaPvpArena } from '../games/shinobi-saga/components/SagaPvpArena'
+import type { SagaLeaderboardCategory } from '../games/shinobi-saga/types/saga'
 
-type ReflexTab = 'solo' | 'multiplayer' | 'leaderboard'
+type SagaTab = 'missions' | 'pvp' | 'leaderboard'
 
 function sanitizeInviteCode(raw: string | null): string | null {
   if (!raw) return null
@@ -20,31 +17,21 @@ function sanitizeInviteCode(raw: string | null): string | null {
   return clean.length >= 4 ? clean : null
 }
 
-export function ShinobiReflexPage() {
+export function ShinobiSagaPage() {
   const [searchParams] = useSearchParams()
   const inviteCode = sanitizeInviteCode(searchParams.get('room'))
   const { isDark, isBgmOn, avatar, toggleTheme, toggleBgm } = usePlatform()
 
-  const [tab, setTab] = useState<ReflexTab>(inviteCode ? 'multiplayer' : 'solo')
-  const [difficulty, setDifficulty] = useState<ReflexDifficulty>('medium')
-  const [boardCategory, setBoardCategory] = useState<ReflexLeaderboardCategory>('medium')
+  const [tab, setTab] = useState<SagaTab>(inviteCode ? 'pvp' : 'missions')
+  const [boardCategory, setBoardCategory] = useState<SagaLeaderboardCategory>('power')
 
   useEffect(() => {
-    if (inviteCode) setTab('multiplayer')
+    if (inviteCode) setTab('pvp')
   }, [inviteCode])
 
-  const handleOpenLeaderboard = (cat: ReflexLeaderboardCategory) => {
+  const handleOpenLeaderboard = (cat: SagaLeaderboardCategory) => {
     setBoardCategory(cat)
     setTab('leaderboard')
-  }
-
-  const handlePlayFromBoard = (cat: ReflexLeaderboardCategory) => {
-    if (cat === 'multiplayer') {
-      setTab('multiplayer')
-      return
-    }
-    setDifficulty(cat)
-    setTab('solo')
   }
 
   return (
@@ -53,21 +40,21 @@ export function ShinobiReflexPage() {
       <Link
         to="/"
         aria-label="Back to SHINOBI BRAIN Home"
-        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-cyan-400/60 bg-amber-50/95 dark:bg-[#120e1f]/95 backdrop-blur-md px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-950 dark:text-cyan-300 shadow-[3px_3px_0px_#0f172a] hover:bg-cyan-400 hover:text-slate-950 transition-colors"
+        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-amber-400/60 bg-amber-50/95 dark:bg-[#130d1e]/95 backdrop-blur-md px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-950 dark:text-amber-300 shadow-[3px_3px_0px_#0f172a] hover:bg-orange-500 hover:text-white transition-colors"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>SHINOBI BRAIN</span>
       </Link>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-        {/* Compact Header */}
+        {/* Compact Ninja Saga Masthead */}
         <header className="border-b-2 border-slate-900 dark:border-white/15 pb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-block bg-cyan-400 text-slate-950 font-mono text-[10px] font-black uppercase tracking-[0.2em] px-2 py-0.5">
-              反応戦 · REFLEX DOJO
+            <span className="inline-block bg-gradient-to-r from-red-600 to-orange-500 text-white font-mono text-[10px] font-black uppercase tracking-[0.2em] px-2.5 py-0.5">
+              忍伝戦 · TURN-BASED RPG
             </span>
             <h1 className="font-naruto text-5xl sm:text-6xl text-slate-950 dark:text-white leading-none tracking-wider mt-1">
-              SHINOBI <span className="text-cyan-500 dark:text-cyan-400">REFLEX</span>
+              SHINOBI <span className="text-orange-500 dark:text-amber-400">SAGA</span>
             </h1>
           </div>
 
@@ -78,7 +65,7 @@ export function ShinobiReflexPage() {
               aria-label="Toggle music"
               className={`inline-flex h-9 w-9 items-center justify-center border-2 cursor-pointer ${
                 isBgmOn
-                  ? 'border-slate-950 bg-cyan-400 text-slate-950'
+                  ? 'border-slate-950 bg-orange-500 text-white'
                   : 'border-slate-900/20 dark:border-white/20 bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-300'
               }`}
             >
@@ -99,13 +86,13 @@ export function ShinobiReflexPage() {
         {/* Slash-Underlined Mode Tabs */}
         <div
           role="tablist"
-          aria-label="Shinobi Reflex modes"
+          aria-label="Shinobi Saga modes"
           className="flex flex-wrap items-center gap-6 sm:gap-9 border-b border-slate-900/15 dark:border-white/12"
         >
           {(
             [
-              { id: 'solo', num: '01', label: 'SOLO STRIKE', icon: Crosshair, color: 'bg-cyan-400' },
-              { id: 'multiplayer', num: '02', label: '2–6P DUEL', icon: Users, color: 'bg-orange-500' },
+              { id: 'missions', num: '01', label: 'MISSIONS', icon: ScrollText, color: 'bg-orange-500' },
+              { id: 'pvp', num: '02', label: '1V1 PVP', icon: Swords, color: 'bg-red-600' },
               { id: 'leaderboard', num: '03', label: 'LEADERBOARD', icon: Trophy, color: 'bg-amber-400' },
             ] as const
           ).map((item) => {
@@ -124,7 +111,7 @@ export function ShinobiReflexPage() {
                     : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-cyan-600 dark:text-cyan-400">
+                <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-orange-500">
                   {item.num}
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-naruto text-2xl sm:text-3xl tracking-wider leading-none">
@@ -133,7 +120,7 @@ export function ShinobiReflexPage() {
                 </span>
                 {active && (
                   <motion.span
-                    layoutId="reflex-tab-underline"
+                    layoutId="saga-tab-underline"
                     className={`absolute left-0 right-0 -bottom-[1px] h-1 ${item.color}`}
                   />
                 )}
@@ -142,26 +129,19 @@ export function ShinobiReflexPage() {
           })}
         </div>
 
-        {/* Active View */}
-        {tab === 'solo' && (
-          <ReflexSoloArena
-            difficulty={difficulty}
-            onChangeDifficulty={setDifficulty}
-            onOpenLeaderboard={handleOpenLeaderboard}
-          />
-        )}
+        {tab === 'missions' && <SagaMissionHub onOpenLeaderboard={handleOpenLeaderboard} />}
 
-        {tab === 'multiplayer' && (
-          <ReflexMultiplayerArena
+        {tab === 'pvp' && (
+          <SagaPvpArena
             initialRoomCode={inviteCode}
             onOpenLeaderboard={handleOpenLeaderboard}
           />
         )}
 
         {tab === 'leaderboard' && (
-          <ReflexLeaderboard
+          <SagaLeaderboard
             initialCategory={boardCategory}
-            onPlayCategory={handlePlayFromBoard}
+            onJumpPlay={(cat) => setTab(cat === 'pvp' ? 'pvp' : 'missions')}
           />
         )}
       </div>

@@ -21,8 +21,8 @@ const ShinobiTypoPage = lazy(() =>
   import('./pages/ShinobiTypoPage').then((mod) => ({ default: mod.ShinobiTypoPage })),
 )
 
-const ShinobiReflexPage = lazy(() =>
-  import('./pages/ShinobiReflexPage').then((mod) => ({ default: mod.ShinobiReflexPage })),
+const ShinobiSagaPage = lazy(() =>
+  import('./pages/ShinobiSagaPage').then((mod) => ({ default: mod.ShinobiSagaPage })),
 )
 
 function RouteLoader({ label }: { label: string }) {
@@ -91,13 +91,14 @@ function PlatformShell() {
             }
           />
           <Route
-            path="/shinobi-reflex"
+            path="/shinobi-saga"
             element={
-              <Suspense fallback={<RouteLoader label="Entering Shinobi Reflex..." />}>
-                <ShinobiReflexPage />
+              <Suspense fallback={<RouteLoader label="Entering Shinobi Saga..." />}>
+                <ShinobiSagaPage />
               </Suspense>
             }
           />
+          <Route path="/shinobi-reflex" element={<Navigate to="/shinobi-saga" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

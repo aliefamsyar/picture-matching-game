@@ -1,8 +1,7 @@
 import { motion } from 'framer-motion'
-import { Crosshair, Keyboard, Layers } from 'lucide-react'
+import { Keyboard, Layers, Swords } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { ReflexRecords } from '../../games/shinobi-reflex/types/reflex'
-import { formatReactionMs } from '../../games/shinobi-reflex/utils/reflexLogic'
+import type { SagaProfile } from '../../games/shinobi-saga/types/saga'
 import type { TypoRecords } from '../../games/shinobi-typo/types/typo'
 import type { PlayerRecords } from '../../types/game'
 import { formatTime } from '../../utils/scoring'
@@ -10,13 +9,13 @@ import { formatTime } from '../../utils/scoring'
 interface PlatformStatsProps {
   matchRecords: PlayerRecords
   typoRecords: TypoRecords
-  reflexRecords: ReflexRecords
+  sagaProfile: SagaProfile
 }
 
 function computeShinobiRank(
   matchRecords: PlayerRecords,
   typoRecords: TypoRecords,
-  reflexRecords: ReflexRecords,
+  sagaProfile: SagaProfile,
 ): {
   title: string
   jp: string
@@ -27,19 +26,19 @@ function computeShinobiRank(
     matchRecords.solo.hard.gamesWon +
     matchRecords.daily.totalDailyClears +
     matchRecords.race.raceWins
-  const totalSessions = matchWins + typoRecords.racesCompleted + reflexRecords.roundsCompleted
+  const totalSessions = matchWins + typoRecords.racesCompleted + sagaProfile.totalWins
   const highSkill =
     typoRecords.bestWpm >= 85 ||
     matchRecords.race.raceWins >= 5 ||
     matchRecords.bestComboStreak >= 8 ||
-    reflexRecords.bestScore >= 5000
+    sagaProfile.missionsCleared.length >= 5
 
   if (totalSessions >= 15 && highSkill) return { title: 'HOKAGE', jp: '火影' }
-  if (totalSessions >= 10 || typoRecords.bestWpm >= 70 || reflexRecords.bestScore >= 3500)
+  if (totalSessions >= 10 || typoRecords.bestWpm >= 70 || sagaProfile.level >= 8)
     return { title: 'ANBU', jp: '暗部' }
-  if (totalSessions >= 6 || typoRecords.bestWpm >= 55 || reflexRecords.bestScore >= 2200)
+  if (totalSessions >= 6 || typoRecords.bestWpm >= 55 || sagaProfile.level >= 5)
     return { title: 'JONIN', jp: '上忍' }
-  if (totalSessions >= 3 || typoRecords.bestWpm >= 35 || reflexRecords.bestScore >= 1200)
+  if (totalSessions >= 3 || typoRecords.bestWpm >= 35 || sagaProfile.level >= 3)
     return { title: 'CHUNIN', jp: '中忍' }
   if (totalSessions >= 1) return { title: 'GENIN', jp: '下忍' }
   return { title: 'ACADEMY', jp: '見習' }
@@ -48,7 +47,7 @@ function computeShinobiRank(
 export function PlatformStats({
   matchRecords,
   typoRecords,
-  reflexRecords,
+  sagaProfile,
 }: PlatformStatsProps) {
   const bestSoloScore = Math.max(
     matchRecords.solo.easy.bestScore,
@@ -64,7 +63,7 @@ export function PlatformStats({
     return best === null ? curr : Math.min(best, curr)
   }, null)
 
-  const rank = computeShinobiRank(matchRecords, typoRecords, reflexRecords)
+  const rank = computeShinobiRank(matchRecords, typoRecords, sagaProfile)
 
   return (
     <motion.section
@@ -168,11 +167,11 @@ export function PlatformStats({
           <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600 dark:text-cyan-300">
-                <Crosshair className="h-3.5 w-3.5" />
-                SHINOBI REFLEX
+                <Swords className="h-3.5 w-3.5" />
+                SHINOBI SAGA
               </span>
               <Link
-                to="/shinobi-reflex"
+                to="/shinobi-saga"
                 className="rounded-full bg-cyan-400/15 hover:bg-cyan-400 hover:text-slate-950 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-600 dark:text-cyan-300 transition-colors"
               >
                 PLAY →
@@ -180,10 +179,10 @@ export function PlatformStats({
             </div>
 
             <div className="grid grid-cols-4 gap-1.5">
-              <StatCell label="SCORE" value={reflexRecords.bestScore > 0 ? String(reflexRecords.bestScore) : '—'} accent="text-cyan-600 dark:text-cyan-300" />
-              <StatCell label="FAST" value={formatReactionMs(reflexRecords.fastestReactionMs)} accent="text-slate-950 dark:text-white" />
-              <StatCell label="ACC" value={reflexRecords.bestAccuracy > 0 ? `${reflexRecords.bestAccuracy}%` : '—'} accent="text-emerald-600 dark:text-emerald-400" />
-              <StatCell label="RUNS" value={String(reflexRecords.roundsCompleted)} accent="text-amber-600 dark:text-amber-300" />
+              <StatCell label="LV" value={String(sagaProfile.level)} accent="text-cyan-600 dark:text-cyan-300" />
+              <StatCell label="BOSS" value={`${sagaProfile.missionsCleared.length}/6`} accent="text-orange-600 dark:text-amber-300" />
+              <StatCell label="WINS" value={String(sagaProfile.totalWins)} accent="text-emerald-600 dark:text-emerald-400" />
+              <StatCell label="PVP" value={String(sagaProfile.pvpWins)} accent="text-red-600 dark:text-red-400" />
             </div>
           </div>
         </div>
