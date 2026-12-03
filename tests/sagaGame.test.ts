@@ -88,6 +88,19 @@ describe('Shinobi Saga RPG combat engine (Elements, Jutsu, Statuses, Boss AI)', 
     // Boss AI picks valid move
     const aiMove = chooseBossMove(bossTurn.actor, () => 0.2)
     assert.ok(typeof aiMove === 'string' && aiMove.length > 0)
+
+    // Secret Ougi gauge charges and unleashes unblockable ultimate at 100%
+    const chargedHero = { ...t3.actor, ougi: 100 }
+    const ultRes = resolveSagaTurn({
+      actor: chargedHero,
+      target: boss,
+      moveId: 'ultimate',
+      rng: () => 0.2,
+    })
+    assert.equal(ultRes.event.isUltimate, true)
+    assert.equal(ultRes.event.vfx, 'ultimate')
+    assert.equal(ultRes.actor.ougi, 0)
+    assert.ok(ultRes.event.damage > t1.event.damage)
   })
 })
 

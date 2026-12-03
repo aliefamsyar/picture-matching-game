@@ -15,12 +15,49 @@ function getCtx(): AudioContext | null {
 
 export function playSagaVfxSound(
   muted: boolean,
-  vfx: 'slash' | 'fire' | 'lightning' | 'wind' | 'water' | 'earth' | 'charge' | 'heal' | 'stun',
+  vfx:
+    | 'slash'
+    | 'fire'
+    | 'lightning'
+    | 'wind'
+    | 'water'
+    | 'earth'
+    | 'charge'
+    | 'heal'
+    | 'stun'
+    | 'ultimate',
 ): void {
   if (muted) return
   const ctx = getCtx()
   if (!ctx) return
   const now = ctx.currentTime
+
+  if (vfx === 'ultimate') {
+    // Dramatic Shippuden bass boom + ascending chakra chime
+    const bass = ctx.createOscillator()
+    const bGain = ctx.createGain()
+    bass.type = 'sawtooth'
+    bass.frequency.setValueAtTime(140, now)
+    bass.frequency.exponentialRampToValueAtTime(38, now + 0.52)
+    bGain.gain.setValueAtTime(0.24, now)
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55)
+    bass.connect(bGain).connect(ctx.destination)
+    bass.start(now)
+    bass.stop(now + 0.56)
+
+    ;[523, 784, 1046, 1568].forEach((f, idx) => {
+      const osc = ctx.createOscillator()
+      const g = ctx.createGain()
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(f, now + idx * 0.05)
+      g.gain.setValueAtTime(0.11, now + idx * 0.05)
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.25)
+      osc.connect(g).connect(ctx.destination)
+      osc.start(now + idx * 0.05)
+      osc.stop(now + idx * 0.05 + 0.26)
+    })
+    return
+  }
 
   if (vfx === 'slash') {
     const osc = ctx.createOscillator()

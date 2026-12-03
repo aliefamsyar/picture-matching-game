@@ -187,6 +187,52 @@ export const SAGA_JUTSU_BY_ID: Record<string, SagaJutsu> = Object.fromEntries(
   SAGA_JUTSU_LIST.map((j) => [j.id, j]),
 )
 
+export interface SagaUltimateMeta {
+  element: SagaElement
+  name: string
+  jp: string
+  effectLabel: string
+  status: 'burn' | 'stun' | 'bleed' | 'atkDown'
+}
+
+export const SAGA_ULTIMATES: Record<SagaElement, SagaUltimateMeta> = {
+  fire: {
+    element: 'fire',
+    name: 'Amaterasu Flame',
+    jp: '天照・秘奥義!!',
+    effectLabel: '285% Unblockable · Burn 2T',
+    status: 'burn',
+  },
+  lightning: {
+    element: 'lightning',
+    name: 'Indra Kirin',
+    jp: '雷遁・麒麟!!',
+    effectLabel: '285% Unblockable · Stun 1T',
+    status: 'stun',
+  },
+  wind: {
+    element: 'wind',
+    name: 'Sage Rasenshuriken',
+    jp: '風遁・螺旋手裏剣!!',
+    effectLabel: '285% Unblockable · Bleed 2T',
+    status: 'bleed',
+  },
+  water: {
+    element: 'water',
+    name: 'Great Shark Bomb',
+    jp: '水遁・大鮫弾!!',
+    effectLabel: '285% Unblockable · ATK- 2T',
+    status: 'atkDown',
+  },
+  earth: {
+    element: 'earth',
+    name: 'Chibaku Meteor',
+    jp: '地爆天星!!',
+    effectLabel: '285% Unblockable · Stun 1T',
+    status: 'stun',
+  },
+}
+
 export function getLoadoutSkillIds(primary: SagaElement, secondary: SagaElement): string[] {
   const prim = SAGA_JUTSU_LIST.filter((j) => j.element === primary).map((j) => j.id)
   const secEl = secondary === primary ? (primary === 'fire' ? 'lightning' : 'fire') : secondary

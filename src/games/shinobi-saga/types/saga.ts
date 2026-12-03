@@ -49,6 +49,7 @@ export interface SagaFighter {
   hp: number
   maxCp: number
   cp: number
+  ougi: number
   atk: number
   agility: number
   skills: string[]
@@ -65,7 +66,20 @@ export interface SagaTurnEvent {
   targetId: string
   moveId: string
   moveName: string
-  vfx: 'slash' | 'fire' | 'lightning' | 'wind' | 'water' | 'earth' | 'charge' | 'heal' | 'stun'
+  jpCallout: string
+  element: SagaElement
+  vfx:
+    | 'slash'
+    | 'fire'
+    | 'lightning'
+    | 'wind'
+    | 'water'
+    | 'earth'
+    | 'charge'
+    | 'heal'
+    | 'stun'
+    | 'ultimate'
+  isUltimate: boolean
   damage: number
   healedHp: number
   restoredCp: number

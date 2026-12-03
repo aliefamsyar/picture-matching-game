@@ -3,6 +3,7 @@ import {
   computeProfileStats,
   getLoadoutSkillIds,
   SAGA_JUTSU_BY_ID,
+  SAGA_ULTIMATES,
 } from '../data/sagaData.ts'
 import type {
   SagaEffectType,
@@ -36,6 +37,7 @@ export function createPlayerFighter(params: {
     hp: stats.maxHp,
     maxCp: stats.maxCp,
     cp: stats.maxCp,
+    ougi: 0,
     atk: stats.atk,
     agility: stats.agility,
     skills: getLoadoutSkillIds(profile.primaryElement, profile.secondaryElement),
@@ -64,6 +66,7 @@ export function createBossFighter(mission: SagaMission): SagaFighter {
     hp: maxHp,
     maxCp: base.maxCp,
     cp: base.maxCp,
+    ougi: 0,
     atk: Math.round(base.atk * mission.atkMultiplier),
     agility: base.agility,
     skills: getLoadoutSkillIds(mission.primaryElement, mission.secondaryElement),
@@ -153,7 +156,10 @@ export function resolveSagaTurn(params: {
         targetId: target.id,
         moveId: 'stunned',
         moveName: actor.hp <= 0 ? 'BURN KO!' : 'STUNNED!',
+        jpCallout: actor.hp <= 0 ? '戦闘不能!!' : '麻痺!!',
+        element: actor.primaryElement,
         vfx: 'stun',
+        isUltimate: false,
         damage: 0,
         healedHp: 0,
         restoredCp: 0,
@@ -169,7 +175,10 @@ export function resolveSagaTurn(params: {
 
   const moveId = params.moveId
   let moveName = 'Katana Strike'
+  let jpCallout = '斬撃!!'
+  let element: SagaElement = actor.primaryElement
   let vfx: SagaTurnEvent['vfx'] = 'slash'
+  let isUltimate = false
   let damage = 0
   let healedHp = 0
   let restoredCp = 0
@@ -184,28 +193,60 @@ export function resolveSagaTurn(params: {
   const targetDodgeIdx = target.statuses.findIndex((s) => s.type === 'dodge')
   const targetShield = target.statuses.find((s) => s.type === 'shield')?.value ?? 0
 
-  if (moveId === 'charge') {
+  if (moveId === 'ultimate' && actor.ougi >= 100) {
+    const ult = SAGA_ULTIMATES[actor.primaryElement]
+    moveName = ult.name
+    jpCallout = ult.jp
+    element = actor.primaryElement
+    vfx = 'ultimate'
+    isUltimate = true
+    actor.ougi = 0
+    restoredCp = Math.round(actor.maxCp * 0.25)
+    actor.cp = Math.min(actor.maxCp, actor.cp + restoredCp)
+
+    // Secret Ougi pierces Dodge & Shield (ignores half shield)
+    const variance = 0.95 + rng() * 0.12
+    isCrit = rng() < 0.45
+    const raw = effectiveAtk * 2.85 * variance * (isCrit ? 1.45 : 1)
+    damage = Math.max(25, Math.round(raw * (1 - targetShield * 0.35)))
+    target.hp = Math.max(0, target.hp - damage)
+    if (target.hp > 0) {
+      addOrRefreshStatus(target, {
+        type: ult.status,
+        turns: ult.status === 'stun' ? 1 : 2,
+        value: ult.status === 'atkDown' ? 0.25 : 0.11,
+      })
+      statusApplied = ult.status
+    }
+  } else if (moveId === 'charge') {
     moveName = 'Charge Chakra'
+    jpCallout = 'チャクラ集中!!'
     vfx = 'charge'
     restoredCp = Math.round(actor.maxCp * 0.42)
     healedHp = Math.round(actor.maxHp * 0.06)
     actor.cp = Math.min(actor.maxCp, actor.cp + restoredCp)
     actor.hp = Math.min(actor.maxHp, actor.hp + healedHp)
+    actor.ougi = Math.min(100, actor.ougi + 22)
   } else if (moveId === 'heal' && actor.healScrolls > 0) {
     moveName = 'Healing Scroll'
+    jpCallout = '掌仙術!!'
     vfx = 'heal'
     actor.healScrolls -= 1
     healedHp = Math.round(actor.maxHp * 0.34)
     actor.hp = Math.min(actor.maxHp, actor.hp + healedHp)
     actor.statuses = actor.statuses.filter((s) => s.type !== 'burn' && s.type !== 'bleed')
+    actor.ougi = Math.min(100, actor.ougi + 15)
   } else if (moveId !== 'attack' && SAGA_JUTSU_BY_ID[moveId]) {
     const jutsu = SAGA_JUTSU_BY_ID[moveId]
     const onCd = (actor.cooldowns[moveId] ?? 0) > 0
     if (actor.cp >= jutsu.cpCost && !onCd) {
       moveName = jutsu.name
+      jpCallout = `${jutsu.jp}の術!!`
+      element = jutsu.element
       vfx = jutsu.vfx
       actor.cp = Math.max(0, actor.cp - jutsu.cpCost)
       actor.cooldowns[moveId] = jutsu.cooldown + 1
+      actor.ougi = Math.min(100, actor.ougi + 24)
 
       if (jutsu.healPct) {
         healedHp = Math.round(actor.maxHp * jutsu.healPct)
@@ -235,6 +276,7 @@ export function resolveSagaTurn(params: {
           const raw = effectiveAtk * jutsu.powerMultiplier * variance * (isCrit ? 1.55 : 1)
           damage = Math.max(10, Math.round(raw * (1 - targetShield)))
           target.hp = Math.max(0, target.hp - damage)
+          target.ougi = Math.min(100, target.ougi + 28)
 
           if (jutsu.applyEnemy && target.hp > 0 && rng() < jutsu.applyEnemy.chance) {
             addOrRefreshStatus(target, {
@@ -249,7 +291,9 @@ export function resolveSagaTurn(params: {
     } else {
       // Fallback to weapon strike if insufficient CP / on cooldown
       moveName = 'Katana Strike'
+      jpCallout = '斬撃!!'
       vfx = 'slash'
+      actor.ougi = Math.min(100, actor.ougi + 18)
       if (targetDodgeIdx !== -1) {
         isDodged = true
         target.statuses.splice(targetDodgeIdx, 1)
@@ -258,12 +302,15 @@ export function resolveSagaTurn(params: {
         isCrit = rng() < 0.18
         damage = Math.max(8, Math.round(effectiveAtk * variance * (isCrit ? 1.5 : 1) * (1 - targetShield)))
         target.hp = Math.max(0, target.hp - damage)
+        target.ougi = Math.min(100, target.ougi + 22)
       }
     }
   } else {
     // Standard Katana / Kunai Weapon Attack (restores tiny +8% chakra on hit!)
     moveName = 'Katana Strike'
+    jpCallout = '斬撃!!'
     vfx = 'slash'
+    actor.ougi = Math.min(100, actor.ougi + 18)
     if (targetDodgeIdx !== -1) {
       isDodged = true
       target.statuses.splice(targetDodgeIdx, 1)
@@ -272,6 +319,7 @@ export function resolveSagaTurn(params: {
       isCrit = rng() < 0.2
       damage = Math.max(8, Math.round(effectiveAtk * variance * (isCrit ? 1.5 : 1) * (1 - targetShield)))
       target.hp = Math.max(0, target.hp - damage)
+      target.ougi = Math.min(100, target.ougi + 22)
       restoredCp = Math.round(actor.maxCp * 0.08)
       actor.cp = Math.min(actor.maxCp, actor.cp + restoredCp)
     }
@@ -286,7 +334,10 @@ export function resolveSagaTurn(params: {
       targetId: target.id,
       moveId,
       moveName,
+      jpCallout,
+      element,
       vfx,
+      isUltimate,
       damage,
       healedHp,
       restoredCp,
@@ -300,8 +351,11 @@ export function resolveSagaTurn(params: {
   }
 }
 
-/** Smart Ninja Saga Boss AI choosing Jutsu, Heal, Charge, or Attack dynamically. */
+/** Smart Ninja Saga Boss AI choosing Secret Ougi, Jutsu, Heal, Charge, or Attack dynamically. */
 export function chooseBossMove(boss: SagaFighter, rng: () => number = Math.random): string {
+  if (boss.ougi >= 100 && rng() < 0.85) {
+    return 'ultimate'
+  }
   const hpRatio = boss.hp / Math.max(1, boss.maxHp)
   const cpRatio = boss.cp / Math.max(1, boss.maxCp)
 
