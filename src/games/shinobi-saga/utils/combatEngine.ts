@@ -3,6 +3,7 @@ import {
   computeProfileStats,
   getLoadoutSkillIds,
   SAGA_JUTSU_BY_ID,
+  SAGA_SUMMONS,
   SAGA_ULTIMATES,
 } from '../data/sagaData.ts'
 import type {
@@ -11,6 +12,7 @@ import type {
   SagaFighter,
   SagaMission,
   SagaProfile,
+  SagaSummonId,
   SagaTurnEvent,
 } from '../types/saga.ts'
 
@@ -44,6 +46,9 @@ export function createPlayerFighter(params: {
     cooldowns: {},
     statuses: [],
     healScrolls: 1,
+    summonId: profile.equippedSummon ?? 'toad',
+    summonUsed: false,
+    weaponTier: balancedPvp ? 1 : profile.weaponUpgrade,
   }
 }
 
@@ -75,6 +80,58 @@ export function createBossFighter(mission: SagaMission): SagaFighter {
     healScrolls: mission.rank === 'S' || mission.rank === 'KAGE' ? 1 : 0,
     isBoss: true,
     bossTag: `${mission.rank}-RANK`,
+    weaponTier: Math.floor(mission.level / 3),
+  }
+}
+
+const TOWER_AVATARS: ShinobiAvatarId[] = ['sakura', 'kakashi', 'sasuke', 'jiraiya', 'itachi', 'naruto']
+const TOWER_ELEMENTS: SagaElement[] = ['fire', 'lightning', 'wind', 'water', 'earth']
+const TOWER_TITLES = [
+  'Shadow Guard',
+  'Mist Hunter',
+  'Crimson Jonin',
+  'Anbu Captain',
+  'Akatsuki Phantom',
+  'Six Paths Warden',
+]
+
+export function createTowerEnemy(floor: number, playerLevel: number): SagaFighter {
+  const f = Math.max(1, floor)
+  const scaledLv = Math.min(25, Math.max(1, playerLevel - 1 + Math.floor(f * 1.35)))
+  const base = computeProfileStats({
+    level: scaledLv,
+    weaponUpgrade: Math.min(10, Math.floor(f / 2)),
+    vesselUpgrade: Math.min(10, Math.floor(f / 2)),
+    bootsUpgrade: Math.min(10, Math.floor(f / 3)),
+  })
+  const prim = TOWER_ELEMENTS[(f - 1) % TOWER_ELEMENTS.length]
+  const sec = TOWER_ELEMENTS[(f + 1) % TOWER_ELEMENTS.length]
+  const avatar = TOWER_AVATARS[(f - 1) % TOWER_AVATARS.length]
+  const title = TOWER_TITLES[(f - 1) % TOWER_TITLES.length]
+  const hpScale = 0.88 + f * 0.08
+  const maxHp = Math.round(base.maxHp * hpScale)
+
+  return {
+    id: `tower_f${f}`,
+    name: `F${f} ${title}`,
+    avatar,
+    level: scaledLv,
+    primaryElement: prim,
+    secondaryElement: sec,
+    maxHp,
+    hp: maxHp,
+    maxCp: base.maxCp,
+    cp: base.maxCp,
+    ougi: f >= 4 ? 30 : 0,
+    atk: Math.round(base.atk * (0.86 + f * 0.05)),
+    agility: base.agility,
+    skills: getLoadoutSkillIds(prim, sec),
+    cooldowns: {},
+    statuses: [],
+    healScrolls: f % 3 === 0 ? 1 : 0,
+    weaponTier: Math.min(10, Math.floor(f / 2)),
+    isBoss: true,
+    bossTag: `FLOOR ${f}`,
   }
 }
 
@@ -236,6 +293,46 @@ export function resolveSagaTurn(params: {
     actor.hp = Math.min(actor.maxHp, actor.hp + healedHp)
     actor.statuses = actor.statuses.filter((s) => s.type !== 'burn' && s.type !== 'bleed')
     actor.ougi = Math.min(100, actor.ougi + 15)
+  } else if (moveId === 'summon' && !actor.summonUsed) {
+    const sumId: SagaSummonId = actor.summonId ?? 'toad'
+    const sum = SAGA_SUMMONS[sumId]
+    actor.summonUsed = true
+    moveName = `Summon ${sum.name}`
+    jpCallout = sum.jp
+    element = sum.element
+    actor.ougi = Math.min(100, actor.ougi + 25)
+
+    if (sumId === 'slug') {
+      vfx = 'heal'
+      healedHp = Math.round(actor.maxHp * 0.45)
+      actor.hp = Math.min(actor.maxHp, actor.hp + healedHp)
+      actor.statuses = actor.statuses.filter(
+        (s) => s.type !== 'burn' && s.type !== 'bleed' && s.type !== 'atkDown',
+      )
+      addOrRefreshStatus(actor, { type: 'shield', turns: 2, value: 0.45 })
+      statusApplied = 'shield'
+    } else if (sumId === 'snake') {
+      vfx = 'lightning'
+      addOrRefreshStatus(actor, { type: 'atkUp', turns: 2, value: 0.28 })
+      const variance = 0.95 + rng() * 0.12
+      isCrit = rng() < 0.3
+      damage = Math.max(18, Math.round(effectiveAtk * 2.1 * variance * (isCrit ? 1.45 : 1) * (1 - targetShield * 0.5)))
+      target.hp = Math.max(0, target.hp - damage)
+      if (target.hp > 0) {
+        addOrRefreshStatus(target, { type: 'bleed', turns: 2, value: 0.11 })
+        statusApplied = 'bleed'
+      }
+    } else {
+      vfx = 'fire'
+      const variance = 0.95 + rng() * 0.12
+      isCrit = rng() < 0.28
+      damage = Math.max(18, Math.round(effectiveAtk * 1.95 * variance * (isCrit ? 1.45 : 1) * (1 - targetShield * 0.5)))
+      target.hp = Math.max(0, target.hp - damage)
+      if (target.hp > 0) {
+        addOrRefreshStatus(target, { type: 'burn', turns: 2, value: 0.12 })
+        statusApplied = 'burn'
+      }
+    }
   } else if (moveId !== 'attack' && SAGA_JUTSU_BY_ID[moveId]) {
     const jutsu = SAGA_JUTSU_BY_ID[moveId]
     const onCd = (actor.cooldowns[moveId] ?? 0) > 0
@@ -402,4 +499,8 @@ export function computeBattleScore(params: {
 
 export function isValidElement(raw: unknown): raw is SagaElement {
   return raw === 'fire' || raw === 'lightning' || raw === 'wind' || raw === 'water' || raw === 'earth'
+}
+
+export function isValidSummon(raw: unknown): raw is SagaSummonId {
+  return raw === 'toad' || raw === 'snake' || raw === 'slug'
 }

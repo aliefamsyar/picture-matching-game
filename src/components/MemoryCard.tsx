@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
-import { memo } from 'react'
+import { memo, useCallback, type PointerEvent } from 'react'
 import type { CardItem } from '../types/game'
 import { AnimeCardArt } from './AnimeCardArt'
 
@@ -10,6 +10,7 @@ interface MemoryCardProps {
   disabled?: boolean
   compact?: boolean
   forceReveal?: boolean
+  isPeeked?: boolean
 }
 
 export const MemoryCard = memo(function MemoryCard({
@@ -18,8 +19,31 @@ export const MemoryCard = memo(function MemoryCard({
   disabled = false,
   compact = false,
   forceReveal = false,
+  isPeeked = false,
 }: MemoryCardProps) {
-  const isRevealed = forceReveal || card.isFlipped || card.isMatched
+  const isRevealed = forceReveal || isPeeked || card.isFlipped || card.isMatched
+
+  const handlePointerMove = useCallback((e: PointerEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    const px = (e.clientX - rect.left) / rect.width
+    const py = (e.clientY - rect.top) / rect.height
+    const rx = ((0.5 - py) * 12).toFixed(1)
+    const ry = ((px - 0.5) * 12).toFixed(1)
+    el.style.setProperty('--rx', `${rx}deg`)
+    el.style.setProperty('--ry', `${ry}deg`)
+    el.style.setProperty('--gx', `${Math.round(px * 100)}%`)
+    el.style.setProperty('--gy', `${Math.round(py * 100)}%`)
+  }, [])
+
+  const handlePointerLeave = useCallback((e: PointerEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget
+    el.style.setProperty('--rx', '0deg')
+    el.style.setProperty('--ry', '0deg')
+    el.style.setProperty('--gx', '50%')
+    el.style.setProperty('--gy', '25%')
+  }, [])
 
   return (
     <motion.button
@@ -33,14 +57,29 @@ export const MemoryCard = memo(function MemoryCard({
       }
       transition={{ duration: 0.22 }}
       onClick={() => onSelect?.(card.id)}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       disabled={disabled || isRevealed}
       aria-label={isRevealed ? `${card.label} shinobi card` : 'Hidden shinobi card'}
       aria-pressed={isRevealed}
+      style={
+        {
+          '--rx': '0deg',
+          '--ry': '0deg',
+          '--gx': '50%',
+          '--gy': '25%',
+        } as React.CSSProperties
+      }
       className="group relative aspect-square w-full perspective-1000 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-2xl cursor-pointer disabled:cursor-default select-none"
     >
       <div
-        className={`relative h-full w-full preserve-3d will-change-transform transition-transform duration-400 ease-out ${
-          isRevealed ? 'rotate-y-180' : 'group-hover:-translate-y-1 group-active:scale-95'
+        style={{
+          transform: isRevealed
+            ? 'rotateY(180deg) rotateX(var(--rx))'
+            : 'rotateX(var(--rx)) rotateY(var(--ry))',
+        }}
+        className={`relative h-full w-full preserve-3d will-change-transform transition-transform duration-300 ease-out ${
+          !isRevealed ? 'group-hover:-translate-y-1 group-active:scale-95' : ''
         }`}
       >
         {/* Naruto Shinobi Seal Card Back */}
@@ -50,6 +89,15 @@ export const MemoryCard = memo(function MemoryCard({
           }`}
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_18%,rgba(255,255,255,0.28),transparent_52%)]" />
+          {/* Pointer-Tracked 3D Holographic Foil Sheen */}
+          <div
+            aria-hidden="true"
+            style={{
+              background:
+                'radial-gradient(circle at var(--gx) var(--gy), rgba(253,230,138,0.42), rgba(249,115,22,0.14) 38%, transparent 66%)',
+            }}
+            className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150 mix-blend-screen"
+          />
           <div className="relative h-full w-full rounded-xl border border-amber-200/45 bg-slate-950/15 flex items-center justify-center">
             {/* Hidden Leaf Spiral Crest */}
             <svg
@@ -78,9 +126,11 @@ export const MemoryCard = memo(function MemoryCard({
           className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-gradient-to-br ${
             card.gradientClass
           } border-2 border-slate-900 dark:border-orange-300/45 shadow-[3px_3px_0px_rgba(15,23,42,0.88)] dark:shadow-lg flex flex-col items-center justify-center overflow-hidden ${
-            card.isMatched
-              ? `ring-3 ${card.ringClass} ring-offset-2 ring-offset-amber-50 dark:ring-offset-[#0e0914]`
-              : ''
+            isPeeked && !card.isMatched
+              ? 'ring-3 ring-cyan-300 ring-offset-2 ring-offset-amber-50 dark:ring-offset-[#0e0914]'
+              : card.isMatched
+                ? `ring-3 ${card.ringClass} ring-offset-2 ring-offset-amber-50 dark:ring-offset-[#0e0914]`
+                : ''
           } ${compact ? 'p-1 gap-0.5' : 'p-1.5 sm:p-2 gap-1'}`}
         >
           <div className="absolute -top-6 -left-6 h-16 w-28 rotate-[-28deg] bg-white/25 pointer-events-none" />

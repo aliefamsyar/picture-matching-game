@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowLeft, Moon, Music, ScrollText, Sun, Swords, Trophy, VolumeX } from 'lucide-react'
+import { ArrowLeft, Flame, Moon, Music, ScrollText, Sun, Swords, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ShinobiAvatar } from '../components/ShinobiAvatar'
@@ -7,9 +7,10 @@ import { usePlatform } from '../context/PlatformContext'
 import { SagaLeaderboard } from '../games/shinobi-saga/components/SagaLeaderboard'
 import { SagaMissionHub } from '../games/shinobi-saga/components/SagaMissionHub'
 import { SagaPvpArena } from '../games/shinobi-saga/components/SagaPvpArena'
+import { SagaTowerArena } from '../games/shinobi-saga/components/SagaTowerArena'
 import type { SagaLeaderboardCategory } from '../games/shinobi-saga/types/saga'
 
-type SagaTab = 'missions' | 'pvp' | 'leaderboard'
+type SagaTab = 'missions' | 'tower' | 'pvp' | 'leaderboard'
 
 function sanitizeInviteCode(raw: string | null): string | null {
   if (!raw) return null
@@ -36,11 +37,11 @@ export function ShinobiSagaPage() {
 
   return (
     <div className="min-h-screen w-full relative pb-20">
-      {/* Consistent Floating Bottom-Left Return Pill */}
+      {/* Cloud-Pill Floating Bottom-Left Return Button */}
       <Link
         to="/"
         aria-label="Back to SHINOBI BRAIN Home"
-        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 border-2 border-slate-950 dark:border-amber-400/60 bg-amber-50/95 dark:bg-[#130d1e]/95 backdrop-blur-md px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-950 dark:text-amber-300 shadow-[3px_3px_0px_#0f172a] hover:bg-orange-500 hover:text-white transition-colors"
+        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 rounded-full border-2 border-slate-950 dark:border-amber-400/60 bg-amber-50/95 dark:bg-[#130d1e]/95 backdrop-blur-md px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-slate-950 dark:text-amber-300 shadow-[3px_3px_0px_#0f172a] hover:bg-orange-500 hover:text-white transition-colors"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>SHINOBI BRAIN</span>
@@ -50,7 +51,7 @@ export function ShinobiSagaPage() {
         {/* Compact Ninja Saga Masthead */}
         <header className="border-b-2 border-slate-900 dark:border-white/15 pb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-block bg-gradient-to-r from-red-600 to-orange-500 text-white font-mono text-[10px] font-black uppercase tracking-[0.2em] px-2.5 py-0.5">
+            <span className="inline-block rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white font-mono text-[10px] font-black uppercase tracking-[0.2em] px-3 py-0.5">
               忍伝戦 · TURN-BASED RPG
             </span>
             <h1 className="font-naruto text-5xl sm:text-6xl text-slate-950 dark:text-white leading-none tracking-wider mt-1">
@@ -63,7 +64,7 @@ export function ShinobiSagaPage() {
               type="button"
               onClick={toggleBgm}
               aria-label="Toggle music"
-              className={`inline-flex h-9 w-9 items-center justify-center border-2 cursor-pointer ${
+              className={`inline-flex h-9 w-9 rounded-full items-center justify-center border-2 cursor-pointer ${
                 isBgmOn
                   ? 'border-slate-950 bg-orange-500 text-white'
                   : 'border-slate-900/20 dark:border-white/20 bg-white/80 dark:bg-white/5 text-slate-700 dark:text-slate-300'
@@ -75,11 +76,11 @@ export function ShinobiSagaPage() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="inline-flex h-9 w-9 items-center justify-center border-2 border-slate-900/20 dark:border-white/20 bg-white/80 dark:bg-white/5 text-slate-800 dark:text-amber-300 cursor-pointer"
+              className="inline-flex h-9 w-9 rounded-full items-center justify-center border-2 border-slate-900/20 dark:border-white/20 bg-white/80 dark:bg-white/5 text-slate-800 dark:text-amber-300 cursor-pointer"
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <ShinobiAvatar avatar={avatar} size="sm" sharp />
+            <ShinobiAvatar avatar={avatar} size="sm" />
           </div>
         </header>
 
@@ -87,13 +88,14 @@ export function ShinobiSagaPage() {
         <div
           role="tablist"
           aria-label="Shinobi Saga modes"
-          className="flex flex-wrap items-center gap-6 sm:gap-9 border-b border-slate-900/15 dark:border-white/12"
+          className="flex flex-wrap items-center gap-6 sm:gap-8 border-b border-slate-900/15 dark:border-white/12"
         >
           {(
             [
               { id: 'missions', num: '01', label: 'MISSIONS', icon: ScrollText, color: 'bg-orange-500' },
-              { id: 'pvp', num: '02', label: '1V1 PVP', icon: Swords, color: 'bg-red-600' },
-              { id: 'leaderboard', num: '03', label: 'LEADERBOARD', icon: Trophy, color: 'bg-amber-400' },
+              { id: 'tower', num: '02', label: 'TOWER', icon: Flame, color: 'bg-fuchsia-500' },
+              { id: 'pvp', num: '03', label: '1V1 PVP', icon: Swords, color: 'bg-red-600' },
+              { id: 'leaderboard', num: '04', label: 'LEADERBOARD', icon: Trophy, color: 'bg-amber-400' },
             ] as const
           ).map((item) => {
             const active = tab === item.id
@@ -121,7 +123,7 @@ export function ShinobiSagaPage() {
                 {active && (
                   <motion.span
                     layoutId="saga-tab-underline"
-                    className={`absolute left-0 right-0 -bottom-[1px] h-1 ${item.color}`}
+                    className={`absolute left-0 right-0 -bottom-[1px] h-1 rounded-full ${item.color}`}
                   />
                 )}
               </button>
@@ -130,6 +132,8 @@ export function ShinobiSagaPage() {
         </div>
 
         {tab === 'missions' && <SagaMissionHub onOpenLeaderboard={handleOpenLeaderboard} />}
+
+        {tab === 'tower' && <SagaTowerArena onOpenLeaderboard={handleOpenLeaderboard} />}
 
         {tab === 'pvp' && (
           <SagaPvpArena

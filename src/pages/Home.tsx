@@ -114,7 +114,7 @@ export function HomePage() {
             jpStamp="記憶戦"
             title="SHINOBIMATCH"
             description="Flip cards, chain combos, and beat up to 6 shinobi."
-            tags={['4×4 → 6×6', '2–6P Race', 'Leaderboard', 'Daily']}
+            tags={['4×4 → 6×6', '3 Ninja Scrolls', '2–6P Race', 'Leaderboard']}
             ctaLabel="PLAY MATCH"
             to="/shinobimatch"
             accent="crimson"
@@ -128,7 +128,7 @@ export function HomePage() {
             jpStamp="速打戦"
             title="SHINOBI TYPO"
             description="Sprint at top WPM and sabotage rivals with 4 Jutsu skills."
-            tags={['50 Scrolls', '2–6P Live', '4 Skills', 'Live WPM']}
+            tags={['50 Scrolls', 'Seal Blitz', '2–6P Live', 'Leaderboard']}
             ctaLabel="PLAY TYPO"
             to="/shinobi-typo"
             accent="gold"
@@ -142,7 +142,7 @@ export function HomePage() {
             jpStamp="忍伝戦"
             title="SHINOBI SAGA"
             description="Turn-based elemental RPG battles, boss hunts, leveling, and 1v1 PvP."
-            tags={['5 Elements', '6 Bosses', '1v1 PvP', 'RPG Level']}
+            tags={['3 Summons', 'Endless Tower', '6 Bosses', '1v1 PvP']}
             ctaLabel="PLAY SAGA"
             to="/shinobi-saga"
             accent="cyan"

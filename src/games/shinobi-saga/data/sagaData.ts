@@ -1,4 +1,10 @@
-import type { SagaElement, SagaJutsu, SagaMission, SagaProfile } from '../types/saga.ts'
+import type {
+  SagaElement,
+  SagaJutsu,
+  SagaMission,
+  SagaProfile,
+  SagaSummonId,
+} from '../types/saga.ts'
 
 export interface ElementMeta {
   id: SagaElement
@@ -230,6 +236,42 @@ export const SAGA_ULTIMATES: Record<SagaElement, SagaUltimateMeta> = {
     jp: '地爆天星!!',
     effectLabel: '285% Unblockable · Stun 1T',
     status: 'stun',
+  },
+}
+
+export interface SagaSummonMeta {
+  id: SagaSummonId
+  name: string
+  jp: string
+  badge: string
+  effectLabel: string
+  element: SagaElement
+}
+
+export const SAGA_SUMMONS: Record<SagaSummonId, SagaSummonMeta> = {
+  toad: {
+    id: 'toad',
+    name: 'Gamabunta',
+    jp: '口寄せ・蝦蟇文太!!',
+    badge: '蝦蟇',
+    effectLabel: '195% Oil Flame · Burn 2T',
+    element: 'fire',
+  },
+  snake: {
+    id: 'snake',
+    name: 'Manda',
+    jp: '口寄せ・万蛇!!',
+    badge: '万蛇',
+    effectLabel: '210% Fang · Bleed + ATK+',
+    element: 'lightning',
+  },
+  slug: {
+    id: 'slug',
+    name: 'Katsuyu',
+    jp: '口寄せ・蛞蝓!!',
+    badge: '蛞蝓',
+    effectLabel: '+45% HP · Cleanse + Shield',
+    element: 'water',
   },
 }
 

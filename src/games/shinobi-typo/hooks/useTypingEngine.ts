@@ -9,6 +9,7 @@ export interface TypingCompletionPayload {
   elapsedSeconds: number
   charactersTyped: number
   totalErrors: number
+  wpmHistory: number[]
 }
 
 interface UseTypingEngineOptions {
@@ -39,6 +40,9 @@ export function useTypingEngine({
   const finishedRef = useRef(false)
   const mutedRef = useRef(isMuted)
   const onCompleteRef = useRef(onComplete)
+  const wpmHistoryRef = useRef<number[]>([])
+  const lastSampleSecRef = useRef<number>(0)
+  const correctLenRef = useRef<number>(0)
 
   useEffect(() => {
     mutedRef.current = isMuted
@@ -58,6 +62,9 @@ export function useTypingEngine({
     setBestStreak(0)
     setIsFinished(false)
     finishedRef.current = false
+    wpmHistoryRef.current = []
+    lastSampleSecRef.current = 0
+    correctLenRef.current = 0
   }, [])
 
   useEffect(() => {
@@ -70,7 +77,13 @@ export function useTypingEngine({
     if (effectiveStartMs === null || isFinished || disabled) return
 
     const tick = () => {
-      setElapsedMs(Math.max(0, Date.now() - effectiveStartMs))
+      const ms = Math.max(0, Date.now() - effectiveStartMs)
+      setElapsedMs(ms)
+      const sec = Math.floor(ms / 1000)
+      if (sec > lastSampleSecRef.current && wpmHistoryRef.current.length < 180) {
+        lastSampleSecRef.current = sec
+        wpmHistoryRef.current.push(calculateWpm(correctLenRef.current, ms))
+      }
     }
 
     tick()
@@ -82,6 +95,7 @@ export function useTypingEngine({
     () => evaluateTyping(targetText, typed),
     [targetText, typed],
   )
+  correctLenRef.current = evaluation.correctPrefixLength
 
   const wpm = useMemo(
     () => calculateWpm(evaluation.correctPrefixLength, elapsedMs),
@@ -103,6 +117,7 @@ export function useTypingEngine({
 
       const finalWpm = calculateWpm(targetText.length, finalElapsedMs)
       const finalAccuracy = calculateTypoAccuracy(keys, errs)
+      const history = [...wpmHistoryRef.current, finalWpm]
 
       onCompleteRef.current?.({
         wpm: finalWpm,
@@ -111,6 +126,7 @@ export function useTypingEngine({
         elapsedSeconds: Number((finalElapsedMs / 1000).toFixed(1)),
         charactersTyped: targetText.length,
         totalErrors: errs,
+        wpmHistory: history,
       })
     },
     [targetText.length],

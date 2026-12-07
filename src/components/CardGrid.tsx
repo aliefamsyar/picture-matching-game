@@ -43,7 +43,8 @@ export function CardGrid({
           onSelect={onSelectCard}
           disabled={disabled}
           compact={compact || cols >= 6}
-          forceReveal={forceReveal || peekedIds.includes(card.id)}
+          forceReveal={forceReveal}
+          isPeeked={peekedIds.includes(card.id)}
         />
       ))}
     </div>

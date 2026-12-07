@@ -43,6 +43,8 @@ export interface TypoRunResult {
   difficulty: TypoDifficulty
   category: ConcreteTypoCategory
   passageTitle: string
+  wpmHistory?: number[]
+  leaderboardCategory?: 'easy' | 'medium' | 'hard' | 'seals' | 'multiplayer'
   position?: number
   totalRacers?: number
 }

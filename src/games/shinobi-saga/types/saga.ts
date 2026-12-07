@@ -2,7 +2,9 @@ import type { ShinobiAvatarId } from '../../../types/game.ts'
 
 export type SagaElement = 'fire' | 'lightning' | 'wind' | 'water' | 'earth'
 
-export type SagaMoveKind = 'attack' | 'charge' | 'heal' | 'jutsu'
+export type SagaSummonId = 'toad' | 'snake' | 'slug'
+
+export type SagaMoveKind = 'attack' | 'charge' | 'heal' | 'jutsu' | 'summon'
 
 export type SagaEffectType =
   | 'burn'
@@ -56,6 +58,9 @@ export interface SagaFighter {
   cooldowns: Record<string, number>
   statuses: SagaStatus[]
   healScrolls: number
+  summonId?: SagaSummonId
+  summonUsed?: boolean
+  weaponTier?: number
   isBoss?: boolean
   bossTag?: string
 }
@@ -113,6 +118,7 @@ export interface SagaProfile {
   ryo: number
   primaryElement: SagaElement
   secondaryElement: SagaElement
+  equippedSummon?: SagaSummonId
   weaponUpgrade: number
   vesselUpgrade: number
   bootsUpgrade: number
@@ -120,6 +126,7 @@ export interface SagaProfile {
   totalWins: number
   pvpWins: number
   bestBattleScore: number
+  bestTowerFloor?: number
 }
 
 export interface SagaPvpRoomSnapshot {

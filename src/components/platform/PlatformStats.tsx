@@ -1,9 +1,11 @@
-import { motion } from 'framer-motion'
-import { Keyboard, Layers, Swords } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Award, ChevronDown, Keyboard, Layers, Lock, Swords } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SagaProfile } from '../../games/shinobi-saga/types/saga'
 import type { TypoRecords } from '../../games/shinobi-typo/types/typo'
 import type { PlayerRecords } from '../../types/game'
+import { computeBingoBadges, computeShinobiRank } from '../../utils/bingoBook'
 import { formatTime } from '../../utils/scoring'
 
 interface PlatformStatsProps {
@@ -12,36 +14,13 @@ interface PlatformStatsProps {
   sagaProfile: SagaProfile
 }
 
-function computeShinobiRank(
-  matchRecords: PlayerRecords,
-  typoRecords: TypoRecords,
-  sagaProfile: SagaProfile,
-): {
-  title: string
-  jp: string
-} {
-  const matchWins =
-    matchRecords.solo.easy.gamesWon +
-    matchRecords.solo.medium.gamesWon +
-    matchRecords.solo.hard.gamesWon +
-    matchRecords.daily.totalDailyClears +
-    matchRecords.race.raceWins
-  const totalSessions = matchWins + typoRecords.racesCompleted + sagaProfile.totalWins
-  const highSkill =
-    typoRecords.bestWpm >= 85 ||
-    matchRecords.race.raceWins >= 5 ||
-    matchRecords.bestComboStreak >= 8 ||
-    sagaProfile.missionsCleared.length >= 5
-
-  if (totalSessions >= 15 && highSkill) return { title: 'HOKAGE', jp: '火影' }
-  if (totalSessions >= 10 || typoRecords.bestWpm >= 70 || sagaProfile.level >= 8)
-    return { title: 'ANBU', jp: '暗部' }
-  if (totalSessions >= 6 || typoRecords.bestWpm >= 55 || sagaProfile.level >= 5)
-    return { title: 'JONIN', jp: '上忍' }
-  if (totalSessions >= 3 || typoRecords.bestWpm >= 35 || sagaProfile.level >= 3)
-    return { title: 'CHUNIN', jp: '中忍' }
-  if (totalSessions >= 1) return { title: 'GENIN', jp: '下忍' }
-  return { title: 'ACADEMY', jp: '見習' }
+const BADGE_ACCENT: Record<string, string> = {
+  orange: 'border-orange-500/65 bg-orange-500/15 text-orange-600 dark:text-orange-300',
+  amber: 'border-amber-400/75 bg-amber-400/15 text-amber-700 dark:text-amber-300',
+  cyan: 'border-cyan-400/70 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300',
+  emerald: 'border-emerald-400/70 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  red: 'border-red-500/70 bg-red-500/15 text-red-600 dark:text-red-300',
+  purple: 'border-fuchsia-400/70 bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300',
 }
 
 export function PlatformStats({
@@ -49,6 +28,8 @@ export function PlatformStats({
   typoRecords,
   sagaProfile,
 }: PlatformStatsProps) {
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
   const bestSoloScore = Math.max(
     matchRecords.solo.easy.bestScore,
     matchRecords.solo.medium.bestScore,
@@ -64,6 +45,8 @@ export function PlatformStats({
   }, null)
 
   const rank = computeShinobiRank(matchRecords, typoRecords, sagaProfile)
+  const badges = computeBingoBadges(matchRecords, typoRecords, sagaProfile)
+  const unlockedCount = badges.filter((b) => b.unlocked).length
 
   return (
     <motion.section
@@ -105,7 +88,7 @@ export function PlatformStats({
       />
 
       <div className="relative z-10 rounded-[3rem] border-2 border-slate-950/20 dark:border-amber-200/22 bg-white/86 dark:bg-[#160e24]/86 backdrop-blur-lg p-6 sm:p-7 shadow-[0_20px_46px_-14px_rgba(15,23,42,0.5)] space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-red-500/80 dark:border-amber-300/80 bg-red-600/10 dark:bg-amber-400/15 text-red-600 dark:text-amber-300 font-black text-xs">
               {rank.jp}
@@ -114,10 +97,62 @@ export function PlatformStats({
               RANK: <span className="text-red-600 dark:text-amber-300">{rank.title}</span>
             </h2>
           </div>
-          <span className="rounded-full border border-slate-900/15 dark:border-white/15 bg-slate-900/[0.04] dark:bg-white/[0.06] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-300">
-            LOCAL STATS
-          </span>
+
+          <button
+            type="button"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-400/60 bg-amber-400/15 hover:bg-amber-400 hover:text-slate-950 px-3.5 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300 transition-colors cursor-pointer"
+          >
+            <Award className="h-3.5 w-3.5" />
+            <span>BINGO BOOK {unlockedCount}/{badges.length}</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${drawerOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
         </div>
+
+        {/* Expandable Bingo Book Trophy Medallions Drawer */}
+        <AnimatePresence initial={false}>
+          {drawerOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22 }}
+              className="overflow-hidden"
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 pb-2">
+                {badges.map((badge) => (
+                  <div
+                    key={badge.id}
+                    className={`rounded-2xl border-2 px-3 py-2.5 flex items-center gap-2.5 transition-all ${
+                      badge.unlocked
+                        ? BADGE_ACCENT[badge.accent]
+                        : 'border-slate-900/10 dark:border-white/10 bg-slate-900/[0.03] dark:bg-white/[0.02] text-slate-400 dark:text-slate-500 opacity-60'
+                    }`}
+                  >
+                    <div
+                      className={`h-9 w-9 shrink-0 rounded-full border flex items-center justify-center font-black text-xs ${
+                        badge.unlocked
+                          ? 'border-current bg-white/40 dark:bg-black/30'
+                          : 'border-slate-400/30 bg-black/10'
+                      }`}
+                    >
+                      {badge.unlocked ? badge.jp : <Lock className="h-3.5 w-3.5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-naruto text-base leading-none truncate">{badge.title}</p>
+                      <p className="font-mono text-[9px] font-bold opacity-85 truncate mt-0.5">
+                        {badge.requirement}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="grid lg:grid-cols-3 gap-4">
           <div className="rounded-[1.8rem] border border-slate-900/10 dark:border-white/12 bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 space-y-3">
@@ -181,7 +216,7 @@ export function PlatformStats({
             <div className="grid grid-cols-4 gap-1.5">
               <StatCell label="LV" value={String(sagaProfile.level)} accent="text-cyan-600 dark:text-cyan-300" />
               <StatCell label="BOSS" value={`${sagaProfile.missionsCleared.length}/6`} accent="text-orange-600 dark:text-amber-300" />
-              <StatCell label="WINS" value={String(sagaProfile.totalWins)} accent="text-emerald-600 dark:text-emerald-400" />
+              <StatCell label="TOWER" value={`F${sagaProfile.bestTowerFloor ?? 0}`} accent="text-fuchsia-600 dark:text-fuchsia-300" />
               <StatCell label="PVP" value={String(sagaProfile.pvpWins)} accent="text-red-600 dark:text-red-400" />
             </div>
           </div>

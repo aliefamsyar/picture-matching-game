@@ -122,6 +122,60 @@ export function useMemoryBoard({
     }, durationMs)
   }, [])
 
+  const autoMatchRandomPair = useCallback((): boolean => {
+    if (disabled || isChecking) return false
+    const unmatched = cards.filter((c) => !c.isMatched)
+    if (unmatched.length < 2) return false
+
+    const targetPairId = unmatched[Math.floor(Math.random() * unmatched.length)].pairId
+    const pairCards = cards.filter((c) => c.pairId === targetPairId && !c.isMatched)
+    if (pairCards.length < 2) return false
+
+    if (!hasStarted) setHasStarted(true)
+    clearPendingFlip()
+    setSelectedIds([])
+    setIsChecking(false)
+
+    const nextMoves = moves + 1
+    const nextMatchedPairs = matchedPairs + 1
+    const nextStreak = streak + 1
+
+    setMoves(nextMoves)
+    setMatchedPairs(nextMatchedPairs)
+    setStreak(nextStreak)
+    setCards((prev) =>
+      prev.map((card) =>
+        card.pairId === targetPairId ? { ...card, isMatched: true, isFlipped: true } : card,
+      ),
+    )
+
+    callbacksRef.current.onMatch?.({
+      pairId: targetPairId,
+      matchedPairs: nextMatchedPairs,
+      totalPairs: pairs,
+      moves: nextMoves,
+      streak: nextStreak,
+    })
+
+    if (nextMatchedPairs === pairs) {
+      callbacksRef.current.onBoardComplete?.({
+        moves: nextMoves,
+        totalPairs: pairs,
+      })
+    }
+    return true
+  }, [
+    cards,
+    clearPendingFlip,
+    disabled,
+    hasStarted,
+    isChecking,
+    matchedPairs,
+    moves,
+    pairs,
+    streak,
+  ])
+
   const selectCard = useCallback(
     (cardId: string) => {
       if (disabled || isChecking) return
@@ -231,5 +285,6 @@ export function useMemoryBoard({
     resetBoard,
     shuffleRemaining,
     peekRandomCards,
+    autoMatchRandomPair,
   }
 }

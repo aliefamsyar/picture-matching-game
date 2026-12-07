@@ -1,4 +1,5 @@
-import { MotionConfig } from 'framer-motion'
+import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import { Award } from 'lucide-react'
 import { lazy, Suspense, useEffect } from 'react'
 import {
   BrowserRouter,
@@ -9,6 +10,7 @@ import {
   useSearchParams,
 } from 'react-router-dom'
 import { JiraiyaBanner, KonohaLiveWallpaper } from './components'
+import { CloudRouteTransition } from './components/platform/CloudRouteTransition'
 import { KonohaVideoBackground } from './components/platform/KonohaVideoBackground'
 import { PlatformProvider, usePlatform } from './context/PlatformContext'
 import { HomePage } from './pages/Home'
@@ -57,7 +59,7 @@ function ScrollToTop() {
 }
 
 function PlatformShell() {
-  const { jiraiyaState } = usePlatform()
+  const { jiraiyaState, rankUpBanner } = usePlatform()
   const { pathname } = useLocation()
   const isHome = pathname === '/'
 
@@ -68,8 +70,33 @@ function PlatformShell() {
       }`}
     >
       <ScrollToTop />
+      <CloudRouteTransition />
       {isHome ? <KonohaVideoBackground /> : <KonohaLiveWallpaper />}
       <JiraiyaBanner visible={jiraiyaState.visible} subtitle={jiraiyaState.subtitle} />
+
+      <AnimatePresence>
+        {rankUpBanner && (
+          <motion.div
+            key={rankUpBanner.title}
+            initial={{ opacity: 0, y: -36, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -24, scale: 0.94 }}
+            className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[70] rounded-full border-2 border-amber-300 bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 px-6 py-2.5 shadow-[0_14px_34px_rgba(251,191,36,0.55)] flex items-center gap-3"
+          >
+            <span className="h-8 w-8 rounded-full bg-slate-950 text-amber-300 font-black text-xs flex items-center justify-center">
+              {rankUpBanner.jp}
+            </span>
+            <div className="text-left">
+              <span className="flex items-center gap-1 font-mono text-[9px] font-black uppercase tracking-[0.2em] text-slate-950">
+                <Award className="h-3 w-3" /> RANK PROMOTION
+              </span>
+              <p className="font-naruto text-2xl text-white leading-none drop-shadow">
+                {rankUpBanner.title} SHINOBI!!
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="relative z-10">
         <Routes>

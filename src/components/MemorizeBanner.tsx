@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, FastForward } from 'lucide-react'
+import { FastForward } from 'lucide-react'
 
 interface MemorizeBannerProps {
   secondsLeft: number
@@ -17,6 +17,8 @@ export function MemorizeBanner({
   onSkip,
 }: MemorizeBannerProps) {
   const percent = Math.max(0, Math.min(100, (secondsLeft / totalSeconds) * 100))
+  const circumference = 2 * Math.PI * 19
+  const dashOffset = circumference * (1 - percent / 100)
 
   return (
     <AnimatePresence>
@@ -31,16 +33,51 @@ export function MemorizeBanner({
           aria-live="polite"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-red-600 border-2 border-slate-900 text-white flex items-center justify-center shadow-[2px_2px_0px_#0f172a]">
-                <Eye className="h-5 w-5" />
+            <div className="flex items-center gap-3">
+              {/* Spinning 3-Tomoe Sharingan Countdown Ring */}
+              <div className="relative h-12 w-12 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 48 48" className="h-12 w-12 -rotate-90" aria-hidden="true">
+                  <circle
+                    cx="24"
+                    cy="24"
+                    r="19"
+                    fill="#0f172a"
+                    stroke="rgba(239,68,68,0.25)"
+                    strokeWidth="4"
+                  />
+                  <circle
+                    cx="24"
+                    cy="24"
+                    r="19"
+                    fill="none"
+                    stroke="#ef4444"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    className="transition-all duration-700 ease-linear"
+                  />
+                </svg>
+                <svg
+                  viewBox="0 0 36 36"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute h-8 w-8 tsukuyomi-spin"
+                >
+                  <circle cx="18" cy="18" r="13" fill="#dc2626" stroke="#09090b" strokeWidth="1.8" />
+                  <circle cx="18" cy="18" r="8" fill="none" stroke="#09090b" strokeWidth="1.2" opacity="0.75" />
+                  <circle cx="18" cy="18" r="3" fill="#09090b" />
+                  <circle cx="18" cy="10" r="2.1" fill="#09090b" />
+                  <circle cx="24.9" cy="22" r="2.1" fill="#09090b" />
+                  <circle cx="11.1" cy="22" r="2.1" fill="#09090b" />
+                </svg>
               </div>
+
               <div>
                 <p className="font-naruto text-lg sm:text-xl text-slate-900 dark:text-white leading-none">
                   {label}
                 </p>
                 <p className="text-xs font-bold text-orange-700 dark:text-orange-300 mt-0.5">
-                  Cards flip face-down in{' '}
+                  Flip down in{' '}
                   <span className="font-black text-red-600 dark:text-yellow-300 text-sm tabular-nums">
                     {secondsLeft}s
                   </span>

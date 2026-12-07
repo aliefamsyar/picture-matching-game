@@ -7,8 +7,9 @@ import type {
   SagaLeaderboardEntry,
   SagaMission,
   SagaProfile,
+  SagaSummonId,
 } from '../types/saga'
-import { isValidElement } from './combatEngine'
+import { isValidElement, isValidSummon } from './combatEngine'
 
 const SAGA_PROFILE_KEY = 'shinobi-saga-profile-v1'
 const SAGA_LOCAL_BOARD_KEY = 'shinobi-saga-leaderboard-local-v1'
@@ -20,6 +21,7 @@ export function createDefaultSagaProfile(): SagaProfile {
     ryo: 120,
     primaryElement: 'fire',
     secondaryElement: 'lightning',
+    equippedSummon: 'toad',
     weaponUpgrade: 0,
     vesselUpgrade: 0,
     bootsUpgrade: 0,
@@ -27,6 +29,7 @@ export function createDefaultSagaProfile(): SagaProfile {
     totalWins: 0,
     pvpWins: 0,
     bestBattleScore: 0,
+    bestTowerFloor: 0,
   }
 }
 
@@ -41,6 +44,7 @@ export function loadSagaProfile(): SagaProfile {
       ryo: typeof p.ryo === 'number' && p.ryo >= 0 ? Math.floor(p.ryo) : 120,
       primaryElement: isValidElement(p.primaryElement) ? p.primaryElement : 'fire',
       secondaryElement: isValidElement(p.secondaryElement) ? p.secondaryElement : 'lightning',
+      equippedSummon: isValidSummon(p.equippedSummon) ? p.equippedSummon : 'toad',
       weaponUpgrade:
         typeof p.weaponUpgrade === 'number' && p.weaponUpgrade >= 0
           ? Math.min(10, Math.floor(p.weaponUpgrade))
@@ -61,6 +65,10 @@ export function loadSagaProfile(): SagaProfile {
       bestBattleScore:
         typeof p.bestBattleScore === 'number' && p.bestBattleScore >= 0
           ? Math.floor(p.bestBattleScore)
+          : 0,
+      bestTowerFloor:
+        typeof p.bestTowerFloor === 'number' && p.bestTowerFloor >= 0
+          ? Math.floor(p.bestTowerFloor)
           : 0,
     }
   } catch {
@@ -171,6 +179,46 @@ export function setProfileElements(
   }
   saveSagaProfile(updated)
   return updated
+}
+
+export function setEquippedSummon(
+  current: SagaProfile,
+  summon: SagaSummonId,
+): SagaProfile {
+  const updated: SagaProfile = {
+    ...current,
+    equippedSummon: summon,
+  }
+  saveSagaProfile(updated)
+  return updated
+}
+
+export function applyTowerFloorVictory(
+  current: SagaProfile,
+  floorCleared: number,
+  battleScore: number,
+): { profile: SagaProfile; leveledUp: boolean; xpGain: number; ryoGain: number } {
+  const xpGain = 55 + floorCleared * 28
+  const ryoGain = 65 + floorCleared * 32
+  let level = current.level
+  let xp = current.xp + xpGain
+  let leveledUp = false
+  while (level < 25 && xp >= xpForNextLevel(level)) {
+    xp -= xpForNextLevel(level)
+    level += 1
+    leveledUp = true
+  }
+  const updated: SagaProfile = {
+    ...current,
+    level,
+    xp,
+    ryo: current.ryo + ryoGain,
+    totalWins: current.totalWins + 1,
+    bestBattleScore: Math.max(current.bestBattleScore, battleScore),
+    bestTowerFloor: Math.max(current.bestTowerFloor ?? 0, floorCleared),
+  }
+  saveSagaProfile(updated)
+  return { profile: updated, leveledUp, xpGain, ryoGain }
 }
 
 // ── Leaderboard Client Helpers ────────────────────────────────────────────────

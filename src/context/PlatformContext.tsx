@@ -13,6 +13,7 @@ import type { TypoRecords } from '../games/shinobi-typo/types/typo'
 import { loadTypoRecords, resetTypoRecords } from '../games/shinobi-typo/utils/storage'
 import type { PlayerRecords, ShinobiAvatarId } from '../types/game'
 import { startThemeSong, stopThemeSong } from '../utils/bgm'
+import { computeShinobiRank, type ShinobiRankInfo } from '../utils/bingoBook'
 import { playJiraiyaYoowSound } from '../utils/sound'
 import {
   loadPlayerRecords,
@@ -37,6 +38,7 @@ interface PlatformContextValue {
   typoRecords: TypoRecords
   sagaProfile: SagaProfile
   jiraiyaState: JiraiyaBannerState
+  rankUpBanner: ShinobiRankInfo | null
   setRecords: (next: PlayerRecords) => void
   resetRecords: () => void
   setTypoRecords: (next: TypoRecords) => void
@@ -61,7 +63,23 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     visible: false,
     subtitle: 'TOAD SAGE OF MOUNT MYOBOKU!',
   })
+  const [rankUpBanner, setRankUpBanner] = useState<ShinobiRankInfo | null>(null)
   const jiraiyaTimerRef = useRef<number | null>(null)
+  const rankTimerRef = useRef<number | null>(null)
+  const prevRankIdxRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const curr = computeShinobiRank(records, typoRecords, sagaProfile)
+    if (prevRankIdxRef.current !== null && curr.levelIndex > prevRankIdxRef.current) {
+      if (rankTimerRef.current !== null) window.clearTimeout(rankTimerRef.current)
+      setRankUpBanner(curr)
+      rankTimerRef.current = window.setTimeout(() => {
+        setRankUpBanner(null)
+        rankTimerRef.current = null
+      }, 3400)
+    }
+    prevRankIdxRef.current = curr.levelIndex
+  }, [records, typoRecords, sagaProfile])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', prefs.isDark)
@@ -95,6 +113,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       stopThemeSong()
       if (jiraiyaTimerRef.current !== null) {
         window.clearTimeout(jiraiyaTimerRef.current)
+      }
+      if (rankTimerRef.current !== null) {
+        window.clearTimeout(rankTimerRef.current)
       }
     }
   }, [])
@@ -164,6 +185,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         typoRecords,
         sagaProfile,
         jiraiyaState,
+        rankUpBanner,
         setRecords,
         resetRecords: handleResetRecords,
         setTypoRecords,
